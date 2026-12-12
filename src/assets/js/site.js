@@ -7,6 +7,15 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const reduced = () => root.classList.contains('reduced');
 
+  // Tidy old bookmarks without reloading or losing a section or preview query.
+  const canonical = $('link[rel="canonical"]');
+  if (canonical && location.pathname.endsWith('.html')) {
+    const url = new URL(canonical.href);
+    if (url.origin === location.origin && !url.pathname.endsWith('.html')) {
+      history.replaceState(history.state, '', url.pathname + location.search + location.hash);
+    }
+  }
+
   /* ---------- toast ---------- */
   const toastEl = $('#toast');
   let toastT;

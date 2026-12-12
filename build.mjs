@@ -107,8 +107,18 @@ const redirectPage = (to, title) => `<!DOCTYPE html>
 // {{site.key}} anywhere in a page or the layout. Text-escaped, since values may hold "&".
 const fillSite = s => s.replace(/\{\{site\.([a-zA-Z]+)\}\}/g, (m, k) => k in site ? escText(site[k]) : m);
 
+// GitHub Pages resolves /about to about.html. Keep explicit filenames for offline builds.
+const pages = readdirSync(join(SRC, 'pages')).filter(f => f.endsWith('.html')).sort();
+const publishing = process.argv.includes('--pages');
+const pagePath = file => file === 'index.html' ? '' : publishing ? file.slice(0, -5) : file;
+function cleanLinks(text) {
+  if (!publishing) return text;
+  return text.replace(/(["']|; url=)([\w-]+\.html)(?=["'?#])/g, (match, prefix, file) =>
+    pages.includes(file) ? prefix + (pagePath(file) || './') : match);
+}
+
 const publicSite = Object.fromEntries(Object.entries(site).filter(([k]) => !k.startsWith('_')));
-publicSite.submitHref = site.submitUrl || 'submit.html#how';
+publicSite.submitHref = site.submitUrl || pagePath('submit.html') + '#how';
 publicSite.submitLabel = site.submitUrl ? 'Open the submission form' : 'The link to the form will be added here soon.';
 
 const ld = {
@@ -147,20 +157,19 @@ function collect(file, meta, body) {
     searchIndex.push({ t: plain(m[2]), p: page, u: `${file}#${m[1]}`, x: plain(m[3]).slice(0, 500) });
 }
 
-const pages = readdirSync(join(SRC, 'pages')).filter(f => f.endsWith('.html')).sort();
 const urls = [];
 for (const file of pages) {
   let body = read(join('pages', file));
   const m = body.match(/^<!--meta (\{[\s\S]*?\})-->\n?/);
   if (!m) throw new Error(`${file}: missing <!--meta {...}--> header`);
   const meta = JSON.parse(m[1]);
-  if (meta.redirect) { writeFileSync(join(OUT, file), redirectPage(meta.redirect, meta.title || file)); continue; }
+  if (meta.redirect) { writeFileSync(join(OUT, file), cleanLinks(redirectPage(meta.redirect, meta.title || file))); continue; }
   body = squLock(photos(fillSite(body.slice(m[0].length)), file));
   collect(file, meta, body);
   body = body.replace(/<section class="phero"([^>]*)>/, m => m + PHERO_ART);
   // Classic deferred scripts (not modules), so the site also works when dist/index.html is opened straight from disk.
   const scripts = (meta.scripts || []).map(s => `<script src="assets/js/${s}.js?v=${v}" defer></script>\n`).join('');
-  const path = file === 'index.html' ? '' : file;
+  const path = pagePath(file);
   const seo = siteUrl
     ? `<link rel="canonical" href="${escAttr(siteUrl + '/' + path)}">\n<meta property="og:url" content="${escAttr(siteUrl + '/' + path)}">\n<meta property="og:image" content="${escAttr(siteUrl)}/assets/img/og.jpg">\n<meta name="twitter:image" content="${escAttr(siteUrl)}/assets/img/og.jpg">\n`
     : `<!-- Set siteUrl in src/data/site.json to add canonical links and an absolute social image. -->\n<meta property="og:image" content="assets/img/og.jpg">\n`;
@@ -175,7 +184,7 @@ for (const file of pages) {
   let html = layout.replace(/\{\{(title|description|bodyClass|v|seo|scripts|content|nav|drawer|siteJson|ldJson|programmeScript)\}\}/g, (_, k) => vars[k]);
   html = squLock(fillSite(html));
   if (/\{\{[a-zA-Z.]+\}\}/.test(html)) throw new Error(`${file}: unfilled ${html.match(/\{\{[a-zA-Z.]+\}\}/)[0]}`);
-  writeFileSync(join(OUT, file), html);
+  writeFileSync(join(OUT, file), cleanLinks(html));
   if (file !== '404.html') urls.push(path);
 }
 
@@ -186,7 +195,7 @@ function copyDir(from, to) {
   for (const f of readdirSync(from)) {
     const a = join(from, f), b = join(to, f);
     if (statSync(a).isDirectory()) copyDir(a, b);
-    else if (f.endsWith('.js') && from.endsWith(join('assets', 'js'))) writeFileSync(b, `(() => {\n'use strict';\n${readFileSync(a, 'utf8')}\n})();\n`);
+    else if (f.endsWith('.js') && from.endsWith(join('assets', 'js'))) writeFileSync(b, `(() => {\n'use strict';\n${cleanLinks(readFileSync(a, 'utf8'))}\n})();\n`);
     else copyFileSync(a, b);
   }
 }
@@ -194,7 +203,7 @@ copyDir(join(SRC, 'assets'), join(OUT, 'assets'));
 mkdirSync(join(OUT, 'data'), { recursive: true });
 writeFileSync(join(OUT, 'data/site.json'), JSON.stringify(publicSite, null, 2));
 writeFileSync(join(OUT, 'data/programme.json'), JSON.stringify(programme, null, 2));
-writeFileSync(join(OUT, 'assets/js/search-index.js'), `window.SEARCH_INDEX=${scriptJson(searchIndex)};\n`);
+writeFileSync(join(OUT, 'assets/js/search-index.js'), `window.SEARCH_INDEX=${cleanLinks(scriptJson(searchIndex))};\n`);
 
 // the private design studio at /tools/: copied as it is (its scripts are not wrapped), with this build's conference facts.
 // It is not in the menus, the search index or the sitemap, and its page carries a noindex tag.

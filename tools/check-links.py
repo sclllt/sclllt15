@@ -32,6 +32,8 @@ for n,p in pages.items():
         if re.match(r'(https?:|mailto:|tel:|data:|javascript:)',u): continue
         path,_,frag=u.partition('#'); path=path.split('?')[0]
         if path=='' : target=n
+        elif path=='./': target='index.html'
+        elif path+'.html' in pages: target=path+'.html'
         else: target=path
         fp=os.path.join(D,target)
         if not os.path.exists(fp): print(n,'BROKEN',k,u); bad+=1; continue
