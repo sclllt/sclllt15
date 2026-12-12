@@ -1,0 +1,80 @@
+<!--meta {"title": "Programme and speakers · SCLLLT15", "description": "The SCLLLT15 programme for {{site.conferenceDate}}: sessions, rooms, speakers and your own agenda.", "scripts": ["programme"], "programme": true}-->
+<section class="phero">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span aria-hidden="true">/</span><span aria-current="page">Programme</span></nav>
+    <h1>Programme</h1>
+    <p class="lede">{{site.conferenceDate}}, {{site.college}}, SQU. Star the sessions you want and take your own agenda with you.</p>
+    <div class="today-panel" id="today" data-today hidden>
+      <p class="kicker" data-today-h>SCLLLT15 is on today</p>
+      <div class="live-now" data-live-now hidden>
+        <div class="live-card"><p class="lbl">On now</p><div data-now></div></div>
+        <div class="live-card"><p class="lbl">Up next</p><div data-next></div></div>
+      </div>
+      <p class="today-note" data-today-note hidden></p>
+      <div class="btns mt-3"><a class="btn sky sm" href="venue.html">Directions</a><a class="btn ghost light sm" href="#sessions">Full programme</a></div>
+    </div>
+  </div>
+</section>
+
+<nav class="subnav" aria-label="On this page"><div class="wrap"><a href="#sessions">Sessions</a><a href="#day">How the day runs</a><a href="#speakers">Speakers</a></div></nav>
+
+<section class="band" id="sessions" aria-labelledby="h-prog">
+  <div class="wrap">
+    <h2 id="h-prog" class="sr">Sessions</h2>
+    <div class="notice warn rv" data-unpublished>
+      <svg class="notice-ic" width="28" height="28" aria-hidden="true"><use href="#i-cal"/></svg>
+      <div>
+        <b>The programme is not published yet.</b>
+        <p class="muted mt-1" data-pub-note>It will appear here once accepted papers and posters are scheduled.</p>
+        <div class="btns mt-2"><button class="btn sm" type="button" data-demo hidden>Preview how it will work</button><div class="cal" data-cal="conference"><button class="btn sm ghost" type="button" aria-expanded="false">Add {{site.conferenceShort}} to my calendar</button></div></div>
+      </div>
+    </div>
+
+    <div data-prog hidden>
+      <p class="ph-note mb-3" data-demo-note><svg aria-hidden="true"><use href="#i-pen"/></svg><span><b>Example only.</b> These sessions, times and rooms are made up to show how the programme page works. They are not the real SCLLLT15 programme. <button class="textbtn" type="button" data-demo-off>Hide the example</button></span></p>
+      <div class="prog-bar">
+        <div class="left">
+          <div class="seg" role="group" aria-label="Show">
+            <button type="button" aria-pressed="true" data-view="all">Full day</button>
+            <button type="button" aria-pressed="false" data-view="mine">My agenda <span data-mine-count></span></button>
+          </div>
+          <label class="search"><span class="sr">Search sessions</span><svg aria-hidden="true"><use href="#i-search"/></svg><input class="inp" type="search" placeholder="Search titles, names, rooms" data-q></label>
+        </div>
+        <div class="btns">
+          <button class="btn sm ghost" type="button" data-export><svg aria-hidden="true"><use href="#i-cal"/></svg>Export my agenda</button>
+          <button class="btn sm ghost" type="button" data-print>Print</button>
+        </div>
+      </div>
+      <div class="pills mb-3" role="group" aria-label="Filter by type" data-types></div>
+      <div class="sessions" data-list aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band white" id="day" aria-labelledby="h-day">
+  <div class="wrap">
+    <div class="head rv"><div><h2 id="h-day">How the day runs</h2></div><p class="muted">One day, five parts. Exact times and rooms come with the programme.</p></div>
+    <ol class="day">
+      <li class="rv"><b>Opening</b><p>A welcome from the {{site.department}}.</p></li>
+      <li class="rv" style="--rd:.06s"><b>Keynotes</b><p>Invited speakers, announced closer to the day.</p></li>
+      <li class="rv" style="--rd:.12s"><b>Talks</b><p>Full-length presentations: 20 minutes, then questions.</p></li>
+      <li class="rv" style="--rd:.18s"><b>Posters</b><p>Research, translations and creative writing, presented in person.</p></li>
+      <li class="rv" style="--rd:.24s"><b>Conversation</b><p>Students and faculty, talking across all five fields.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="speakers" aria-labelledby="h-key">
+  <div class="wrap">
+    <div class="head rv"><div><h2 id="h-key">Speakers</h2></div><p class="muted">Keynote and invited speakers are announced closer to the day. Follow <a href="https://www.instagram.com/{{site.instagram}}/" target="_blank" rel="noopener">@{{site.instagram}}</a> to hear first.</p></div>
+    <div class="grid g3">
+      <article class="person rv"><x-photo name="speaker-1" ratio="4/5" class="arch" want="Portrait of the first keynote speaker, head and shoulders, plain background"></x-photo><b>Keynote speaker</b><span>Name and role to be announced</span><span class="tbc">Coming soon</span></article>
+      <article class="person rv" style="--rd:.06s"><x-photo name="speaker-2" ratio="4/5" class="arch" want="Portrait of the second keynote speaker, head and shoulders, plain background"></x-photo><b>Keynote speaker</b><span>Name and role to be announced</span><span class="tbc">Coming soon</span></article>
+      <article class="person rv" style="--rd:.12s"><x-photo name="speaker-invited" ratio="4/5" class="arch" want="Invited speakers or a guest panel, together or one portrait"></x-photo><b>Invited speakers</b><span>Names to be announced</span><span class="tbc">Coming soon</span></article>
+    </div>
+    <div class="aside-row rv mt-4">
+      <div><h3>Student presenters</h3><p class="muted mt-1">Most of the day belongs to students presenting their own work. Accepted talks and posters are listed in the programme above.</p></div>
+      <div class="btns"><a class="btn" href="presenters.html">For presenters</a><a class="btn ghost" href="submit.html#how">Submit an abstract</a></div>
+    </div>
+  </div>
+</section>

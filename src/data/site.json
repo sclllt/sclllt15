@@ -1,0 +1,45 @@
+{
+  "name": "SCLLLT15",
+  "fullName": "The 15th Student Conference on Language, Linguistics, Literature & Translation",
+  "tagline": "Where ideas become language.",
+  "department": "Department of English and Translation",
+  "college": "College of Arts & Social Sciences",
+  "university": "Sultan Qaboos University",
+  "city": "Muscat, Oman",
+  "email": "sclllt@squ.edu.om",
+  "instagram": "sclllt.engl",
+  "hashtag": "#SCLLLT15",
+  "siteUrl": "https://sclllt.github.io/sclllt15",
+  "submitUrl": "",
+  "submitNote": "The submission form link goes here. Until it is added, the Submit buttons point to the email address.",
+  "timezone": "+04:00",
+  "dates": [
+    {
+      "id": "deadline",
+      "date": "2027-01-12",
+      "endOfDay": true,
+      "label": "Abstract deadline",
+      "short": "Abstracts close",
+      "detail": "Last day to send your 250-word abstract, or your final creative writing piece."
+    },
+    {
+      "id": "notice",
+      "date": "2027-01-28",
+      "label": "Notification of acceptance",
+      "short": "Decisions out",
+      "detail": "The committee lets every author know whether their work was accepted."
+    },
+    {
+      "id": "conference",
+      "date": "2027-03-16",
+      "label": "Conference day",
+      "short": "SCLLLT15",
+      "detail": "A full day of talks, posters and keynotes at the College of Arts & Social Sciences, SQU."
+    }
+  ],
+  "departmentShort": "English and Translation",
+  "_siteUrlNote": "Set this to the live address (for example https://sclllt.squ.edu.om) before publishing. It fills canonical links, the social preview image, the sitemap and robots.txt. Leave empty while previewing.",
+  "_instagramNote": "Confirm the Instagram handle before publishing.",
+  "timelineStart": "2026-12-05",
+  "_timelineStartNote": "Where the home page timeline begins (the day the call for papers went out). The filled line runs from here to the conference."
+}

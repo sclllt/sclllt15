@@ -1,0 +1,16 @@
+{
+  "name": "sclllt15-site",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Website for SCLLLT15, the 15th Student Conference on Language, Linguistics, Literature & Translation, Sultan Qaboos University.",
+  "scripts": {
+    "dev": "node dev.mjs --open",
+    "build": "node build.mjs",
+    "start": "node dev.mjs --no-watch",
+    "test": "node tools/smoke-test.cjs dist"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

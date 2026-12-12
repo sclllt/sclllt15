@@ -1,0 +1,36 @@
+{
+  "past-courtyard": {
+    "w": 1075,
+    "h": 592,
+    "small": 800,
+    "credit": "Photo: College of Arts and Social Sciences, SQU",
+    "pos": "50% 55%"
+  },
+  "past-hall": {
+    "w": 1075,
+    "h": 592,
+    "small": 800,
+    "credit": "Photo: College of Arts and Social Sciences, SQU",
+    "pos": "50% 55%"
+  },
+  "past-posters": {
+    "w": 1075,
+    "h": 592,
+    "small": 800,
+    "credit": "Photo: College of Arts and Social Sciences, SQU",
+    "pos": "60% 50%"
+  },
+  "past-talk": {
+    "w": 1075,
+    "h": 592,
+    "small": 800,
+    "credit": "Photo: College of Arts and Social Sciences, SQU",
+    "pos": "55% 60%"
+  },
+  "venue-building": {
+    "w": 1180,
+    "h": 500,
+    "small": 800,
+    "pos": "50% 50%"
+  }
+}
