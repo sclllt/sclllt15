@@ -123,6 +123,10 @@ university name in Arabic and English beside it. The build turns it into the cre
 
 ## Type
 
+**Now: Noto Sans for everything Latin (and IPA), Noto Sans Arabic for everything Arabic**, both self-hosted
+under the SIL Open Font License (`noto-sans*.woff2`, `noto-sans-arabic.woff2`, `OFL-noto.txt`). `--body`, `--head`,
+`--display`, `--arabic` and `--ar-display` all point at them. The notes below describe the earlier faces.
+
 Two families, both self-hosted under the SIL Open Font License (licences in `assets/fonts`):
 - **Readex Pro** (`--head`, also `--sans` and `--arabic`): headings, labels, menus, buttons, forms,
   captions, and every Arabic word. One family covers Latin and Arabic, so both scripts match.

@@ -170,9 +170,9 @@ async function start() {
 
   // ---------- fonts for the canvas samplers (faces come from site.css) ----------
   await Promise.all([
-    document.fonts.load('600 100px "Google Sans"', 'Sabcəŋ'),
-    document.fonts.load('italic 600 100px "Google Sans"', 'meaning'),
-    document.fonts.load('600 100px "Readex Pro"', 'معنى')
+    document.fonts.load('600 100px "Noto Sans"', 'Sabcəŋ'),
+    document.fonts.load('italic 600 100px "Noto Sans"', 'meaning'),
+    document.fonts.load('600 100px "Noto Sans Arabic"', 'معنى')
   ]).catch(() => {});
 
   // ---------- glyph atlas: 8 x 8 cells of 64 px ----------
@@ -183,7 +183,7 @@ async function start() {
   ag.fillStyle = '#fff'; ag.textAlign = 'center'; ag.textBaseline = 'middle';
   GLYPHS.forEach((ch, i) => {
     const x = (i % 8) * 64 + 32, y = Math.floor(i / 8) * 64 + 34;
-    ag.font = /[؀-ۿ]/.test(ch) ? '600 44px "Readex Pro", "Noto Sans Arabic", sans-serif' : '600 44px "Google Sans", sans-serif';
+    ag.font = /[؀-ۿ]/.test(ch) ? '600 44px "Noto Sans Arabic", sans-serif' : '600 44px "Noto Sans", sans-serif';
     ag.fillText(ch, x, y);
   });
 
@@ -232,9 +232,9 @@ async function start() {
     [[D, [140, 500]], [Nn, [400, 500]], [V, [700, 500]], [NP2, [960, 500]]].forEach(([a, b]) => ln(a, b));
     g.setLineDash([]);
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '700 54px "Google Sans", sans-serif';
+    g.font = '700 54px "Noto Sans", sans-serif';
     [['S', S], ['NP', NP], ['VP', VP], ['Det', D], ['N', Nn], ['V', V], ['NP', NP2]].forEach(([t, p]) => g.fillText(t, p[0], p[1]));
-    g.font = 'italic 600 50px "Google Sans", sans-serif';
+    g.font = 'italic 600 50px "Noto Sans", sans-serif';
     [['an', 140], ['idea', 400], ['finds', 700], ['language', 960]].forEach(([t, x]) => g.fillText(t, x, 548));
   });
   const book = raster(1100, 640, g => {
@@ -255,11 +255,11 @@ async function start() {
   });
   const en = raster(1400, 420, g => {
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = 'italic 600 300px "Google Sans", sans-serif'; g.fillText('meaning', 700, 200);
+    g.font = 'italic 600 300px "Noto Sans", sans-serif'; g.fillText('meaning', 700, 200);
   });
   const ar = raster(1100, 560, g => {
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
-    g.font = '600 380px "Readex Pro", "Noto Sans Arabic", sans-serif'; g.fillText('معنى', 550, 250);
+    g.font = '600 380px "Noto Sans Arabic", sans-serif'; g.fillText('معنى', 550, 250);
   });
 
   // ---------- program ----------
