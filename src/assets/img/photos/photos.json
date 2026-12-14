@@ -1,90 +1,63 @@
 {
-  "muttrah": {
-    "w": 2000,
-    "h": 675,
-    "small": 800,
-    "credit": "Photo: Diego Delso, CC BY-SA 4.0, Wikimedia Commons",
-    "pos": "50% 60%",
-    "source": "https://commons.wikimedia.org/wiki/File:Vista_de_Mutrah,_OmÃ¡n,_2024-08-14,_DD_09-14_PAN.jpg",
-    "title": "Muttrah, Muscat"
-  },
-  "nakhal-fort": {
-    "w": 2000,
-    "h": 1059,
-    "small": 800,
-    "credit": "Photo: Davide Mauro, CC BY-SA 4.0, Wikimedia Commons",
-    "pos": "50% 50%",
-    "source": "https://commons.wikimedia.org/wiki/File:Forte_Nakhal_04.jpg",
-    "title": "Nakhal Fort"
-  },
-  "oman-dome": {
-    "w": 2000,
-    "h": 1333,
-    "small": 800,
-    "credit": "Photo: Francesco Bini, CC BY-SA 4.0, Wikimedia Commons",
-    "pos": "50% 45%",
-    "source": "https://commons.wikimedia.org/wiki/File:Muscat,_moschea_del_sultano_qaboos,_cortile_03_cupola.jpg",
-    "title": "Sultan Qaboos Grand Mosque, courtyard and dome"
-  },
-  "oman-door": {
-    "w": 1400,
-    "h": 1003,
-    "small": 800,
-    "credit": "Photo: Francesco Bini, CC BY-SA 4.0, Wikimedia Commons",
-    "pos": "50% 55%",
-    "source": "https://commons.wikimedia.org/wiki/File:Al-kamil,_museo_del_vecchio_forte,_portone_01.jpg",
-    "title": "Fort door, Al Kamil"
-  },
-  "oman-palms": {
-    "w": 1400,
-    "h": 1050,
-    "small": 800,
-    "credit": "Photo: Richard Mortel, CC BY 2.0, Wikimedia Commons",
-    "pos": "50% 45%",
-    "source": "https://commons.wikimedia.org/wiki/File:Palm_grove_at_Nakhl,_Oman_(1).jpg",
-    "title": "Palm grove at Nakhl"
-  },
-  "past-courtyard": {
-    "w": 1075,
-    "h": 592,
-    "small": 800,
-    "credit": "Photo: College of Arts and Social Sciences, SQU",
-    "pos": "50% 55%"
-  },
-  "past-hall": {
-    "w": 1075,
-    "h": 592,
-    "small": 800,
-    "credit": "Photo: College of Arts and Social Sciences, SQU",
-    "pos": "50% 55%"
-  },
-  "past-posters": {
-    "w": 1075,
-    "h": 592,
-    "small": 800,
-    "credit": "Photo: College of Arts and Social Sciences, SQU",
-    "pos": "60% 50%"
-  },
-  "past-talk": {
-    "w": 1075,
-    "h": 592,
-    "small": 800,
-    "credit": "Photo: College of Arts and Social Sciences, SQU",
-    "pos": "55% 60%"
-  },
-  "squ-studies": {
-    "w": 2000,
-    "h": 1500,
-    "small": 800,
-    "credit": "Photo: Abdullah Al Maani, CC BY-SA 4.0, Wikimedia Commons",
-    "pos": "50% 40%",
-    "source": "https://commons.wikimedia.org/wiki/File:Omani_Studies_Center_Ù…Ø±ÙƒØ²_Ø§Ù„Ø¯Ø±Ø§Ø³Ø§Øª_Ø§Ù„Ø¹Ù…Ø§Ù†ÙŠØ©.JPG",
-    "title": "Omani Studies Center, Sultan Qaboos University"
-  },
-  "venue-building": {
-    "w": 1180,
-    "h": 500,
-    "small": 800,
-    "pos": "50% 50%"
-  }
+ "oman-dome": {
+  "w": 2000,
+  "h": 1333,
+  "small": 800,
+  "credit": "Photo: Francesco Bini, CC BY-SA 4.0, Wikimedia Commons",
+  "pos": "50% 45%",
+  "source": "https://commons.wikimedia.org/wiki/File:Muscat,_moschea_del_sultano_qaboos,_cortile_03_cupola.jpg",
+  "title": "Sultan Qaboos Grand Mosque, courtyard and dome"
+ },
+ "oman-door": {
+  "w": 1400,
+  "h": 1003,
+  "small": 800,
+  "credit": "Photo: Francesco Bini, CC BY-SA 4.0, Wikimedia Commons",
+  "pos": "50% 55%",
+  "source": "https://commons.wikimedia.org/wiki/File:Al-kamil,_museo_del_vecchio_forte,_portone_01.jpg",
+  "title": "Fort door, Al Kamil"
+ },
+ "past-courtyard": {
+  "w": 1075,
+  "h": 592,
+  "small": 800,
+  "credit": "Photo: College of Arts and Social Sciences, SQU",
+  "pos": "50% 55%"
+ },
+ "past-hall": {
+  "w": 1075,
+  "h": 592,
+  "small": 800,
+  "credit": "Photo: College of Arts and Social Sciences, SQU",
+  "pos": "50% 55%"
+ },
+ "past-posters": {
+  "w": 1075,
+  "h": 592,
+  "small": 800,
+  "credit": "Photo: College of Arts and Social Sciences, SQU",
+  "pos": "60% 50%"
+ },
+ "past-talk": {
+  "w": 1075,
+  "h": 592,
+  "small": 800,
+  "credit": "Photo: College of Arts and Social Sciences, SQU",
+  "pos": "55% 60%"
+ },
+ "squ-studies": {
+  "w": 2000,
+  "h": 1500,
+  "small": 800,
+  "credit": "Photo: Abdullah Al Maani, CC BY-SA 4.0, Wikimedia Commons",
+  "pos": "50% 40%",
+  "source": "https://commons.wikimedia.org/wiki/File:Omani_Studies_Center_Ù…Ø±ÙƒØ²_Ø§Ù„Ø¯Ø±Ø§Ø³Ø§Øª_Ø§Ù„Ø¹Ù…Ø§Ù†ÙŠØ©.JPG",
+  "title": "Omani Studies Center, Sultan Qaboos University"
+ },
+ "venue-building": {
+  "w": 1180,
+  "h": 500,
+  "small": 800,
+  "pos": "50% 50%"
+ }
 }

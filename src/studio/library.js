@@ -10,8 +10,8 @@
     for (const c of kids.flat()) if (c != null && c !== false) e.append(c instanceof Node ? c : document.createTextNode(c));
     return e;
   };
-  const KIND = { static: { label: 'Static', newLabel: 'New design', open: id => `static/?id=${encodeURIComponent(id)}`, fresh: 'static/?new' },
-    animated: { label: 'Animated', newLabel: 'New video', open: id => `animated/?id=${encodeURIComponent(id)}`, fresh: 'animated/?new' } };
+  const KIND = { static: { label: 'Static Studio', newLabel: 'New design', open: id => `static/?id=${encodeURIComponent(id)}`, fresh: 'static/?new' },
+    animated: { label: 'Motion Studio', newLabel: 'New video', open: id => `animated/?id=${encodeURIComponent(id)}`, fresh: 'animated/?new' } };
   let kind = /animated/.test(location.hash) ? 'animated' : (localStorage.getItem('scllt15-library-tab') || 'static'), all = [];
 
   const ago = ms => { const s = (Date.now() - ms) / 1000; if (s < 60) return 'just now'; if (s < 3600) return Math.round(s / 60) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' h ago';
@@ -75,7 +75,7 @@
     box.append(h('h2', kind === 'static' ? 'Start from a layout' : 'Start a video: the wizard writes it and cuts the music'));
     const row = h('div.starts');
     for (const [id, label, vibe] of items) {
-      const href = kind === 'static' ? `static/?new#tpl=${id}` : `animated/?new&purpose=${id}`;
+      const href = kind === 'static' ? `static/?new#tpl=${id}` : `animated/?new&purpose=${id}&vibe=${vibe}&go=1`;
       const c = h('a.start', { href }, h('div.pic'), h('b', label));
       row.append(c);
       if (kind === 'static' && SCL.tplById) requestAnimationFrame(() => { try { const t = SCL.tplById(id), st = SCL.defaultState(t.id); const cv = SCL.toCanvas(SCL.build(st), { width: 260 }); c.querySelector('.pic').append(cv); } catch (e) { } });

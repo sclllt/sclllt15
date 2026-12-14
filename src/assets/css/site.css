@@ -245,7 +245,7 @@ p:last-child{margin-bottom:0}
 .hero .wrap{width:100%}
 .hero .when{display:flex;flex-wrap:wrap;gap:6px 0;color:#BCD6E8;font-size:14.5px;font-weight:500;letter-spacing:.01em;margin-bottom:clamp(20px,3vh,34px)}
 .hero .when>span{display:inline-flex;gap:8px;align-items:center}
-.hero .when>span+span::before{content:"·";margin:0 .7em;opacity:.7}
+.hero .when>span+span::before{content:",";margin-right:.35em}
 .hero h1{font-size:clamp(62px,12.4vw,188px);line-height:.86;letter-spacing:-.05em;font-weight:500;margin-left:-.04em}
 .hero h1 .n{color:var(--sky);font-family:var(--body);font-style:italic;font-weight:400;letter-spacing:-.02em;margin-left:.04em}
 .hero .full{font:300 clamp(19px,1.9vw,26px)/1.32 var(--head);max-width:25ch;margin-top:clamp(20px,3vh,30px);color:#E8F1F8;letter-spacing:-.008em}
@@ -410,7 +410,7 @@ p:last-child{margin-bottom:0}
 .cmdk-in kbd{font:600 11.5px/1 var(--sans);padding:5px 7px;border-radius:4px;background:var(--pale);color:var(--ink2)}
 .cmdk ul{list-style:none;margin:0;padding:6px;max-height:min(56vh,460px);overflow:auto}
 .cmdk li a{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:var(--r);text-decoration:none}
-.cmdk li a[aria-selected=true]{background:var(--pale);box-shadow:inset 2px 0 0 var(--mid-ink)}
+.cmdk li a[aria-selected=true]{background:var(--pale);}
 .cmdk li .k{font-size:12px;color:var(--mid-ink);margin-left:auto;white-space:nowrap}
 .cmdk li .ti{font-weight:600}
 .cmdk li .sub{font-size:14px;color:var(--ink2);display:block;font-weight:400}
@@ -479,11 +479,11 @@ select.inp{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns=
 .sessions{display:grid;border-top:1px solid var(--ink)}
 .sess{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:20px;align-items:start;padding:22px 6px;border-bottom:1px solid var(--line);transition:background .3s}
 .sess:hover{background:#fff}
-.sess.now{background:#fff;box-shadow:inset 3px 0 0 var(--mid)}
+.sess.now{background:#fff}
 .sess time{font:400 24px/1.1 var(--body);color:var(--deep);font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em}
 .sess time small{display:block;font:500 13px/1.4 var(--sans);color:var(--ink2);letter-spacing:0}
 .sess h3{font-size:19.5px;margin-bottom:6px;font-weight:500}
-.sess .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--ink2)}
+.sess .meta{display:flex;gap:4px 14px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--ink2)}
 .sess .acts{display:flex;gap:6px}
 .star{width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:#fff;cursor:pointer;display:grid;place-items:center;color:var(--ink2);transition:background .25s,color .25s,border-color .25s}
 .star svg{width:19px;height:19px}
@@ -579,11 +579,11 @@ select.inp{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns=
 
 /* the tri-rule: sky, mid and gold, like the three shapes of the mark, drawn over each section title */
 .head{position:relative}
-.head::before{content:"";position:absolute;left:0;top:-1px;width:52px;height:2px;background:linear-gradient(90deg,var(--sky) 0 52%,var(--mid) 52% 80%,var(--gold) 80%)}
+
 .js .head.rv::before{width:0;transition:width 1.2s var(--ease) .25s}
 .js .head.rv.in::before{width:52px}
 /* labels open with SQU's gold diamond */
-.kicker::before{content:"";display:inline-block;width:6px;height:6px;margin:0 10px 2px 1px;background:var(--gold);transform:rotate(45deg)}
+
 .nf .kicker{display:block}
 .tri{display:flex;gap:5px;margin:0 0 clamp(36px,5vw,60px)}
 .tri i{height:3px;border-radius:2px;background:var(--sky);width:40px}
@@ -620,7 +620,7 @@ select.inp{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns=
 .photo-by{color:var(--ink2);opacity:.8}
 .photo-note{margin-top:14px;font-size:13.5px;color:var(--ink2)}
 .photo figcaption{margin-top:12px;font-size:13.5px;color:var(--ink2);display:flex;gap:10px;align-items:baseline}
-.photo figcaption::before{content:"";flex:none;width:6px;height:6px;background:var(--gold);transform:rotate(45deg) translateY(-2px)}
+
 .dark .photo figcaption{color:var(--on-dark2)}
 .photo.arch>img,.photo.arch .photo-ph{border-radius:0}
 .js .photo.rv>img,.js .photo.rv .photo-ph{clip-path:inset(4% 4% 4% 4% round var(--r2));scale:1.04;transition:clip-path 1.2s var(--ease),scale 1.5s var(--ease);transition-delay:var(--rd,0s)}
@@ -864,13 +864,7 @@ html.menu-open .hdr{color:#fff}
 .hero h1{font-family:var(--head);font-size:clamp(58px,10.4vw,168px);font-weight:500;letter-spacing:-.05em}
 .hero h1 .n{font-family:var(--display);font-style:italic;font-weight:300;color:var(--sky)}
 .hero-ar{font:400 clamp(17px,1.5vw,21px)/1.6 var(--ar-display);color:#BCD6E8;margin-top:10px;max-width:none}
-.fields{list-style:none;margin:clamp(20px,3vh,28px) 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.fields button{min-height:38px;padding:6px 15px;border-radius:999px;border:1px solid rgba(144,190,223,.32);background:rgba(7,25,42,.25);color:#DCEAF4;font:500 14.5px/1 var(--sans);cursor:pointer;transition:background .25s,border-color .25s,color .25s}
-.fields button:hover,.fields button[aria-pressed=true]{background:rgba(144,190,223,.18);border-color:var(--sky);color:#fff}
-.chapter{font:400 clamp(20px,2vw,28px)/1.3 var(--display);color:#E8F1F8;margin-top:16px;min-height:1.3em;transition:opacity .26s var(--ease),transform .26s var(--ease)}
-.chapter em{font-style:italic;color:var(--sky)}
-.chapter [lang=ar]{font-family:var(--ar-display);color:#E5C66B;font-style:normal}
-.chapter.swap{opacity:0;transform:translateY(6px)}
+.about-line{font:400 clamp(16px,1.25vw,18px)/1.6 var(--body);color:#C9DCEA;max-width:60ch;margin-top:clamp(18px,2.6vh,26px)}
 /* the opening: the letters swirl in and gather for a moment before the words rise */
 .js .home .split .w{animation-delay:calc(var(--i)*70ms + .95s)}
 .home .motion-toggle{position:absolute;z-index:2}
@@ -916,3 +910,19 @@ html.menu-open .hdr{color:#fff}
 .themes .gl{white-space:nowrap}
 .phero-art{top:auto}
 .voices,.place{position:relative}.p-b,.p-c{align-self:end}
+
+/* the header lockup: the SQU crest, a hairline, then the SCLLLT mark */
+.lockup{display:flex;align-items:center;gap:14px;flex:none}
+.lockup .squ{display:block;line-height:0}
+.lockup .squ img{height:40px;width:auto}
+.lock-rule{width:1px;height:28px;background:currentColor;opacity:.22}
+@media(max-width:620px){.lockup{gap:10px}.lockup .squ img{height:32px}.lock-rule{height:22px}}
+
+/* the skyline (tools/skyline.mjs): forts, towers, domes and palms in the colour of the section below */
+.phero-art{top:auto;height:clamp(60px,7.5vw,112px);background:none;-webkit-mask:none;mask:none;color:var(--pale);z-index:1}
+.skyline{display:block;width:100%;height:100%}
+.hero-sky{position:absolute;left:0;right:0;bottom:-1px;height:clamp(72px,9vw,140px);color:var(--pale);z-index:2;pointer-events:none}
+.hero{padding-bottom:calc(96px + clamp(40px,6vw,90px))}
+@media print{.hero-sky{display:none}}
+.phero{padding-bottom:calc(clamp(52px,6vw,80px) + clamp(48px,6vw,96px))}
+@media print{.phero{padding-bottom:20px}}

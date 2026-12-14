@@ -595,7 +595,8 @@
     const id = q.get('id') || (q.has('new') ? null : localStorage.getItem(LAST));
     if (id) { try { rec = await IO.getDesign(id); if (rec && IO.kindOf(rec) !== 'animated') rec = null; } catch (e) { } }
     if (rec) { loadRecord(rec); showHero = true; renderAll(); refresh(true); }
-    else { const pu = q.get('purpose') || REEL_TO[q.get('reel')] || null; openWizard({ purpose: pu && D.PURPOSES[pu] ? pu : null }); }
+    else { const pu = q.get('purpose') || REEL_TO[q.get('reel')] || null; openWizard({ purpose: pu && D.PURPOSES[pu] ? pu : null });
+      if (pu && D.PURPOSES[pu] && q.has('go') && !D.PURPOSES[pu].custom) { const v = q.get('vibe'); if (v && D.VIBES[v]) W.vibe = v; W.step = 3; wizRender(); make(); } }
     if (q.has('new') || q.has('reel') || q.has('purpose')) history.replaceState(null, '', location.pathname + (rec ? '?id=' + encodeURIComponent(rec.id) : ''));
     G.SCLMotion = { get project() { return P; }, get music() { return M; }, seek, play, pause, remix, openWizard, frameURL, get t() { return t; } };
   }

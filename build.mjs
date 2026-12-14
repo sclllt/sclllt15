@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, copyFileSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { skyline } from './tools/skyline.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SRC = join(here, 'src'), OUT = join(here, 'dist');
@@ -93,12 +94,13 @@ function photos(html, file) {
 
 // Every inner page heading (<section class="phero">) ends on a line of stepped battlements, the shurfa
 // of Omani forts (drawn in site.css). One quiet motif, once per page.
-const PHERO_ART = '<div class="phero-art" aria-hidden="true"></div>';
+// the Omani skyline under each page's hero: drawn by rule (tools/skyline.mjs), a different one per page
+const PHERO_ART = seed => `<div class="phero-art" aria-hidden="true">${skyline(seed)}</div>`;
 
 // A page whose meta has "redirect" is an old address kept working: a tiny page that sends visitors on.
 const redirectPage = (to, title) => `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escText(title)} · SCLLLT15</title><meta name="robots" content="noindex">
+<title>${escText(title)} | SCLLLT15</title><meta name="robots" content="noindex">
 <meta http-equiv="refresh" content="0; url=${escAttr(to)}">
 <script>var t=${scriptJson(to)},h=t.indexOf('#');location.replace(h<0?t+location.search+location.hash:t.slice(0,h)+location.search+t.slice(h));</script>
 <style>body{font:17px/1.6 system-ui,sans-serif;background:#0B2232;color:#E6F0F7;display:grid;place-items:center;min-height:100vh;margin:0}a{color:#90BEDF}</style>
@@ -147,7 +149,7 @@ const plain = h => h.replace(/<figure class="photo photo-empty[\s\S]*?<\/figure>
   .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 function collect(file, meta, body) {
   if (file === '404.html') return;
-  const page = fillSite(meta.title).split(' · ')[0];
+  const page = fillSite(meta.title).split(' | ')[0];
   searchIndex.push({ t: page, u: file, s: fillSite(meta.description), x: plain(body).slice(0, 1200) });
   for (const m of body.matchAll(/<section\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)) {
     const h = m[2].match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/);
@@ -167,7 +169,8 @@ for (const file of pages) {
   if (meta.redirect) { writeFileSync(join(OUT, file), cleanLinks(redirectPage(meta.redirect, meta.title || file))); continue; }
   body = squLock(photos(fillSite(body.slice(m[0].length)), file));
   collect(file, meta, body);
-  body = body.replace(/<section class="phero"([^>]*)>/, m => m + PHERO_ART);
+  body = body.replace(/<section class="phero"([^>]*)>/, m => m + PHERO_ART(file));
+  body = body.replace(/<x-skyline><\/x-skyline>/g, () => `<div class="hero-sky" aria-hidden="true">${skyline(file + ':hero', { height: 140, scale: 1.3 })}</div>`);
   // Classic deferred scripts (not modules), so the site also works when dist/index.html is opened straight from disk.
   const scripts = (meta.scripts || []).map(s => `<script src="assets/js/${s}.js?v=${v}" defer></script>\n`).join('');
   const path = pagePath(file);

@@ -84,7 +84,7 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.45; }
 .inp:focus, textarea:focus, select:focus { border-color: var(--sky); outline: none; }
 .seg { display: inline-flex; padding: 2px; border: 1px solid var(--line2); border-radius: var(--r2); background: var(--deep); }
 .seg button { border: 0; background: transparent; color: var(--ink2); padding: 4px 10px; border-radius: 4px; font-size: 12px; }
-.seg button.on { background: var(--navy); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12), inset 0 -2px 0 var(--gold); }
+.seg button.on { background: var(--navy); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
 
 /* icon rail */
 .rail { grid-area: rail; background: var(--navy); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 8px 6px; gap: 2px; }

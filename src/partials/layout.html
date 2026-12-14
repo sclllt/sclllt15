@@ -60,7 +60,11 @@ if(document.documentElement.classList.contains('reduced')){var skipVT=function(e
 
 <header class="hdr" id="hdr">
   <div class="in">
-    <a class="brand" href="index.html" aria-label="SCLLLT15 home"><svg aria-hidden="true"><use href="#i-mark"/></svg><b>SCLLLT<span>15</span></b></a>
+    <div class="lockup">
+      <a class="squ" href="https://www.squ.edu.om/" rel="noopener" aria-label="Sultan Qaboos University"><img src="assets/img/squ-crest-sm.webp" width="160" height="200" alt="" decoding="async"></a>
+      <span class="lock-rule" aria-hidden="true"></span>
+      <a class="brand" href="index.html" aria-label="SCLLLT15 home"><svg aria-hidden="true"><use href="#i-mark"/></svg><b>SCLLLT<span>15</span></b></a>
+    </div>
     <nav class="nav" aria-label="Main">{{nav}}</nav>
     <div class="hdr-actions">
       <button class="search-btn" type="button" data-cmdk aria-label="Search the site" aria-keyshortcuts="Control+K Meta+K"><svg aria-hidden="true"><use href="#i-search"/></svg><span class="search-l">Search</span></button>
@@ -71,7 +75,7 @@ if(document.documentElement.classList.contains('reduced')){var skipVT=function(e
 </header>
 <div class="drawer" id="drawer" hidden>
   <nav aria-label="All pages"><ol>{{drawer}}</ol></nav>
-  <p class="small">{{site.college}}, {{site.university}}<br><a href="mailto:{{site.email}}">{{site.email}}</a> · <a href="https://www.instagram.com/{{site.instagram}}/" target="_blank" rel="noopener">@{{site.instagram}}</a></p>
+  <p class="small">{{site.college}}, {{site.university}}<br><a href="mailto:{{site.email}}">{{site.email}}</a>, <a href="https://www.instagram.com/{{site.instagram}}/" target="_blank" rel="noopener">@{{site.instagram}}</a></p>
 </div>
 
 <main id="main" tabindex="-1">
@@ -93,7 +97,7 @@ if(document.documentElement.classList.contains('reduced')){var skipVT=function(e
       <div><h2 class="fh">Contact</h2><ul><li><a href="mailto:{{site.email}}">{{site.email}}</a></li><li><a href="https://www.instagram.com/{{site.instagram}}/" target="_blank" rel="noopener">Instagram @{{site.instagram}}</a></li><li><a href="about.html">About SCLLLT</a></li><li><a href="about.html#team">The team</a></li></ul></div>
     </div>
     <div class="legal">
-      <span>© 2027 SCLLLT · {{site.department}}, {{site.university}}</span>
+      <span>© 2027 SCLLLT, {{site.department}}, {{site.university}}</span>
       <span class="legal-r"><a class="linkish" href="studio/" rel="nofollow">Design studio</a><button class="linkish" type="button" data-cmdk aria-keyshortcuts="Control+K Meta+K">Search the site</button><button class="linkish" type="button" data-motion>Pause animations</button></span>
     </div>
   </div>
