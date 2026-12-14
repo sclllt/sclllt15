@@ -39,9 +39,17 @@ On the website it lives at `/tools/`, linked only from the footer, with a `noind
 
 Every layout can be shown in **12 colour themes**, **12 type pairings** (each with an Arabic font), **20 kinds of generated artwork**, in English, Arabic (mirrored right to left) or both. Any layout can be resized to any of the 17 sizes.
 
+## New in version 12
+
+- **Ideas** (the sparkle button, or V): ideas open in their own drawer and never move the page. Pick a kind (All, Colours, Type, Layouts, Artwork, Bold mixes). Click one to use it, and the next set shows ideas near your pick. **New set** (Shift+V) brings fresh ones; every set has a number you can type in again later. Star an idea with ☆ to keep it in **Starred** for any design.
+- **Right-click** anything (or **press and hold** on an iPad or phone) for its menu: copy, cut, paste, duplicate, copy style and paste style, layer order, lock in place, hide. On empty space: paste here, select all, add text here, ideas, colours and type, fit the page, the hand tool, undo, download.
+- **Brand**: the SCLLLT15 mark (colour, navy, white, gold), its three pieces, the SQU crest at 1024 and 2048 px, ornaments, brand colours and fonts. Click to add, drag onto the page, or download all the files as one ZIP. The SQU crest belongs to the university; use it only for university work.
+- **Hand tool** (H) for moving around the page with one finger or the mouse.
+- **History** goes back to any earlier step, and **Saved versions** keeps named copies of a design.
+
 ## What to try first
 
-1. Pick **Instagram posts → Arch window**, then press **Shuffle** under the page a few times. Click an idea you like.
+1. Pick **Instagram posts → Arch window**, then open **Ideas** (the sparkle button) and click an idea you like. The next set grows from your pick.
 2. Open **Style** and click through the colour themes and type pairings. Turn on **Keep this style** and pick other templates: the look follows you.
 3. Click **العربية** at the top to see the same design in Arabic.
 4. Pick **Name badges**, open **Many at once**, paste a list of names from Excel, and download A4 sheets with cut marks.
@@ -76,7 +84,8 @@ Every layout can be shown in **12 colour themes**, **12 type pairings** (each wi
 - Hold **Space** and drag, or drag with the middle mouse button, to move around. A trackpad's two-finger scroll moves too.
 - **Ctrl + scroll** (or a trackpad pinch) zooms at the pointer. Ctrl+0 fits the page to the screen, Ctrl+1 shows it at 100%, Ctrl+= and Ctrl+- zoom in and out.
 - Click the zoom number at the bottom for Fit, Fill the width, 50%, 100% and 200%.
-- On an iPad: drag on empty space with one finger to move around, pinch with two to zoom, and tap to select.
+- On an iPad or phone: drag on empty space with one finger to move around, pinch with two to zoom, double-tap empty space to fit, tap to select, and press and hold for the menu.
+- **H** turns on the hand tool, so any drag moves around the page.
 
 ## Printing
 

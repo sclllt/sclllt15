@@ -140,7 +140,9 @@ family: slow, eased, drawn lines, no bouncing.
 - Source: `src/studio/` (static, no packages). `build.mjs` copies it to `dist/tools/` unwrapped and writes `dist/tools/js/site-data.js` from `site.json` and `programme.json`, so never edit `site-data.js` by hand.
 - Linked only from the footer ("Design studio", `rel=nofollow`, in `src/partials/layout.html`). Keep it out of the main menu, search and the sitemap, and never add it to robots.txt. `src/studio/index.html` carries the noindex meta.
 - The header logo (site.js) opens `index.html?splash=1`, which replays the opening; with `.reduced` the inline script adds `splash-calm` and home.js plays a fade-only version.
-- Scripts load in order: `vendor/qrcode.js`, `assets.js`, `site-data.js`, `engine.js`, `art.js`, `templates.js`, `io.js`, `studio.js`. Templates live in `templates.js`, artwork generators in `art.js`.
+- Scripts load in order: `vendor/qrcode.js`, `site-data.js`, `assets.js`, `engine.js`, `art.js`, `templates.js`, `io.js`, `ideas.js`, `studio.js`. Templates live in `templates.js`, artwork generators in `art.js`, the idea generator (colours, type, layouts, artwork, bold mixes, ideas near a pick, numbered sets) in `ideas.js`.
+- `src/studio/brand/` holds the brand drawer's files (SCLLLT mark in four colours and its three pieces as SVG, the SQU crest at 1024 and 2048 px). The drawer can download them all as one ZIP with a README of colours and fonts.
+- Touch: one finger on empty space pans, two fingers pinch (zoom wins once the distance changes by 24 px, pan once the midpoint moves 16 px), a long press opens the same menu as a right-click. The menu ignores the lifting finger's click so it does not close at once. Check phone, iPad and laptop after any change to `studio.js` pointer code.
 - It reads `name`, `fullName`, `department`, `university`, `college`, `email`, `siteUrl`, `hashtag` and `dates` from `site.json`; renaming one of these keys breaks the studio.
 - Font licences: `src/studio/fonts/licences/`; credits: `STUDIO-CREDITS.md`; how to use it: `STUDIO-README.md`.
 

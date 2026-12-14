@@ -912,7 +912,8 @@
   SCL.build = function (state) {
     const t = SCL.tplById(state.tpl), f = SCL.FORMATS[state.fmt] || SCL.FORMATS[CATS.find(c => c.id === t.cat).fmts[0]];
     const pair = { ...SCL.pairById(state.pair) }; if (state.arFont) pair.ar = state.arFont;
-    const theme = SCL.themeById(state.theme);
+    // a palette made by the Ideas panel travels inside the state, so saved designs keep it
+    const theme = state.palette ? { ...SCL.themeById('navy'), ...state.palette, id: 'custom' } : SCL.themeById(state.theme);
     const doc = { w: f.w, h: f.h, fmt: f.id, theme, pair, bg: '@bg', els: [], grain: state.grain || 0, _content: state.content };
     // template defaults sit under what the person typed
     const content = { ...(t.defaults || {}), ...(state.content || {}) };

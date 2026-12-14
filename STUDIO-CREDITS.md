@@ -9,7 +9,7 @@ Everything in the studio is either written for SCLLLT15 or freely licensed for a
 
 ## Fonts
 
-All are under the SIL Open Font License 1.1. The full licence for each is in `tools/fonts/licences/`. The files were subset and converted to WOFF2 for the studio, which the licence allows.
+All are under the SIL Open Font License 1.1. The full licence for each is in `src/studio/fonts/licences/`. The files were subset and converted to WOFF2 for the studio, which the licence allows.
 
 | Font | Used for | Copyright |
 |---|---|---|

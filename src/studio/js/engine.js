@@ -354,7 +354,10 @@
     const sc = opts?.scale || 1, cw = Math.max(4, Math.round(dw * sc)), ch = Math.max(4, Math.round(dh * sc)), c = col(doc, el.tint);
     const key = 'crest|' + c + '|' + cw;
     let cv = fxCache.get(key);
-    if (!cv) { cv = SCL.env.canvas(cw, ch); const x2 = cv.getContext('2d'); x2.drawImage(img, 0, 0, cw, ch); x2.globalCompositeOperation = 'source-in'; x2.fillStyle = c; x2.fillRect(0, 0, cw, ch); fxCache.set(key, cv); }
+    if (!cv) { cv = SCL.env.canvas(cw, ch); const x2 = cv.getContext('2d'); x2.drawImage(img, 0, 0, cw, ch);
+      // one colour, keeping the drawing: dark lines stay solid, light fills drop away
+      try { const id = x2.getImageData(0, 0, cw, ch), px = id.data, rgb = SCL.color.hex(c); for (let i = 0; i < px.length; i += 4) { const L = (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255; px[i + 3] = Math.round(px[i + 3] * Math.min(1, Math.max(0, (0.56 - L) / 0.2))); px[i] = rgb[0]; px[i + 1] = rgb[1]; px[i + 2] = rgb[2]; } x2.putImageData(id, 0, 0); }
+      catch (err) { x2.globalCompositeOperation = 'source-in'; x2.fillStyle = c; x2.fillRect(0, 0, cw, ch); } fxCache.set(key, cv); }
     ctx.drawImage(cv, x, y, dw, dh);
   }
 
@@ -428,7 +431,15 @@
   SCL.clearCaches = () => { artCache.clear(); fxCache.clear(); };
 
   /* ---------- the render ---------- */
-  const DRAW = { text: drawText, shape: drawShape, line: drawLine, mark: drawMark, image: drawImage, crest: drawCrest, qr: drawQR, icon: drawIcon, art: drawArt };
+  /* a vector path (brand pieces, ornaments). d is drawn in a vw x vh box and stretched to the element */
+  function drawPath(ctx, doc, el) {
+    if (typeof Path2D === 'undefined' || !el.d) return;
+    const vw = el.vw || el.w, vh = el.vh || el.h || el.w; ctx.scale(el.w / vw, (el.h || el.w) / vh);
+    const p = new Path2D(el.d);
+    if (el.fill) { ctx.fillStyle = col(doc, el.fill); ctx.fill(p, el.rule || 'nonzero'); }
+    if (el.stroke && el.sw) { ctx.lineWidth = el.sw * vw / el.w; ctx.strokeStyle = col(doc, el.stroke); ctx.lineJoin = 'round'; ctx.stroke(p); }
+  }
+  const DRAW = { path: drawPath, text: drawText, shape: drawShape, line: drawLine, mark: drawMark, image: drawImage, crest: drawCrest, qr: drawQR, icon: drawIcon, art: drawArt };
   SCL.drawEl = function (ctx, doc, el, opts) {
     if (el.hidden) return;
     ctx.save();
