@@ -31,7 +31,10 @@ MOTION  Short and calm. Sections arrive once, photos open from a slight crop, pa
 @font-face{font-family:"Fraunces";src:url(../fonts/fraunces-italic.woff2) format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
 @font-face{font-family:"Amiri";src:url(../fonts/amiri-400.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFC,U+200C-200F}
 
-/* ---------- tokens ---------- */
+/* ---------- tokens ----------
+   Aptos (Microsoft) comes first wherever the reader has it installed (Windows 11, Office); it cannot be
+   hosted here, so everyone else gets the self-hosted faces after it. Aptos has no Arabic: Arabic falls
+   through to Readex Pro and Amiri. */
 :root{
   color-scheme:light;
   --deep:#0B2232;--deep2:#0E2A3B;--navy:#19435B;--mid:#3E7EAA;--sky:#90BEDF;--pale:#F5F1E8;--mist:#EAE3D5;--paper2:#FBF9F4;--stone:#E6DECD;
@@ -40,9 +43,9 @@ MOTION  Short and calm. Sections arrive once, photos open from a slight crop, pa
   --gold:#C9A227;               /* SQU gold: lines and shapes anywhere, text only on dark (6.7:1 on deep) */
   --gold-ink:#8A6A10;           /* gold for text on white and pale (4.7:1) */
   --on-dark:#E6F0F7;--on-dark2:#A9C3D6;--rule-dark:rgba(144,190,223,.2);
-  --body:"Google Sans","Readex Pro",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
-  --head:"Readex Pro",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
-  --display:"Fraunces",Georgia,"Times New Roman",serif;
+  --body:"Aptos","Google Sans","Readex Pro",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --head:"Aptos","Readex Pro",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --display:"Aptos Display","Aptos","Fraunces",Georgia,"Times New Roman",serif;
   --ar-display:"Amiri","Readex Pro","Noto Naskh Arabic",serif;
   --sans:var(--head);
   --arabic:"Readex Pro","Noto Sans Arabic","Geeza Pro",Tahoma,sans-serif;
