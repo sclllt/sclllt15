@@ -1,51 +1,49 @@
 {
-  "past-courtyard": {
-    "w": 1075,
-    "h": 592,
-    "small": 800,
-    "credit": "Photo: College of Arts and Social Sciences, SQU",
-    "pos": "50% 55%"
-  },
-  "past-hall": {
-    "w": 1075,
-    "h": 592,
-    "small": 800,
-    "credit": "Photo: College of Arts and Social Sciences, SQU",
-    "pos": "50% 55%"
-  },
-  "past-posters": {
-    "w": 1075,
-    "h": 592,
-    "small": 800,
-    "credit": "Photo: College of Arts and Social Sciences, SQU",
-    "pos": "60% 50%"
-  },
-  "past-talk": {
-    "w": 1075,
-    "h": 592,
-    "small": 800,
-    "credit": "Photo: College of Arts and Social Sciences, SQU",
-    "pos": "55% 60%"
-  },
-  "squ-studies": {
-    "w": 2000,
-    "h": 1500,
-    "small": 800,
-    "credit": "Photo: Abdullah Al Maani, CC BY-SA 4.0, Wikimedia Commons",
-    "pos": "50% 40%",
-    "source": "https://commons.wikimedia.org/wiki/File:Omani_Studies_Center_\u00c3\u0192\u00e2\u201e\u00a2\u00c3\u00a2\u00e2\u201a\u00ac\u00c2\u00a6\u00c3\u0192\u00cb\u0153\u00c3\u201a\u00c2\u00b1\u00c3\u0192\u00e2\u201e\u00a2\u00c3\u2020\u00e2\u20ac\u2122\u00c3\u0192\u00cb\u0153\u00c3\u201a\u00c2\u00b2_\u00c3\u0192\u00cb\u0153\u00c3\u201a\u00c2\u00a7\u00c3\u0192\u00e2\u201e\u00a2\u00c3\u00a2\u00e2\u201a\u00ac\u00c5\u00be\u00c3\u0192\u00cb\u0153\u00c3\u201a\u00c2\u00af\u00c3\u0192\u00cb\u0153\u00c3\u201a\u00c2\u00b1\u00c3\u0192\u00cb\u0153\u00c3\u201a\u00c2\u00a7\u00c3\u0192\u00cb\u0153\u00c3\u201a\u00c2\u00b3\u00c3\u0192\u00cb\u0153\u00c3\u201a\u00c2\u00a7\u00c3\u0192\u00cb\u0153\u00c3\u201a\u00c2\u00aa_\u00c3\u0192\u00cb\u0153\u00c3\u201a\u00c2\u00a7\u00c3\u0192\u00e2\u201e\u00a2\u00c3\u00a2\u00e2\u201a\u00ac\u00c5\u00be\u00c3\u0192\u00cb\u0153\u00c3\u201a\u00c2\u00b9\u00c3\u0192\u00e2\u201e\u00a2\u00c3\u00a2\u00e2\u201a\u00ac\u00c2\u00a6\u00c3\u0192\u00cb\u0153\u00c3\u201a\u00c2\u00a7\u00c3\u0192\u00e2\u201e\u00a2\u00c3\u00a2\u00e2\u201a\u00ac\u00c2\u00a0\u00c3\u0192\u00e2\u201e\u00a2\u00c3\u2026\u00c2\u00a0\u00c3\u0192\u00cb\u0153\u00c3\u201a\u00c2\u00a9.JPG",
-    "title": "Omani Studies Center, Sultan Qaboos University"
-  },
-  "squ-tower": {
-    "w": 1180,
-    "h": 500,
-    "small": 800,
-    "credit": "Photo: the SQU clock tower"
-  },
-  "venue-building": {
-    "w": 1180,
-    "h": 500,
-    "small": 800,
-    "pos": "50% 50%"
-  }
+ "past-courtyard": {
+  "w": 1075,
+  "h": 592,
+  "small": 800,
+  "credit": "Photo: College of Arts and Social Sciences, SQU",
+  "pos": "50% 55%"
+ },
+ "past-hall": {
+  "w": 1075,
+  "h": 592,
+  "small": 800,
+  "credit": "Photo: College of Arts and Social Sciences, SQU",
+  "pos": "50% 55%"
+ },
+ "past-posters": {
+  "w": 1075,
+  "h": 592,
+  "small": 800,
+  "credit": "Photo: College of Arts and Social Sciences, SQU",
+  "pos": "60% 50%"
+ },
+ "past-talk": {
+  "w": 1075,
+  "h": 592,
+  "small": 800,
+  "credit": "Photo: College of Arts and Social Sciences, SQU",
+  "pos": "55% 60%"
+ },
+ "squ-aerial": {
+  "w": 2000,
+  "h": 1339,
+  "small": 800,
+  "credit": "Photo: Andy Mabbett, CC BY-SA 4.0, Wikimedia Commons",
+  "pos": "50% 55%"
+ },
+ "squ-tower": {
+  "w": 1180,
+  "h": 500,
+  "small": 800,
+  "credit": "Photo: the SQU clock tower"
+ },
+ "venue-building": {
+  "w": 1180,
+  "h": 500,
+  "small": 800,
+  "pos": "50% 50%"
+ }
 }

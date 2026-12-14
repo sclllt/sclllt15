@@ -960,3 +960,21 @@ html.menu-open .hdr{color:#fff}
 }
 .hero-photos i:first-child{background-position:8% 35%}
 @media(max-width:760px){.hero-photos i:first-child{background-position:50% 30%}}
+
+/* the conference day: the one card that is the day itself, at night over the skyline, the date in gold */
+.day-card{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 80% 0%,#1B4A66,#0B2232 60%);border-color:#0B2232;color:#fff;padding-bottom:clamp(70px,7vw,96px)}
+.day-card h3{color:#fff;font-size:clamp(22px,2vw,28px);line-height:1.15}
+.day-card h3 span{display:block;color:var(--gold);font-family:var(--display)}
+.day-card p{color:#C6DBEA}
+.day-tag{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--sky)!important;margin:0 0 8px}
+.day-sky{position:absolute;left:0;right:0;bottom:-1px;height:64px;color:rgba(144,190,223,.22);pointer-events:none}
+.day-card .cal{position:relative;z-index:1}
+/* a notice, not a field: pale sky, set apart by a large letterform behind it */
+.notice-en{position:relative;overflow:hidden;background:linear-gradient(140deg,#E6F1FA,#F6FAFD 70%);border-color:#C9DFF0}
+.notice-en h3{color:var(--deep)}
+.notice-en p{color:#2E4A5C}
+.en-mark{position:absolute;right:-6px;bottom:-38px;font:italic 400 clamp(120px,12vw,170px)/1 var(--display);color:rgba(62,126,170,.13);pointer-events:none;letter-spacing:-.04em}
+/* four hero photos */
+.hero-photos i{animation-duration:40s!important}
+@keyframes hp{0%{opacity:0;transform:scale(1.02)}5%{opacity:1}25%{opacity:1}30%{opacity:0;transform:scale(1.08)}100%{opacity:0;transform:scale(1.08)}}
+.hero-photos i:nth-child(2){background-position:50% 55%}

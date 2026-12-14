@@ -37,6 +37,7 @@ The hero background also uses the SCLLLT 14 courtyard and hall photos and the co
 
 | Photo | Author | Licence | Source |
 |---|---|---|---|
+| SQU from the air, the clock tower and palm groves (dehazed; About page and home background) | Andy Mabbett | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Muscat_from_the_air_-_2024-10-25_-_Andy_Mabbett_-_06.jpg |
 | The university mosque (lower part) | Dima Talal | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:SQU_mosque.jpg |
 
 ## Music (animation studio)

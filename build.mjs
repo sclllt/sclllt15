@@ -38,7 +38,7 @@ const siteUrl = (site.siteUrl || '').replace(/\/+$/, '');
 
 // The menu. Five pages in the header; the full-screen menu adds Home and the page for presenters.
 // A page can light up a menu item that isn't its own with "nav" in its meta (presenters.html lights "Call for papers").
-const NAV = [['about.html', 'About'], ['submit.html', 'Call for papers'], ['programme.html', 'Programme'], ['venue.html', 'Venue'], ['faq.html', 'FAQ']];
+const NAV = [['index.html', 'Home'], ['about.html', 'About'], ['submit.html', 'Call for papers'], ['programme.html', 'Programme'], ['venue.html', 'Venue'], ['faq.html', 'FAQ']];
 const DRAWER = [['index.html', 'Home'], ...NAV, ['presenters.html', 'For presenters']];
 const cur = (href, page, section) => href === page ? ' aria-current="page"' : href === section ? ' class="sec"' : '';
 
@@ -170,7 +170,11 @@ for (const file of pages) {
   body = squLock(photos(fillSite(body.slice(m[0].length)), file));
   collect(file, meta, body);
   body = body.replace(/<section class="phero"([^>]*)>/, m => m + PHERO_ART(file));
-  body = body.replace(/<x-skyline><\/x-skyline>/g, () => `<div class="hero-sky" aria-hidden="true">${skyline(file + ':hero', { height: 140, scale: 1.3 })}</div>`);
+  // campus photos behind the home hero, faint and tinted, cross-fading (see .hero-photos in site.css)
+  body = body.replace(/<x-hero-photos names="([a-z0-9,-]+)"><\/x-hero-photos>/g, (_, names) => `<div class="hero-photos" aria-hidden="true">${names.split(',').map((n, i) => {
+    if (!existsSync(join(SRC, 'assets/img/photos', n + '.webp'))) throw new Error(`${file}: hero photo ${n} is missing`);
+    return `<i style="background-image:url(assets/img/photos/${n}.webp);--i:${i}"></i>`; }).join('')}</div>`);
+  body = body.replace(/<x-skyline(?: class="([a-z-]+)")?><\/x-skyline>/g, (_, cls, i) => `<div class="${cls || 'hero-sky'}" aria-hidden="true">${skyline(file + ':' + (cls || 'hero') + i, cls ? { height: 110, scale: 1.1, width: 1400 } : { height: 140, scale: 1.3 })}</div>`);
   // Classic deferred scripts (not modules), so the site also works when dist/index.html is opened straight from disk.
   const scripts = (meta.scripts || []).map(s => `<script src="assets/js/${s}.js?v=${v}" defer></script>\n`).join('');
   const path = pagePath(file);
