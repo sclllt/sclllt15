@@ -298,12 +298,23 @@
   }
 
   /* L4 numeral: a huge 15 (or any number) cropped by the page edge */
+  /* a theme role that is too close to the page colour (say, navy numerals on the Dusk theme) gives way to
+     the first of the theme's light or dark tones that stands out; tone on tone is kept when it still reads */
+  const lum = c => { const [r, g, b] = SCL.color.hex(c).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  function legible(B, role, need) {
+    const th = B.theme, val = r => r[0] === '@' ? th[r.slice(1)] : r;
+    if (!val(role) || contrast(val(role), th.bg) >= need) return role;
+    return ['@m1', '@pale', '@acc', '@ink'].find(r => val(r) && contrast(val(r), th.bg) >= need) || '@ink';
+  }
+  /* gold labels on light paper: a little of the ink keeps small gold words readable */
+  const goldInk = B => B.theme.dark ? '@acc' : SCL.color.mix(B.theme.acc, B.theme.ink, 0.35);
   function numeral(B, o = {}) {
     const { W, H, u, m } = B;
     const n = o.num ?? B.v('num') ?? '15';
     const ns = B.land ? H * 1.05 : Math.min(W * 0.95, H * 0.62);
     B.art('band', 0, 0, W, H, { bleed: true, op: 0.22 });
-    const num = B.T('num', { text: String(n), bind: o.numBind || 'num', x: B.land ? W * 0.42 : m * 0.4, y: B.land ? -ns * 0.08 : H - ns * 0.86, w: B.land ? W * 0.62 : W, size: ns, font: o.numFont || '@head', wt: 700, color: o.numColor || '@m2', lh: 0.82, ls: -40, nowrap: true, align: B.land ? 'right' : 'left', upper: false });
+    const num = B.T('num', { text: String(n), bind: o.numBind || 'num', x: B.land ? W * 0.42 : m * 0.4, y: B.land ? -ns * 0.08 : H - ns * 0.86, w: B.land ? W * 0.62 : W, size: ns, font: o.numFont || '@head', wt: 700, color: legible(B, o.numColor || '@m2', 2.1), lh: 0.82, ls: -40, nowrap: true, align: B.land ? 'right' : 'left', upper: false });
     num.fit = 'none';
     B.word('wm', m, m, u * 3.4);
     const kh = B.K('kicker', m, m + u * 7, W * 0.6, B.v(o.kickerK || 'kicker'), { bind: o.kickerK || 'kicker' });
@@ -368,9 +379,9 @@
       B.T('sub', { bind: 'sub', x: m, y: t.y + t.h + u * 2.5, w: half, size: u * 2.4, color: '@ink2', lh: 1.35 });
       const ta = B.T('titleAr', { bind: 'title', arBind: 1, x: W - m - half, y: m + u * 6, w: half, size: ts * 0.95, maxH: H * 0.5, font: '@head', align: 'right', ls: 0, upper: false });
       B.T('subAr', { bind: 'sub', arBind: 1, x: W - m - half, y: ta.y + ta.h + u * 2.5, w: half, size: u * 2.5, color: '@ink2', lh: 1.35, align: 'right' });
-      B.vline('div', W / 2, m, H - m * 2, { color: '@line' });
+      B.vline('div', W / 2, m, H - m * 2 - (B.wide ? 0 : u * 7), { color: '@line' });
       B.mark('mark', W / 2 - u * 5, H / 2 - u * 6, u * 12);
-      if (!B.wide) B.T('date', { bind: 'date', x: m, y: H - m - u * 4, w: W - 2 * m, size: u * 2.6, font: '@label', wt: 500, color: '@acc', align: 'center' });
+      if (!B.wide) B.T('date', { bind: 'date', x: m, y: H - m - u * 4, w: W - 2 * m, size: u * 2.6, font: '@label', wt: 500, color: goldInk(B), align: 'center' });
       return;
     }
     B.word('wm', m, m, u * 3.2);
@@ -553,13 +564,15 @@
     }
     // circle / arch portrait on artwork
     B.bg(null, { op: 0.45 });
-    const ps = B.land ? H * 0.62 : W * 0.56, px = B.land ? m : (W - ps) / 2, py = B.land ? (H - ps) / 2 : m + u * 9;
-    const mask = style === 'arch' ? 'arch' : 'circle', phH = style === 'arch' ? ps * 1.22 : ps;
+    const mask = style === 'arch' ? 'arch' : 'circle', archK = style === 'arch' ? 1.22 : 1;
+    // in portrait the photo takes what the words below leave (about 34u), so a square post keeps them on the page
+    const ps = B.land ? H * 0.62 : Math.min(W * 0.56, (H - m * 2 - u * 9 - u * 34) / archK), px = B.land ? m : (W - ps) / 2, py = B.land ? (H - ps) / 2 : m + u * 9;
+    const phH = ps * archK;
     B.add({ id: 'ring', type: 'shape', shape: mask === 'circle' ? 'ellipse' : 'arch', x: px - u * 2, y: py - u * 2, w: ps + u * 4, h: phH + u * (mask === 'circle' ? 4 : 2), stroke: '@acc', sw: u * 0.3 });
     B.photo('photo', px, py, ps, phH, { mask, filter: B.opt.color ? 'none' : 'duotone', duo: ['@bg', '@pale'] });
     const tx = B.land ? px + ps + m : m, tw = B.land ? W - tx - m : W - 2 * m, al = B.land ? 'left' : 'center';
     let y = B.land ? m * 1.5 : py + phH + u * 5;
-    const kh = B.K('kicker', tx, y, tw, kick, { bind: 'kicker', align: al, nodia: !B.land, color: '@acc' });
+    const kh = B.K('kicker', tx, y, tw, kick, { bind: 'kicker', align: al, nodia: !B.land, color: B.theme.dark ? '@acc' : '@ink2' });
     const n = B.T('name', { bind: 'name', x: tx, y: y + kh + u * 2, w: tw, size: titleSize(B, B.land ? 0.55 : 0.62), maxH: H * 0.15, font: '@head', lh: 1.02, align: al });
     const r = B.T('role', { bind: 'role', x: tx, y: n.y + n.h + u * 1.2, w: tw, size: u * 2.5, font: '@label', color: '@ink2', wt: 500, lh: 1.3, align: al });
     B.T('talk', { bind: 'talk', x: tx + (B.land ? 0 : tw * 0.06), y: r.y + r.h + u * 3, w: tw * (B.land ? 1 : 0.88), size: u * 3, font: '@body', lh: 1.3, align: al, accentColor: '@acc' });
@@ -667,7 +680,7 @@
       B.art('band', 0, 0, W, ah, { bleed: true });
       B.word('wm', m, ah - u * 8, u * 4.5, { color: '@ink' });
     } else if (style === 'lockup') {
-      B.lockup('foot', m, m + u * 6, u * 9, { w: W - 2 * m - u * 12 });
+      B.lockup('foot', m, m + u * 6, B.land ? u * 11.5 : u * 9, { w: W - 2 * m - u * 12 });
       B.bg('lattice', { op: 0.12 });
     } else {
       B.bg(null, { op: 0.18 });
@@ -839,7 +852,7 @@
   const CDF = ['target', 'num', 'unit', 'title', 'kicker', 'sub', 'date', 'dept', 'uni'];
   const CD = { title: 'Until SCLLLT*15*', kicker: 'Countdown' };
   [['numeral', 'Big number', 'navy'], ['gold', 'Gold number', 'paper'], ['ring', 'Progress ring', 'midnight'], ['grid', 'Dot calendar', 'ivory']].forEach(([s, n, th]) =>
-    add({ id: 'countdown-' + s, cat: 'countdown', name: n, fields: CDF, defaults: CD, build: B => countdown(B, s), art: s === 'ring' ? 'orbits' : 'contours', theme: th, pair: s === 'grid' ? 'grotesk' : 'wide' }));
+    add({ id: 'countdown-' + s, cat: 'countdown', name: n, noSettle: s === 'ring', fields: CDF, defaults: CD, build: B => countdown(B, s), art: s === 'ring' ? 'orbits' : 'contours', theme: th, pair: s === 'grid' ? 'grotesk' : 'wide' }));
   const SPF = ['kicker', 'name', 'role', 'talk', 'dateShort', 'time', 'room'];
   const SP = { kicker: 'Keynote speaker', name: 'Speaker name', role: 'Title, university', talk: 'Title of the *keynote* talk' };
   [['circle', 'Round portrait', 'navy', 'rings'], ['arch', 'Arch portrait', 'sand', 'dunes'], ['full', 'Full photo, duotone', 'navy', 'rings'], ['split', 'Split', 'paper', 'flow']].forEach(([s, n, th, art]) =>

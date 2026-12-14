@@ -2061,7 +2061,7 @@
       const sc = 200 / Math.max(d.w, d.h), bg = SCL.toCanvas({ ...d, els: d.els.filter(e => e.type !== 'text') }, { scale: sc });
       const px = bg.getContext('2d').getImageData(0, 0, bg.width, bg.height).data, W = bg.width;
       for (const e of texts) {
-        if (e.hl) continue; const b = B.get(e.id), L = b.L;
+        if (e.hl || e.rot) continue; const b = B.get(e.id), L = b.L; // rotated words: the box sampled here is not where they sit
         const aw = Math.max(L.w, 1), x0 = e.align === 'center' ? b.x + (b.w - aw) / 2 : e.align === 'right' ? b.r - aw : b.x;
         let n = 0, R = 0, G = 0, Bl = 0;
         for (let y = Math.max(0, Math.floor(b.y * sc)); y < Math.min(bg.height, Math.ceil((b.y + L.h) * sc)); y++)
