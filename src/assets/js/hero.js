@@ -94,27 +94,39 @@ vec3 hall(){
   q = rotX(q, .78);
   return place(q - vec3(0., .1, 0.), uBox);
 }
-// the book: two pages with lines of text, and one page that keeps turning over the spine
+// the book: one geometry for everything. A page is a rectangle from the spine (u = 0) to its edge (u = 1)
+// with a border and lines of text; the two open pages rise gently from the spine; one sheet at a time lifts
+// off the right page, curls over and lands exactly on the left page, then the next one follows.
+vec2 pageInk(float r1, float r2){
+  if (r2 < .8) { float row = floor(r2 / .8 * 12.); float len = row == 0. ? .5 : row == 11. ? .45 : .8 - .08 * mod(row, 3.);
+    return vec2(.1 + r1 * len, .5 - row * .085); }
+  float e = r1 * 4.;
+  if (e < 1.) return vec2(e, .62); if (e < 2.) return vec2(1., .62 - (e - 1.) * 1.24); if (e < 3.) return vec2(3. - e, -.62); return vec2(.0, -.62 + (e - 3.) * 1.24);
+}
+float rest(float u){ return .13 * sqrt(u); }
+vec3 sheet(vec2 uv, float th){
+  float u = uv.x, a = th + sin(th) * (u - .35) * .6;           // the free edge lags behind: the sheet curls
+  return vec3(cos(a) * u, uv.y, sin(a) * u + rest(u) * abs(cos(th)) + sin(th) * .04);
+}
 vec3 book(){
-  vec3 p = aBook;
-  p.z += -.18 * (1. - min(1., abs(p.x) / .9)) ;          // pages curve down into the spine
-  if (aRand.x < .2) {
-    float ph = fract(uTime * .16 + .15), th = 3.14159 * smoothstep(.12, .62, ph);
-    float u = .05 + aRand.y * .82, v = (aRand.z - .5) * .78;
-    p = vec3(cos(th) * u, v, sin(th) * u * .85 + .02);
-  }
-  p = rotX(rotY(p, sin(uTime * .3) * .25), -.22);
+  float t = uTime, role = aRand.x;
+  vec2 uv = pageInk(aRand.y, aRand.z);
+  vec3 p;
+  if (role < .22) { float ph = fract(t * .3), th = 3.14159 * smoothstep(.0, .72, ph); p = sheet(uv, th); }   // the turning sheet
+  else if (role < .61) p = sheet(uv, 3.14159);                                                               // the left page
+  else p = sheet(uv, 0.);                                                                                    // the right page
+  p = rotX(rotY(p, sin(t * .25) * .2), -.55);
   return place(p, uBook);
 }
-// the fields' solar system: SCLLLT15 the star, five planets on tilted orbits (slower further out), each with its name
+// the fields' solar system: the SCLLLT mark at the centre, five planets on tilted orbits (slower further out), each with its name
 float orbR(float i){ return .44 + i * .16; }
 vec3 planetAt(float i){ float r = orbR(i), a = uTime * .2 + i * 1.2566 + .5; return rotX(vec3(cos(a) * r, 0., sin(a) * r), .78); }
 vec3 orbit(){
   float role = aRand.x; vec3 q;
-  if (role < .2) q = aNeb * .15 + aNeb * .04 * sin(uTime * 2. + aRand.y * 30.);             // the star, breathing
+  if (role < .2) q = rotY(aLogo.xyz * vec3(1., 1., 2.5), sin(uTime * .5) * .5) * .42 + vec3(0., .02, 0.);   // the SCLLLT mark at the centre
   else if (role < .38) { float i = floor(fract(role * 13.) * 5.), a = aRand.y * 6.2832; q = rotX(vec3(cos(a), 0., sin(a)) * orbR(i), .78); }   // the orbits
   else if (role < .58) { float i = floor(fract(role * 17.) * 5.); q = planetAt(i) + aNeb * (.04 + i * .006); }                                 // the planets
-  else { float k = aOrb.z; vec3 c = k > 4.5 ? vec3(0., .26, .3) : planetAt(k) + vec3(0., .09, .05); q = c + vec3(aOrb.xy * (k > 4.5 ? .11 : .075), 0.); } // their names
+  else { float k = aOrb.z; vec3 c = planetAt(k) + vec3(0., .09, .05); q = c + vec3(aOrb.xy * (k > 4.5 ? .11 : .075), 0.); } // their names
   return place(q, uOrb);
 }
 vec3 sway(vec3 p, float k, float amt){ return rotX(rotY(p, sin(uTime * .45 + k) * .38 * amt), sin(uTime * .3 + k) * .12 * amt); }
@@ -133,7 +145,7 @@ vec3 stagePos(int s){
   if (s == 5) return book();
   if (s == 6) return place(sway(aEn, 2., 1.), uEn);
   if (s == 7) return place(sway(aAr, 3., 1.), uAr);
-  if (s == 8) return place(rotX(rotY(aStar, t * .55), .35 + sin(t * .4) * .2), uStar);
+  if (s == 8) return place(rotX(rotY(aStar, sin(t * .5) * .75), .3 + sin(t * .4) * .18), uStar);   // sways, never edge-on
   if (s == 9) return place(sway(aNum, 4., 1.), uNum);
   return place(sway(aLogo.xyz, 5., .6) , uLogo);
 }
@@ -150,7 +162,7 @@ void main(){
   vec3 c = vec3(uBox.x, uBox.y, 0.), d = p - c;
   p = c + rotY(d, sw * (1.4 + aRand.z * 1.6)) + vec3(0., sw * (aRand.y - .4) * .9, 0.) + aNeb * sw * .35;
   float w0 = 1. - e, w1 = e;
-  p += vec3(sin(uTime * .6 + aRand.x * 40.), cos(uTime * .5 + aRand.y * 40.), sin(uTime * .4 + aRand.z * 40.)) * .016;
+  p += vec3(sin(uTime * .6 + aRand.x * 40.), cos(uTime * .5 + aRand.y * 40.), sin(uTime * .4 + aRand.z * 40.)) * .005;
   vec2 dm = p.xy - uMouse.xy; float rm = length(dm);
   p.xy += normalize(dm + 1e-4) * exp(-rm * rm / .5) * .75 * uMouse.z;
   float age = uTime - uRipple.z; vec2 dr = p.xy - uRipple.xy; float rr = length(dr);
@@ -161,8 +173,10 @@ void main(){
   vec4 mv = uMV * vec4(p, 1.);
   gl_Position = uP * mv;
   float wo = W(10, s0, s1, w0, w1);
-  vBig = step(.9, aRand.w) * (1. - wo * step(.38, aRand.x));
-  float size = uSize * (.55 + aRand.y * .8) * mix(1., 3.4, vBig);
+  // letters show as letters while they fly (the opening and between shapes); settled, they are crisp dots
+  float flying = max(1. - eI, sw);
+  vBig = step(.93, aRand.w) * smoothstep(.15, .6, flying);
+  float size = uSize * (.78 + aRand.y * .32) * mix(1., 3.2, vBig);
   gl_PointSize = size * uDpr * (12. / max(.5, -mv.z));
   vGlyph = aGlyph;
   // colour: sky and white letters; gold where the shape says so (the clock and the dome, the screen,
@@ -179,12 +193,12 @@ void main(){
   col = mix(col, mix(white, gold, .55), W(2, s0, s1, w0, w1) * step(.9, aRand.w));
   col = mix(col, gold, W(7, s0, s1, w0, w1) * .6 + W(8, s0, s1, w0, w1) * .55 + W(4, s0, s1, w0, w1) * step(.7, aRand.x) * .5);
   col = mix(col, mix(sky, gold, clamp(aNum.y + .5, 0., 1.)), W(9, s0, s1, w0, w1) * .7);
-  vec3 pc = aRand.x < .2 ? mix(gold, vec3(1., .95, .8), aRand.y) : aRand.x < .38 ? sky * .8 : aRand.x < .58 ? (fract(aRand.x * 17.) < .2 ? sky : fract(aRand.x * 17.) < .4 ? gold : fract(aRand.x * 17.) < .6 ? vec3(.45, .8, .78) : fract(aRand.x * 17.) < .8 ? white : mid * 1.3) : white;
+  vec3 pc = aRand.x < .2 ? (aLogo.w < .5 ? white : aLogo.w < 1.5 ? sky : mid * 1.15) : aRand.x < .38 ? sky * .8 : aRand.x < .58 ? (fract(aRand.x * 17.) < .2 ? sky : fract(aRand.x * 17.) < .4 ? gold : fract(aRand.x * 17.) < .6 ? vec3(.45, .8, .78) : fract(aRand.x * 17.) < .8 ? white : mid * 1.3) : white;
   col = mix(col, pc, wo);
   vColor = col;
   // shapes seen from the side: the far half dims, which makes them read as solid
   float depthDim = 1. - .45 * clamp(-mv.z - 12., -1., 1.) * .5;
-  vAlpha = .8 * mix(1., aRand.x < .38 && aRand.x >= .2 ? .45 : aRand.x < .2 ? 1.25 : 1., wo) * mix(.5 * uShow, 1., eI) * mix(1., .9, vBig) * mix(1., uDim, wl) * depthDim;
+  vAlpha = .8 * mix(1., aRand.x < .38 && aRand.x >= .2 ? .45 : 1., wo) * mix(.5 * uShow, 1., eI) * mix(1., .9, vBig) * mix(1., uDim, wl) * depthDim;
 }`;
 
 const FRAG = `
@@ -244,8 +258,8 @@ async function start() {
     const a = new Float32Array(N * size), { pts, cx, cy, H } = shape, n = pts.length / 4;
     for (let i = 0; i < N; i++) {
       const j = (Math.random() * n | 0) * 4;
-      a[i * size] = (pts[j] - cx) / H + (Math.random() - .5) * .004;
-      a[i * size + 1] = -(pts[j + 1] - cy) / H + (Math.random() - .5) * .004;
+      a[i * size] = (pts[j] - cx) / H + (Math.random() - .5) * .0015;
+      a[i * size + 1] = -(pts[j + 1] - cy) / H + (Math.random() - .5) * .0015;
       // a solid with a face: most letters on the front and back faces, the rest along the depth
       const r = Math.random(); a[i * size + 2] = (r < .45 ? .5 : r < .7 ? -.5 : Math.random() - .5) * depth;
       if (part) a[i * size + 3] = part(pts[j + 2], pts[j + 3]);
@@ -309,11 +323,11 @@ async function start() {
   });
   // the schwa, the commonest vowel in English and the sign of phonetics, between its slashes
   const ipa = raster(1200, 640, g => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '500 470px "Noto Sans", sans-serif'; g.fillText('/ə/', 600, 300); });
-  const NAMES = ['Language', 'Linguistics', 'Literature', 'Translation', 'Education', 'SCLLLT15'];
-  const names = NAMES.map((w, k) => raster(k === 5 ? 1400 : 1100, 220, g => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = (k === 5 ? '700 ' : '600 ') + '150px "Noto Sans", sans-serif'; g.fillText(w, k === 5 ? 700 : 550, 110); }, 2));
+  const NAMES = ['Language', 'Linguistics', 'Literature', 'Translation', 'Education', ''];
+  const names = NAMES.map((w, k) => !w ? { pts: [0, 0, 0, 0], cx: 0, cy: 0, H: 1 } : raster(k === 5 ? 1400 : 1100, 220, g => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = (k === 5 ? '700 ' : '600 ') + '150px "Noto Sans", sans-serif'; g.fillText(w, k === 5 ? 700 : 550, 110); }, 2));
   function orbAttr() {
-    const a = new Float32Array(N * 3), wts = names.map((n, k) => n.pts.length * (k === 5 ? 1.3 : 1)), tot = wts.reduce((x, y) => x + y, 0);
-    for (let i = 0; i < N; i++) { let r = Math.random() * tot, k = 0; while (r > wts[k] && k < 5) { r -= wts[k]; k++; }
+    const a = new Float32Array(N * 3), wts = names.map((n, k) => k === 5 ? 0 : n.pts.length), tot = wts.reduce((x, y) => x + y, 0);
+    for (let i = 0; i < N; i++) { let r = Math.random() * tot, k = 0; while (r > wts[k] && k < 4) { r -= wts[k]; k++; }
       const sh = names[k], j = (Math.random() * (sh.pts.length / 4) | 0) * 4; a[i * 3] = (sh.pts[j] - sh.cx) / sh.H; a[i * 3 + 1] = -(sh.pts[j + 1] - sh.cy) / sh.H; a[i * 3 + 2] = k; }
     return a;
   }
@@ -364,8 +378,8 @@ async function start() {
   attr('aOrb', orbAttr(), 3);
   attr('aIPA', fillAttr(ipa, 3, .1), 3);
   attr('aBook', fillAttr(book, 3, .05), 3);
-  attr('aEn', fillAttr(en, 3, .2), 3);
-  attr('aAr', fillAttr(ar, 3, .2), 3);
+  attr('aEn', fillAttr(en, 3, .12), 3);
+  attr('aAr', fillAttr(ar, 3, .12), 3);
   attr('aStar', fillAttr(star, 3, .08), 3);
   attr('aNum', fillAttr(num, 3, .28), 3);
   attr('aNeb', neb, 3);
@@ -397,15 +411,16 @@ async function start() {
     portrait = w < 820 || w / h < 1.05;
     gl.uniform2f(loc.uView, visW, visH);
     // landscape: the shapes sit in the right half, beside the words; portrait: in the top third, above them
-    const bx = portrait ? 0 : visW * .27, by = portrait ? visH * .3 : visH * .02;
-    const bw = portrait ? visW * .66 : Math.min(visW * .3, 8.5), bh = visH * (portrait ? .19 : .38);
-    v3('uLogo', portrait ? [0, visH * .3, Math.min(visH * .18, visW * .4)] : [bx, by, Math.min(visH * .5, visW * .28)]);
+    // phones: the shapes fill the band between the header and the words (see .home .hero in site.css)
+    const bx = portrait ? 0 : visW * .27, by = portrait ? visH * .27 : visH * .02;
+    const bw = portrait ? visW * .8 : Math.min(visW * .3, 8.5), bh = visH * (portrait ? .2 : .38);
+    v3('uLogo', portrait ? [0, by, Math.min(bh * .95, visW * .45)] : [bx, by, Math.min(visH * .5, visW * .28)]);
     gl.uniform1f(loc.uDim, portrait ? .6 : 1);
     v3('uTower', [bx, by - (portrait ? 0 : visH * .03), bh * (portrait ? 1.2 : 1.35)]);
     v3('uTree', fit(tree, bw, bh * .85, bx, by));
-    v3('uOrb', portrait ? [0, visH * .3, Math.min(visW * .92 / 2.5, visH * .22 / 1.45)] : [visW * .25, by, Math.min(visW * .44 / 2.5, bh / 1.45)]);
+    v3('uOrb', portrait ? [0, by, Math.min(visW * .96 / 2.45, bh / 1.55)] : [visW * .25, by, Math.min(visW * .44 / 2.5, bh / 1.45)]);
     v3('uIPA', fit(ipa, bw * .85, bh * .7, bx, by));
-    v3('uBook', fit(book, bw, bh, bx, by));
+    v3('uBook', [bx, by, Math.min(bw / 2.3, bh / 1.3)]);
     v3('uEn', fit(en, bw, bh * .5, bx, by));
     v3('uAr', fit(ar, bw * .8, bh * .75, bx, by));
     v3('uStar', [bx, by, Math.min(bw, bh) * .95]);

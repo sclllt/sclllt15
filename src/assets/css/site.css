@@ -949,7 +949,9 @@ html.menu-open .hdr{color:#fff}
 .home .hero .btns{margin-top:var(--g3)}
 .home .hero-note{margin-top:var(--g2);font-size:14.5px}
 @media(max-width:760px){
-  .home .hero{--sky-h:52px;align-items:flex-end;padding:calc(var(--hdr) + 19svh) 0 calc(var(--sky-h) + 14px)}
+  .home .hero{--sky-h:48px;align-items:flex-end;padding:calc(var(--hdr) + 30svh) 0 calc(var(--sky-h) + 12px)}
+  .home .hero .when{font-size:13px}
+  .home .about-line{font-size:13.5px;line-height:1.5}
   .home .hero h1{font-size:clamp(44px,13vw,72px)}
   .home .hero .full{font-size:16px;margin-top:12px}
   .home .hero .when{margin-bottom:12px}

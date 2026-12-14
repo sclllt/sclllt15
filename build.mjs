@@ -78,7 +78,8 @@ function photos(html, file) {
       const dims = pm.w && pm.h ? ` width="${pm.w}" height="${pm.h}"` : '';
       const pos = pm.pos ? `;--pos:${pm.pos}` : '';
       // the credit joins the caption, or sits on the photo when there is none; nocredit="" leaves it to the page
-      const showCredit = pm.credit && a.nocredit === undefined;
+      // credits are kept in docs/CREDITS.md, not printed on the pages
+      const showCredit = false;
       const capC = a.caption ? `<figcaption>${a.caption}${showCredit ? ` <span class="photo-by">${pm.source ? `<a href="${escAttr(pm.source)}" target="_blank" rel="noopener">${pm.credit}</a>` : pm.credit}</span>` : ''}</figcaption>` : '';
       const by = pm.source ? `<a href="${escAttr(pm.source)}" target="_blank" rel="noopener">${pm.credit}</a>` : pm.credit;
       const credit = showCredit && !a.caption ? `<small class="photo-credit">${by}</small>` : '';
