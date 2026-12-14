@@ -25,7 +25,7 @@ float star8(vec2 f, float r){ float s1=max(abs(f.x),abs(f.y)); vec2 g=rot(.78539
   /* ---------- backgrounds: each returns the colour of a pixel (col) ---------- */
   const BG = {
     flat: `vec2 p=asp(vUv); vec3 col=mix(uC1,uC0,smoothstep(0.,1.1,length(p-vec2(.25,.3)))); col+=uC2*.05*smoothstep(.9,.2,length(p+vec2(.3,.4)));`,
-    swirl: `vec2 p=asp(vUv)*1.7; float t=uT*(.05+.07*uI)+uSeed;
+    swirl: `vec2 off=vec2(mod(uSeed*1.7,2.)<1.?.32:-.32, mod(uSeed*2.3,2.)<1.?.3:-.26); vec2 p=(asp(vUv)-off)*1.7; float t=uT*(.05+.07*uI)+uSeed; float mid=smoothstep(.12,.48,length(asp(vUv)));
       float r=length(p), a=atan(p.y,p.x);
       a+= 1.6/(r+.4)*(.45+.2*sin(t*.9)) + t*1.1;
       vec2 q=vec2(cos(a),sin(a))*r;
@@ -34,7 +34,7 @@ float star8(vec2 f, float r){ float s1=max(abs(f.x),abs(f.y)); vec2 g=rot(.78539
       vec3 col=mix(uC0,uC1,smoothstep(.22,.85,f));
       col=mix(col,uC3,.18*smoothstep(.55,.95,f));
       float fil=pow(1.-abs(sin((f+w.x*.7)*13.)),24.);
-      col+=uC2*fil*(.28+.45*uI+.7*uP);
+      col+=uC2*fil*(.2+.32*uI+.45*uP)*(.35+.65*mid);
       col*=1.-.3*smoothstep(.3,1.1,r);`,
     galaxy: `vec2 p=asp(vUv)*1.5; float t=uT*.045*(1.+uI*.8);
       float r=length(p), a=atan(p.y,p.x);
@@ -98,6 +98,27 @@ float star8(vec2 f, float r){ float s1=max(abs(f.x),abs(f.y)); vec2 g=rot(.78539
       col=mix(col,uC3,fill); col+=uC2*line*(.6+.5*uP+.3*uI);
       col=mix(col,uC1*.4+uC2*.2,exp(-r*5.));
       col*=smoothstep(1.4,.2,r)*.4+.6;`,
+    bokeh: `vec2 p=asp(vUv); float t=uT*.05; vec3 col=mix(uC0,uC1,.5+.5*p.y);
+      for(int L=0;L<3;L++){ float fl=float(L), sc=3.+fl*2.5; vec2 q=p*sc+vec2(t*(.6+fl*.3),-t*(.3+fl*.2))+uSeed*3.; vec2 id=floor(q), f=fract(q)-.5;
+        float h=h21(id+fl*9.); vec2 o=(vec2(h21(id+1.7),h21(id+3.1))-.5)*.5; float rr=.08+.12*h; float d=length(f-o);
+        float disc=smoothstep(rr,rr-.03-.04*fl,d)*(.25+.5*h)*(h>.45?1.:0.); col+=mix(uC3,uC2,h)*disc*(.35-.08*fl)*(1.+uP*.8); }`,
+    contours: `vec2 p=asp(vUv)*2.2; float t=uT*.03+uSeed; float f=fbm(p+vec2(t,t*.6))+.35*fbm(p*2.-t);
+      float lines=abs(fract(f*9.)-.5); float ln=smoothstep(.06,.0,lines);
+      vec3 col=mix(uC0,uC1,f*.9); col+=uC2*ln*(.22+.25*uI+.35*uP)*smoothstep(1.5,.2,length(p)*.5);`,
+    mosaic: `vec2 p=rot(uT*.015+uSeed)*asp(vUv)*5.; vec2 id=floor(p), f=fract(p)-.5;
+      float d=star8(f,.3), d2=star8(rot(.3927)*f,.18);
+      vec3 col=mix(uC0,uC1,.35+.25*h21(id+uSeed));
+      col=mix(col,uC3*.7+uC0*.3,step(d,0.)*.35); col+=uC2*smoothstep(.02,0.,abs(d))*(.45+.4*uP); col+=uC2*smoothstep(.015,0.,abs(d2))*.25;
+      col*=1.-.35*length(asp(vUv));`,
+    liquidgold: `vec2 p=asp(vUv)*1.3; float t=uT*.05+uSeed;
+      vec2 q=vec2(fbm(p*1.2+t),fbm(p*1.2-t+4.)); float h=fbm(p*1.1+q*1.8);
+      float e=.004; float hx=fbm((p+vec2(e,0.))*1.1+q*1.8)-h, hy=fbm((p+vec2(0.,e))*1.1+q*1.8)-h;
+      vec3 n=normalize(vec3(-hx/e*.6,-hy/e*.6,1.)); vec3 L=normalize(vec3(-.4,.6,.7));
+      float dif=max(dot(n,L),0.), spec=pow(max(dot(reflect(-L,n),vec3(0.,0.,1.)),0.),28.);
+      float band=smoothstep(.26,.46,h);
+      vec3 gold=uC2*(.35+.75*dif)+vec3(1.,.93,.75)*spec*.9;
+      vec3 col=mix(uC0*1.05,gold,band*.9); col=mix(col,uC0,smoothstep(.45,.0,length(asp(vUv)))*.3);
+      col*=1.+uP*.15;`,
     photo: `vec3 col=vec3(0.);`
   };
 
@@ -158,7 +179,7 @@ float star8(vec2 f, float r){ float s1=max(abs(f.x),abs(f.y)); vec2 g=rot(.78539
     push: `float e=ease(uP); vec2 d=vec2(0.,uDir); vec4 acc=vec4(0.); float s=sin(uP*3.14159);
       for(int i=0;i<10;i++){ float fi=(float(i)/9.-.5)*.08*s; vec2 ua=vUv-d*(e+fi), ub=vUv+d*(1.-e-fi); acc+=(ua.y>=0.&&ua.y<=1.)?A(ua):B(ub); } o=acc/10.;`
   };
-  GL.BACKGROUNDS = [['swirl', 'Swirl'], ['galaxy', 'Gold galaxy'], ['silk', 'Silk'], ['rays', 'Light rays'], ['ink', 'Ink'], ['aurora', 'Aurora'], ['mesh', 'Soft colour'], ['dunes', 'Dunes'], ['stars', 'Star tunnel'], ['flat', 'Plain'], ['photo', 'Photo']];
+  GL.BACKGROUNDS = [['swirl', 'Swirl'], ['galaxy', 'Gold galaxy'], ['silk', 'Silk'], ['rays', 'Light rays'], ['ink', 'Ink'], ['aurora', 'Aurora'], ['mesh', 'Soft colour'], ['dunes', 'Dunes'], ['stars', 'Star tunnel'], ['bokeh', 'Bokeh'], ['contours', 'Contour lines'], ['mosaic', 'Khatam mosaic'], ['liquidgold', 'Liquid gold'], ['flat', 'Plain'], ['photo', 'Photo']];
   GL.TRANSITIONS = [['swirl', 'Swirl'], ['liquid', 'Liquid'], ['burn', 'Gold burn'], ['zoom', 'Zoom punch'], ['whip', 'Whip pan'], ['push', 'Push up'], ['ripple', 'Ripple'], ['star', 'Star iris'], ['kaleido', 'Kaleidoscope'], ['glitch', 'Glitch'], ['flash', 'Flash'], ['fade', 'Fade'], ['cut', 'Cut']];
 
   const OVER = `#version 300 es
@@ -168,13 +189,13 @@ precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform 
   const BLUR = `#version 300 es
 precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uD;
 void main(){ vec3 c=texture(uTex,vUv).rgb*.227; c+=(texture(uTex,vUv+uD*1.385).rgb+texture(uTex,vUv-uD*1.385).rgb)*.316; c+=(texture(uTex,vUv+uD*3.231).rgb+texture(uTex,vUv-uD*3.231).rgb)*.07; o=vec4(c,1.); }`;
-  const POST = HEAD + `uniform sampler2D uSrc, uBloom; uniform float uBloomAmt, uGrain, uVig, uChroma, uFlash, uZoom, uFade;
+  const POST = HEAD + `uniform sampler2D uSrc, uBloom; uniform float uBloomAmt, uGrain, uVig, uChroma, uFlash, uZoom, uFade, uBars;
     void main(){ vec2 c=(vUv-.5)/uZoom; vec2 uv=c+.5;
       vec3 col; if(uChroma>0.){ vec2 d=c*uChroma*.012; col=vec3(texture(uSrc,uv+d).r,texture(uSrc,uv).g,texture(uSrc,uv-d).b); } else col=texture(uSrc,uv).rgb;
       col+=texture(uBloom,uv).rgb*uBloomAmt;
       col*=mix(1.,smoothstep(1.05,.25,length(c*vec2(.9,1.))),uVig);
       col+=(h21(vUv*uRes+fract(uT*7.)*91.)-.5)*uGrain;
-      col=mix(col,vec3(1.),uFlash); col*=uFade;
+      col=mix(col,vec3(1.),uFlash); col*=uFade; if(uBars>0.&&abs(vUv.y-.5)>.5-uBars) col=vec3(0.);
       o=vec4(col,1.); }`;
 
   function compile(gl, src, type) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const e = gl.getShaderInfoLog(s); gl.deleteShader(s); throw new Error('shader: ' + e + '\n' + src.split('\n').slice(0, 3).join('\n')); } return s; }
@@ -280,7 +301,7 @@ void main(){ vec3 c=texture(uTex,vUv).rgb*.227; c+=(texture(uTex,vUv+uD*1.385).r
             draw(get('blur', BLUR), b1, bw, bh, s => { s.tex('uTex', b2.tex); s.u.uD && gl.uniform2f(s.u.uD, 0, (1.5 + i) / bh); });
           }
         }
-        draw(get('post', POST), null, W, H, s => { common(s, c); s.tex('uSrc', src.tex); s.tex('uBloom', b1.tex); s.f1('uBloomAmt', bloom > 0.01 ? bloom : 0); s.f1('uGrain', c.grain ?? 0.03); s.f1('uVig', c.vignette ?? 0.35); s.f1('uChroma', c.chroma || 0); s.f1('uFlash', c.flash || 0); s.f1('uZoom', c.zoom || 1); s.f1('uFade', c.fade ?? 1); });
+        draw(get('post', POST), null, W, H, s => { common(s, c); s.tex('uSrc', src.tex); s.tex('uBloom', b1.tex); s.f1('uBloomAmt', bloom > 0.01 ? bloom : 0); s.f1('uGrain', c.grain ?? 0.03); s.f1('uVig', c.vignette ?? 0.35); s.f1('uChroma', c.chroma || 0); s.f1('uFlash', c.flash || 0); s.f1('uZoom', c.zoom || 1); s.f1('uFade', c.fade ?? 1); s.f1('uBars', c.bars || 0); });
       },
       dispose() { for (const f of Object.values(fbos)) { gl.deleteTexture(f.tex); gl.deleteFramebuffer(f.fb); } for (const t of texCache.values()) gl.deleteTexture(t); const ext = gl.getExtension('WEBGL_lose_context'); ext && ext.loseContext(); },
       warm(kinds) { for (const k of kinds) { try { bgProg(k); } catch (e) { console.warn(e); } } for (const k of Object.keys(TR)) { try { trProg(k); } catch (e) { console.warn(e); } } get('over', OVER); get('post', POST); get('bright', BRIGHT); get('blur', BLUR); }

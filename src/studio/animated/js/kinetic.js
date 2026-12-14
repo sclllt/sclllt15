@@ -35,7 +35,9 @@
     elegant: { label: 'Elegant', head: 'cormorant', hw: 600, body: 'gsans', bw: 400, ar: 'amiri', arw: 700 },
     bold: { label: 'Bold', head: 'bricolageN', hw: 800, body: 'gsans', bw: 500, ar: 'kufi', arw: 700 },
     expressive: { label: 'Expressive', head: 'syne', hw: 800, body: 'grotesk', bw: 500, ar: 'kufi', arw: 700 },
-    classic: { label: 'Classic serif', head: 'instrument', hw: 400, body: 'gsans', bw: 500, ar: 'ruqaa', arw: 700 }
+    classic: { label: 'Classic serif', head: 'instrument', hw: 400, body: 'gsans', bw: 500, ar: 'ruqaa', arw: 700 },
+    grotesk: { label: 'Grotesk', head: 'grotesk', hw: 700, body: 'gsans', bw: 500, ar: 'plexar', arw: 600 },
+    heavyserif: { label: 'Heavy serif', head: 'fraunces', hw: 900, body: 'gsans', bw: 500, ar: 'messiri', arw: 700 }
   };
   const fam = k => (SCL.FONTS[k] || SCL.FONTS.gsans).fam;
   const hasIt = k => !!(SCL.FONTS[k] && SCL.FONTS[k].it);
@@ -52,9 +54,13 @@
     ['sweep', 'Gold sweep', 'A gold bar sweeps across and leaves the words'],
     ['words', 'Words', 'Word by word, softly'],
     ['type', 'Typewriter', 'Typed out with a gold cursor'],
-    ['flicker', 'Flicker', 'Letters flicker on, like a sign']
+    ['flicker', 'Flicker', 'Letters flicker on, like a sign'],
+    ['wave', 'Wave', 'Letters rise in a ripple, left to right'],
+    ['drop', 'Drop', 'Letters fall into place and bounce'],
+    ['split', 'Split', 'Words slide in from both sides and meet'],
+    ['zoom', 'Zoom in', 'The whole line flies in from close to the camera']
   ];
-  const LETTERS = { swirl: 1, assemble: 1, trailer: 1, type: 1, flicker: 1 };
+  const LETTERS = { swirl: 1, assemble: 1, trailer: 1, type: 1, flicker: 1, wave: 1, drop: 1 };
 
   /* ---------- text: emphasis (*gold*), wrapping and fitting ---------- */
   let mctx = null; const mc = () => mctx || (mctx = SCL.env.canvas(8, 8).getContext('2d'));
@@ -181,14 +187,26 @@
         const m = add('month', month, { ...base, font: base.font, x: box.x, w: box.w, y: 0, maxH: u * 9, max: u * (tall ? 7.5 : 6.5), anim: 'trailer', delay: 0.35, color: 'ink' });
         if (m) m.L = fit(month, { ...base, track: 0.08, maxW: box.w, maxH: u * 9, max: u * (tall ? 7.5 : 6.5), min: u * 2 });
         const note = add('note', T.note, { ...body, x: box.x, w: box.w, y: 0, maxH: u * 10, max: u * 3.2, color: 'ink2', anim: 'words', delay: 0.7 });
-        stackV([k, n, m, note], u * 2.6); if (n) { n.count = +num; extra.ring = { cx: W / 2, cy: n.y + n.h * 0.52, r: Math.max(n.L.widest * 0.62, n.h * 0.62), frac: isC ? clamp(1 - (+num) / 120, 0.08, 1) : 1 }; }
+        if (n) {
+          // the ring goes round the number only: the label sits above it and the month below, never across it
+          const gap = u * 2.8; let r = Math.max(n.L.widest * 0.58, n.h * 0.56) + u * 2;
+          const rest = (k ? k.h + gap : 0) + (m ? m.h + gap : 0) + (note ? note.h + u * 1.6 : 0);
+          const rMax = Math.min(box.w * 0.46, (box.h - rest) / 2 - u);
+          if (r > rMax) { const f = rMax / r; n.L = layout(num, { ...base, caps: false, size: n.L.size * f * 0.96, maxW: box.w }); n.h = n.L.h; r = rMax; }
+          let y = box.y + (box.h - rest - 2 * r) / 2;
+          if (k) { k.y = y; y += k.h + gap; }
+          const cy = y + r; n.y = cy - n.h * 0.5; y += 2 * r + gap;
+          if (m) { m.y = y; y += m.h + u * 1.6; } if (note) note.y = y;
+          n.count = +num; extra.ring = { cx: W / 2, cy, r, frac: isC ? clamp(1 - (+num) / 120, 0.08, 1) : 1 };
+        } else stackV([k, m, note], u * 2.6);
         break;
       }
       case 'list': {
         const items = String(T.items || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 7);
         const k = add('kicker', T.kicker, { ...small, x: box.x, w: box.w, y: 0, maxH: u * 6, max: u * 3.2, color: 'acc', anim: 'words', align: 'left' });
         const per = Math.min(u * (tall ? 13 : 10), (box.h * 0.72) / Math.max(1, items.length));
-        const its = items.map((s, i) => add('item' + i, s, { ...base, caps: base.caps, x: box.x + u * 9, w: box.w - u * 9, y: 0, maxH: per * 0.82, max: u * (tall ? 8.5 : 6.8), anim: anim === 'stack' ? 'rise' : anim, align: 'left', delay: 0 }));
+        const arL = project.lang === 'ar' || items.some(x => SCL.isArabic(x));
+        const its = items.map((s, i) => add('item' + i, s, { ...base, caps: base.caps, x: arL ? box.x : box.x + u * 9, w: box.w - u * 9, y: 0, maxH: per * 0.82, max: u * (tall ? 8.5 : 6.8), anim: anim === 'stack' ? 'rise' : anim, align: 'left', delay: 0 }));
         // all items share one size, so the list reads as one
         const sz = Math.min(...its.filter(Boolean).map(b => b.L.size));
         its.forEach((b, i) => { if (!b) return; b.L = layout(items[i], { ...base, size: sz, maxW: b.w }); b.h = b.L.h; b.item = i; b.letters = !!LETTERS[b.anim]; });
@@ -204,18 +222,21 @@
         break;
       }
       case 'speaker': {
-        const aw = land ? box.h * 0.62 : box.w * (tall ? 0.62 : 0.5), ah = aw * 1.22;
+        let aw = land ? box.h * 0.62 : box.w * (tall ? 0.62 : 0.5), ah = aw * 1.22;
         const k = add('kicker', T.kicker, { ...small, x: box.x, w: box.w, y: 0, maxH: u * 6, max: u * 3, color: 'acc', anim: 'words' });
         const n = add('name', T.name, { ...base, x: box.x, w: land ? box.w * 0.5 : box.w, y: 0, maxH: u * 16, max: u * (tall ? 9.5 : 7.5), anim, big: true });
         const r = add('role', T.role, { ...body, x: box.x, w: land ? box.w * 0.5 : box.w, y: 0, maxH: u * 8, max: u * 3.2, color: 'ink2', anim: 'words', delay: 0.4 });
-        const t = add('talk', T.talk ? '“' + T.talk.replace(/^["“]|["”]$/g, '') + '”' : '', { ...body, it: true, font: hasIt(fs.head) ? fs.head : fs.body, wt: hasIt(fs.head) ? 400 : 500, x: box.x + box.w * 0.05, w: land ? box.w * 0.45 : box.w * 0.9, y: 0, maxH: u * 14, max: u * 4.2, anim: 'words', delay: 0.6 });
+        const tk = T.talk ? T.talk.replace(/^["“«]|["”»]$/g, '') : '', t = add('talk', tk ? (SCL.isArabic(tk) ? '«' + tk + '»' : '“' + tk + '”') : '', { ...body, it: true, font: hasIt(fs.head) ? fs.head : fs.body, wt: hasIt(fs.head) ? 400 : 500, x: box.x + box.w * 0.05, w: land ? box.w * 0.45 : box.w * 0.9, y: 0, maxH: u * 14, max: u * 4.2, anim: 'words', delay: 0.6 });
         if (land) {
           const arch = { x: box.x + box.w * 0.62, y: box.y + (box.h - ah) / 2, w: aw, h: ah }; extra.arch = arch;
           [k, n, r, t].filter(Boolean).forEach(b => { b.x = box.x; b.w = box.w * 0.55; b.align = 'left'; });
           stackV([k, n, r, t], u * 2.2);
         } else {
           const arch = { x: (W - aw) / 2, y: 0, w: aw, h: ah }; extra.arch = arch;
-          const hs = [k, n, r, t].filter(Boolean); const tot = ah + u * 4 + hs.reduce((a, b) => a + b.h, 0) + u * 1.8 * (hs.length - 1) + (k ? u * 2 : 0);
+          const hs = [k, n, r, t].filter(Boolean), words = hs.reduce((a, b) => a + b.h, 0) + u * 1.8 * (hs.length - 1) + (k ? u * 2 : 0);
+          // a shorter shape: the arch gives way so the words always fit
+          if (ah > box.h - words - u * 4) { ah = Math.max(box.h * 0.22, box.h - words - u * 4); aw = ah / 1.22; arch.w = aw; arch.h = ah; arch.x = (W - aw) / 2; }
+          const tot = ah + u * 4 + words;
           let y = box.y + (box.h - tot) / 2; if (k) { k.y = y; y += k.h + u * 2; } arch.y = y; y += ah + u * 4;
           for (const b of hs) if (b !== k) { b.y = y; y += b.h + u * 1.8; }
         }
@@ -346,6 +367,23 @@
           const on = p > 0.28 || (Math.floor(p * 40) % 3 !== 1);
           if (on) glyph(ctx, B, w, l.c, l.x, w.y, withOut({ a: p > 0.28 ? 1 : 0.55, cw: l.w, em: l.emph, s: pulseS }), S);
         });
+      } else if (anim === 'wave' || anim === 'drop') {
+        const units = w.letters || [{ c: w.s, x: w.x, w: w.w }];
+        units.forEach((l, i) => {
+          const k = w.li * 30 + w.wi * 6 + i, p = (lt0 - k * (anim === 'wave' ? 0.035 : 0.045)) / (anim === 'wave' ? 0.7 : 0.75); if (p <= 0) return;
+          const tr = anim === 'wave' ? { a: Math.min(1, p * 2), dy: (1 - E.expo(p)) * L.size * 0.9, rot: (1 - E.out(p)) * 0.25 * Math.sin(k), s: pulseS }
+            : { a: Math.min(1, p * 3), dy: -(1 - E.back(p)) * L.lineH * 1.4, s: pulseS };
+          if (w.letters) { tr.cw = l.w; tr.em = l.emph; }
+          glyph(ctx, B, w, l.c, l.x, w.y, withOut(tr), S);
+        });
+      } else if (anim === 'split') {
+        const p = (lt0 - w.li * 0.08) / 0.85; if (p <= 0) continue; const e = E.expo(p);
+        const mid = B.x + B.w / 2, side = (w.x + w.w / 2) < mid ? -1 : 1;
+        glyph(ctx, B, w, w.s, w.x, w.y, withOut({ a: Math.min(1, p * 2.5), dx: side * (1 - e) * S.W * 0.45, s: pulseS }), S);
+      } else if (anim === 'zoom') {
+        const p = lt0 / 0.9; if (p <= 0) continue; const e = E.expo(p), sc = 1 + (1 - e) * 1.6;
+        const cx = B.x + B.w / 2, cy = B.y + B.h / 2, wx = w.x + w.w / 2, wy = w.y + L.lineH / 2;
+        glyph(ctx, B, w, w.s, w.x, w.y, withOut({ a: Math.min(1, p * 2.2), dx: (wx - cx) * (sc - 1), dy: (wy - cy) * (sc - 1), s: sc * pulseS }), S);
       } else {
         const p = lt0 / 0.6; if (p > 0) glyph(ctx, B, w, w.s, w.x, w.y, withOut({ a: E.out(p) }), S);
       }

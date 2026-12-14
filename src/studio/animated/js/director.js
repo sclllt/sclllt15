@@ -16,20 +16,20 @@
 
   /* ---------- the feel: music, backgrounds, moves, type, colours and the shape of the music ---------- */
   D.VIBES = {
-    epic: { label: 'Epic', note: 'Trailer drums, gold swirls, a big landing', moods: ['epic', 'trailer'], bgs: ['swirl', 'galaxy', 'rays', 'stars', 'ink'], trans: ['swirl', 'zoom', 'burn', 'star', 'liquid', 'kaleido'], heroIn: ['flash', 'zoom'],
-      anims: { hook: ['stack', 'trailer', 'punch'], title: ['trailer', 'swirl'], date: ['trailer', 'punch'], countdown: ['punch', 'trailer'], list: ['rise', 'sweep'], photo: ['rise', 'sweep'], speaker: ['rise', 'trailer'], quote: ['words'], cta: ['punch', 'swirl'], logo: ['trailer'] },
+    epic: { label: 'Epic', note: 'Trailer drums, gold swirls, a big landing', moods: ['epic', 'trailer'], bgs: ['swirl', 'galaxy', 'rays', 'stars', 'ink', 'contours', 'liquidgold'], trans: ['swirl', 'zoom', 'burn', 'star', 'liquid', 'kaleido'], heroIn: ['flash', 'zoom'],
+      anims: { hook: ['stack', 'trailer', 'punch', 'zoom'], title: ['trailer', 'swirl', 'split'], date: ['trailer', 'punch'], countdown: ['punch', 'trailer'], list: ['rise', 'sweep'], photo: ['rise', 'sweep'], speaker: ['rise', 'trailer'], quote: ['words'], cta: ['punch', 'swirl'], logo: ['trailer'] },
       fontsets: ['trailer', 'modern'], themes: ['navy', 'midnight', 'ink'], arc: 'epic', look: { bloom: 0.8, grain: 0.045, vignette: 0.55, punch: 0.2 }, pace: 1 },
-    uplifting: { label: 'Uplifting', note: 'Bright, hopeful, flowing silk and light', moods: ['uplifting', 'emotional'], bgs: ['silk', 'aurora', 'mesh', 'rays'], trans: ['liquid', 'swirl', 'whip', 'ripple', 'push'], heroIn: ['zoom', 'swirl'],
-      anims: { hook: ['punch', 'swirl', 'stack'], title: ['swirl', 'rise'], date: ['punch', 'trailer'], countdown: ['punch'], list: ['rise', 'sweep'], photo: ['rise'], speaker: ['rise'], quote: ['words'], cta: ['punch', 'swirl'], logo: ['trailer'] },
+    uplifting: { label: 'Uplifting', note: 'Bright, hopeful, flowing silk and light', moods: ['uplifting', 'emotional'], bgs: ['silk', 'aurora', 'mesh', 'rays', 'bokeh'], trans: ['liquid', 'swirl', 'whip', 'ripple', 'push'], heroIn: ['zoom', 'swirl'],
+      anims: { hook: ['punch', 'swirl', 'stack', 'wave'], title: ['swirl', 'rise', 'split'], date: ['punch', 'trailer'], countdown: ['punch'], list: ['rise', 'sweep'], photo: ['rise'], speaker: ['rise'], quote: ['words'], cta: ['punch', 'swirl'], logo: ['trailer'] },
       fontsets: ['modern', 'bold', 'editorial'], themes: ['blue', 'dusk', 'navy', 'sky'], arc: 'build', look: { bloom: 0.55, grain: 0.03, vignette: 0.3, punch: 0.25 }, pace: 1 },
-    heritage: { label: 'Omani heritage', note: 'Desert strings, dunes, star patterns', moods: ['arabic'], bgs: ['dunes', 'stars', 'ink', 'silk', 'swirl'], trans: ['star', 'burn', 'liquid', 'swirl'], heroIn: ['star', 'flash'],
+    heritage: { label: 'Omani heritage', note: 'Desert strings, dunes, star patterns', moods: ['arabic'], bgs: ['dunes', 'stars', 'mosaic', 'ink', 'liquidgold', 'silk'], trans: ['star', 'burn', 'liquid', 'swirl'], heroIn: ['star', 'flash'],
       anims: { hook: ['trailer', 'rise', 'stack'], title: ['trailer', 'rise'], date: ['trailer'], countdown: ['punch'], list: ['rise', 'sweep'], photo: ['rise', 'sweep'], speaker: ['rise'], quote: ['words'], cta: ['rise', 'swirl'], logo: ['trailer'] },
-      fontsets: ['editorial', 'elegant', 'classic'], themes: ['sand', 'navy', 'dusk', 'gold'], arc: 'epic', look: { bloom: 0.6, grain: 0.05, vignette: 0.45, punch: 0.3 }, pace: 1.15 },
-    energetic: { label: 'Energetic', note: 'Fast cuts, punches and glitches on the beat', moods: ['energetic', 'trailer'], bgs: ['mesh', 'galaxy', 'swirl', 'stars'], trans: ['whip', 'glitch', 'zoom', 'push', 'flash'], heroIn: ['flash', 'glitch'],
-      anims: { hook: ['stack', 'punch'], title: ['assemble', 'punch', 'swirl'], date: ['punch'], countdown: ['punch'], list: ['sweep', 'rise'], photo: ['sweep', 'rise'], speaker: ['rise'], quote: ['punch'], cta: ['punch', 'stack'], logo: ['trailer'] },
-      fontsets: ['trailer', 'bold', 'expressive'], themes: ['blue', 'ink', 'midnight', 'gold'], arc: 'drive', look: { bloom: 0.65, grain: 0.04, vignette: 0.35, punch: 0.4 }, pace: 0.7 },
-    calm: { label: 'Calm and elegant', note: 'Slow ink, soft light, words that breathe', moods: ['calm', 'emotional'], bgs: ['silk', 'ink', 'aurora', 'flat'], trans: ['fade', 'liquid', 'ripple'], heroIn: ['fade', 'liquid'],
-      anims: { hook: ['words', 'trailer'], title: ['trailer', 'rise'], date: ['trailer'], countdown: ['trailer'], list: ['rise'], photo: ['rise'], speaker: ['rise'], quote: ['words'], cta: ['words', 'rise'], logo: ['trailer'] },
+      fontsets: ['editorial', 'elegant', 'classic', 'heavyserif'], themes: ['sand', 'navy', 'dusk', 'gold'], arc: 'epic', look: { bloom: 0.6, grain: 0.05, vignette: 0.45, punch: 0.3 }, pace: 1.15 },
+    energetic: { label: 'Energetic', note: 'Fast cuts, punches and glitches on the beat', moods: ['energetic', 'trailer'], bgs: ['mesh', 'galaxy', 'swirl', 'stars', 'contours'], trans: ['whip', 'glitch', 'zoom', 'push', 'flash'], heroIn: ['flash', 'glitch'],
+      anims: { hook: ['stack', 'punch', 'zoom'], title: ['assemble', 'punch', 'swirl', 'drop'], date: ['punch'], countdown: ['punch'], list: ['sweep', 'rise'], photo: ['sweep', 'rise'], speaker: ['rise'], quote: ['punch'], cta: ['punch', 'stack'], logo: ['trailer'] },
+      fontsets: ['trailer', 'bold', 'expressive', 'grotesk'], themes: ['blue', 'ink', 'midnight', 'gold'], arc: 'drive', look: { bloom: 0.65, grain: 0.04, vignette: 0.35, punch: 0.4 }, pace: 0.7 },
+    calm: { label: 'Calm and elegant', note: 'Slow ink, soft light, words that breathe', moods: ['calm', 'emotional'], bgs: ['silk', 'ink', 'aurora', 'bokeh', 'flat'], trans: ['fade', 'liquid', 'ripple'], heroIn: ['fade', 'liquid'],
+      anims: { hook: ['words', 'trailer', 'wave'], title: ['trailer', 'rise', 'split'], date: ['trailer'], countdown: ['trailer'], list: ['rise'], photo: ['rise'], speaker: ['rise'], quote: ['words'], cta: ['words', 'rise'], logo: ['trailer'] },
       fontsets: ['elegant', 'classic', 'editorial'], themes: ['paper', 'ivory', 'navy', 'mist'], arc: 'calm', look: { bloom: 0.35, grain: 0.03, vignette: 0.3, punch: 0.1 }, pace: 1.4 }
   };
 
@@ -187,6 +187,33 @@
     // the first mood is the feel itself; prefer it two times in three
     const first = list.filter(t => t.mood === V.moods[0]);
     return (first.length && r() < 0.67 ? pick(r, first) : pick(r, list) || {}).id || null;
+  };
+
+  /* the best track for this very video: every candidate is remixed to the scenes and scored on whether it
+     reaches its own ending, how big its climax bar is, how close it lands to the length, how few joins it
+     needs and whether its tempo suits the purpose. o.not: a track to avoid (for "pick another"). */
+  const TEMPO = { deadline: [112, 160], countdown: [100, 150], recap: [100, 150], promo: [90, 150], cfp: [85, 150], thanks: [60, 110], welcome: [70, 130] };
+  D.autoTrack = async function (project, o = {}) {
+    const cat = await A.catalog(), V = D.VIBES[project.vibe] || D.VIBES.epic, r = rand((o.seed || project.seed || 1) * 31 + 7);
+    let pool = cat.tracks.filter(t => V.moods.includes(t.mood) && t.id !== o.not); if (!pool.length) pool = cat.tracks.filter(t => t.id !== o.not);
+    const secs = project.scenes.map(s => s.dur || (s.bars || 1) * 2), T = secs.reduce((a, b) => a + b, 0);
+    const heroAt = (() => { let a = 0; for (const [i, s] of project.scenes.entries()) { if (s.hero) return a / Math.max(1, T); a += secs[i]; } return null; })();
+    const [lo, hi] = TEMPO[project.purpose] || [60, 170];
+    let best = null, bestS = -1e9;
+    await Promise.all(pool.map(async t => {
+      try {
+        const m = await A.map(t.id), bar = A.barLen(m), end = A.ending(m), total = Math.max(2, Math.round(Math.max(bar, T - end.tail * 0.8) / bar));
+        const hit = heroAt != null ? Math.max(1, Math.round(total * heroAt)) : null, endBars = hit != null ? Math.max(1, Math.min(4, total - hit - 1)) : 4;
+        const body = Math.max(1, total - A.ending(m, endBars).bars), arr = A.arrange(m, null, { bars: body, endBars, hit: hit != null && hit < body ? hit : null, arc: V.arc, seed: o.seed || 1 });
+        const hb = arr.climaxBar != null ? arr.bars[arr.climaxBar] : null;
+        let s = (arr.fadeEnd ? 0 : 3) + (hb ? hb.e * 1.5 + Math.max(0, hb.lift) * 2.5 : 0) - Math.abs(arr.total - T) / T * 5 - arr.joins.length * 0.12;
+        const bpm = m.bpm || 110; if (bpm < lo) s -= (lo - bpm) / 15; if (bpm > hi) s -= (bpm - hi) / 15;
+        if (t.mood === V.moods[0]) s += 0.6;
+        s += r() * 0.9; // a little chance, so two videos do not always get the same track
+        if (s > bestS) { bestS = s; best = t.id; }
+      } catch (e) { }
+    }));
+    return best || (pool[0] && pool[0].id) || null;
   };
 
   /* ---------- music: the remix for a project, its mix, and what the picture reacts to ---------- */

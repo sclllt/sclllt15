@@ -138,6 +138,10 @@ h3 { font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: u
 .sw.mesh { background: radial-gradient(circle at 20% 20%, #90BEDF, transparent 50%), radial-gradient(circle at 80% 80%, #E0B83A, transparent 50%), #2C6994; }
 .sw.dunes { background: linear-gradient(180deg, #F0CB55 0 40%, #C9A227 40% 60%, #8A6A1A 60%); }
 .sw.stars { background: repeating-conic-gradient(#E0B83A 0 12deg, #0B2232 12deg 45deg); }
+.sw.bokeh { background: radial-gradient(circle at 30% 35%, #F0CB55 0 18%, transparent 20%), radial-gradient(circle at 70% 65%, #90BEDF 0 16%, transparent 18%), #12324A; }
+.sw.contours { background: repeating-radial-gradient(circle at 40% 60%, #0B2232 0 3px, #E0B83A 3px 4px); }
+.sw.mosaic { background: repeating-conic-gradient(from 22deg, #E0B83A 0 10deg, #12324A 10deg 45deg); }
+.sw.liquidgold { background: linear-gradient(135deg, #8A6A1A, #F0CB55 45%, #6B5212); }
 .sw.flat { background: linear-gradient(135deg, #12324A, #0B2232); }
 .sw.photo { background: linear-gradient(135deg, #8a6, #357); }
 .themes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }

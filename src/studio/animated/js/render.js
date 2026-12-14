@@ -81,9 +81,9 @@
         const th = G.SCL.themeById(project.theme || 'navy'), colors = [th.bg, th.bg2, th.acc, th.dark ? th.m2 : th.m1].map(GL.hex);
         // the climax: a punch of light, scale and colour fringing when the hero scene lands on its downbeat
         let punch = 0; for (const it of items) if (it.scene.hero && t >= it.start - 0.02 && t < it.start + 0.9) punch = Math.max(punch, Math.exp(-(t - it.start) * 5.5));
-        const fr = { a: 0, colors, t, intensity: inten, pulse, bloom: (look.bloom ?? 0.6) * (th.dark ? 1 : 0.4), threshold: th.dark ? 0.62 : 0.9, grain: look.grain ?? 0.035, vignette: look.vignette ?? 0.4,
+        const fr = { a: 0, colors, t, intensity: inten, pulse, bloom: (look.bloom ?? 0.45) * (th.dark ? 0.7 : 0.3), threshold: th.dark ? 0.72 : 0.92, grain: look.grain ?? 0.035, vignette: look.vignette ?? 0.4,
           zoom: 1 + pulse * 0.006 + punch * 0.05, chroma: Math.max(0, pulse - 0.55) * 1.6 * react + punch * 1.6, flash: punch * (look.punch ?? 0.3),
-          fade: clamp(t / 0.12) * (project.look && project.look.fadeOut === false ? 1 : clamp((plan.total - t) / 0.35)) };
+          bars: look.bars ? 0.5 - 0.5 * (F.w / F.h) / 2.39 : 0, fade: clamp(t / 0.12) * (project.look && project.look.fadeOut === false ? 1 : clamp((plan.total - t) / 0.35)) };
         if (live.length === 2) {
           const [a, b] = live, prev = a, kind = ((prev.scene.trans || {}).kind) || 'fade';
           fr.b = 1; fr.trans = kind; fr.p = clamp((t - b.visFrom) / Math.max(0.01, b.tin)); fr.dir = ((prev.scene.trans || {}).dir) || (prev.i % 2 ? -1 : 1); fr.seed = (prev.scene.seed || 1) * 0.7;

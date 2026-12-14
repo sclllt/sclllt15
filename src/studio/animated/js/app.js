@@ -269,13 +269,17 @@
     box.append(h('h3', 'Type'), h('div.opts.fonts', Object.entries(K.FONTSETS).map(([k, f]) => h('button', { 'aria-pressed': String(P.fontset === k), style: { fontFamily: `"${SCL.FONTS[f.head].fam}"` }, onclick: () => { P.fontset = k; commit(); renderInspector(); draw(); thumbsSoon(); } }, f.label))));
     const L = P.look = P.look || {};
     const slider = (label, key, max, def) => field(label, h('input', { type: 'range', min: 0, max, step: max / 100, value: L[key] ?? def, oninput: e => { L[key] = +e.target.value; draw(); }, onchange: () => commit({ music: false }) }));
-    box.append(h('h3', 'Finish'), slider('Glow', 'bloom', 1.5, 0.6), slider('Film grain', 'grain', 0.12, 0.035), slider('Vignette', 'vignette', 1, 0.4), slider('Flash on the climax', 'punch', 0.8, 0.3));
+    const PRESETS = [['Clean', { bloom: 0.25, grain: 0.012, vignette: 0.2, punch: 0.15, bars: false }], ['Film', { bloom: 0.45, grain: 0.06, vignette: 0.5, punch: 0.2, bars: false }],
+      ['Dreamy', { bloom: 1.0, grain: 0.03, vignette: 0.35, punch: 0.3, bars: false }], ['Cinema', { bloom: 0.55, grain: 0.05, vignette: 0.55, punch: 0.25, bars: true }]];
+    box.append(h('h3', 'Finish'), h('div.opts', PRESETS.map(([l, v]) => h('button', { onclick: () => { Object.assign(L, v); commit({ music: false }); renderInspector(); draw(); thumbsSoon(); } }, l))),
+      h('label.check', h('input', { type: 'checkbox', checked: !!L.bars, onchange: e => { L.bars = e.target.checked; commit({ music: false }); draw(); } }), 'Cinema bars (2.39 : 1 letterbox)'),
+      slider('Glow', 'bloom', 1.5, 0.45), slider('Film grain', 'grain', 0.12, 0.035), slider('Vignette', 'vignette', 1, 0.4), slider('Flash on the climax', 'punch', 0.8, 0.3));
     box.append(h('label.check', h('input', { type: 'checkbox', checked: P.brand !== false, onchange: e => { P.brand = e.target.checked; commit({ music: false }); draw(); } }), 'SCLLLT15 at the top of every scene'));
   }
   async function applyVibe(k) {
     P.vibe = k; P.look = { ...D.VIBES[k].look }; P.music.arc = D.VIBES[k].arc;
     const seed = 1 + Math.floor(Math.random() * 9999); P.seed = seed; P.music.seed = seed;
-    if (P.music.kind === 'library') { P.music.trackId = await D.trackFor(k, seed); await refitToTrack(); }
+    if (P.music.kind === 'library') { P.music.trackId = await D.autoTrack(P, { seed }); await refitToTrack(); }
     const V = D.VIBES[k]; P.theme = V.themes[0]; P.fontset = V.fontsets[0];
     D.dress(P, seed); commit(); renderAll(); toast(`${D.VIBES[k].label}: new backgrounds, moves and music.`);
   }
@@ -300,7 +304,8 @@
     if (mu.kind !== 'none') {
       box.append(h('h3', 'The remix'),
         field('Shape of the music', h('select', { onchange: e => { mu.arc = e.target.value; commit(); } }, Object.entries(A.ARCS).map(([k, a]) => h('option', { value: k, selected: (mu.arc || 'epic') === k }, a.label)))),
-        h('div.row', h('button.btn.sm', { onclick: () => { mu.seed = 1 + Math.floor(Math.random() * 99999); commit(); toast('Another cut of the same track.'); } }, h('i.ic', { html: ICON.dice }), 'Another cut'),
+        h('div.row', h('button.btn.sm.gold', { onclick: async () => { busy('Trying every track against this video…'); const id = await D.autoTrack(P, { seed: 1 + Math.floor(Math.random() * 9999), not: mu.kind === 'library' ? mu.trackId : null }); if (id) { mu.kind = 'library'; mu.trackId = id; await refitToTrack(); commit(); renderAll(); toast('Picked “' + ((A.info(id) || {}).title || id) + '”: the best fit for these scenes.'); } else busy(''); } }, 'Pick the best track'),
+          h('button.btn.sm', { onclick: () => { mu.seed = 1 + Math.floor(Math.random() * 99999); commit(); toast('Another cut of the same track.'); } }, h('i.ic', { html: ICON.dice }), 'Another cut'),
           h('label.check.inl', h('input', { type: 'checkbox', checked: mu.sync !== false, onchange: e => { mu.sync = e.target.checked; commit(); renderAll(); } }), 'Cut on the beat')),
         M && M.arr && !M.arr.virtual ? h('p.hint', `${M.arr.bars.length} bars, ${M.arr.joins.length} seamless join${M.arr.joins.length === 1 ? '' : 's'}${M.arr.climax != null ? ', climax at ' + M.arr.climax.toFixed(1) + ' s' : ''}. Ends on the track’s own ending.`) : '');
     }
@@ -451,7 +456,8 @@
     const step = i => ul.querySelectorAll('li').forEach((li, k) => { li.className = k < i ? 'done' : k === i ? 'on' : ''; });
     try {
       step(0); const seed = 1 + Math.floor(Math.random() * 99999);
-      step(1); const trackId = W.trackId === 'auto' ? await D.trackFor(W.vibe, seed) : W.trackId;
+      step(1); let trackId = W.trackId;
+      if (trackId === 'auto') { const draft = D.script({ purpose: W.purpose, fmt: W.fmt, lang: W.lang, seconds: W.seconds, vibe: W.vibe, seed, trackId: 'none', texts: W.texts, rolePhotos: W.rolePhotos, photos: W.photos, lines: String(W.lines || '').split('\n'), drop: W.drop }, 2); trackId = await D.autoTrack(draft, { seed }); }
       step(2); let bar = 2, tail = 0; if (trackId && trackId !== 'none') { const tr = await A.track(trackId); bar = A.barLen(tr.map); tail = A.ending(tr.map).tail; }
       const project = D.script({ purpose: W.purpose, fmt: W.fmt, lang: W.lang, seconds: W.seconds, vibe: W.vibe, seed, trackId: trackId || 'none', texts: W.texts, rolePhotos: W.rolePhotos, photos: W.photos, lines: String(W.lines || '').split('\n'), drop: W.drop }, bar, tail);
       startProject(project, D.PURPOSES[W.purpose].label);

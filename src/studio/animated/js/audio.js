@@ -32,12 +32,15 @@
     if (cache.has(id)) return cache.get(id);
     const p = (async () => {
       const cat = await A.catalog(), t = cat.tracks.find(x => x.id === id); if (!t) throw new Error('No such track: ' + id);
-      const [buf, map] = await Promise.all([fetch('music/' + t.file).then(r => { if (!r.ok) throw new Error('music ' + r.status); return r.arrayBuffer(); }).then(decode), fetch('music/' + t.id + '.json').then(r => r.json())]);
-      return { id, buffer: buf, map: prep(map), info: t, source: { title: t.title, creator: t.artist, licence: t.licence, link: t.source || t.licence_url || '', credit: t.credit || '' } };
+      const [buf, map] = await Promise.all([fetch('music/' + t.file).then(r => { if (!r.ok) throw new Error('music ' + r.status); return r.arrayBuffer(); }).then(decode), A.map(id)]);
+      return { id, buffer: buf, map, info: t, source: { title: t.title, creator: t.artist, licence: t.licence, link: t.source || t.licence_url || '', credit: t.credit || '' } };
     })();
     cache.set(id, p); p.catch(() => cache.delete(id)); return p;
   };
   A.forget = id => cache.delete(id);
+  /* only a track's map (small JSON), for choosing between tracks without fetching their audio */
+  const maps = new Map();
+  A.map = id => { if (!maps.has(id)) { const p = A.catalog().then(cat => { const t = cat.tracks.find(x => x.id === id); if (!t) throw new Error('No such track: ' + id); return fetch('music/' + t.id + '.json').then(r => r.json()); }).then(prep); maps.set(id, p); p.catch(() => maps.delete(id)); } return maps.get(id); };
   A.prep = m => prep(m);
 
   /* the bar table: start and length of every bar, and the joins as a lookup */
