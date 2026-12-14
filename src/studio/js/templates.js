@@ -850,7 +850,7 @@
   for (const id of ['numeral', 'bold', 'editorial', 'card', 'ribbon', 'minimal'])
     add({ id: 'deadline-' + id, cat: 'deadline', name: PROMO.find(p => p[0] === id)[1], fields: promoFields.concat(['num']), defaults: { ...DL, ...DL_AR, num: String(SCL.daysTo(dl)) }, build: id === 'numeral' ? B => numeral(B, { num: String(SCL.daysTo(dl, B.opt.now)) }) : PROMO.find(p => p[0] === id)[2], art: ART_FOR[id], theme: id === 'numeral' ? 'gold' : THEME_FOR[id], pair: PAIR_FOR[id] });
   const CDF = ['target', 'num', 'unit', 'title', 'kicker', 'sub', 'date', 'dept', 'uni'];
-  const CD = { title: 'Until SCLLLT*15*', kicker: 'Countdown' };
+  const CD = { title: 'Until SCLLLT*15*', kicker: 'Countdown', titleAr: 'باقٍ على المؤتمر', kickerAr: 'العد التنازلي' };   // Arabic to be checked, like the rest
   [['numeral', 'Big number', 'navy'], ['gold', 'Gold number', 'paper'], ['ring', 'Progress ring', 'midnight'], ['grid', 'Dot calendar', 'ivory']].forEach(([s, n, th]) =>
     add({ id: 'countdown-' + s, cat: 'countdown', name: n, noSettle: s === 'ring', fields: CDF, defaults: CD, build: B => countdown(B, s), art: s === 'ring' ? 'orbits' : 'contours', theme: th, pair: s === 'grid' ? 'grotesk' : 'wide' }));
   const SPF = ['kicker', 'name', 'role', 'talk', 'dateShort', 'time', 'room'];

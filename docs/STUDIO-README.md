@@ -12,6 +12,11 @@ Everything runs in the browser on your computer. Photos you add are not uploaded
 
 On the website it lives at `/studio/`, linked only from the footer, with a `noindex` tag. The source is `src/studio/`; see `AGENTS.md` in the root.
 
+## Videos
+
+The **Motion** button at the top opens the animation studio, which turns these same layouts into Reels,
+Stories and hall-screen loops with music. See `docs/ANIMATION-STUDIO.md`.
+
 ## What it makes
 
 92 layouts in 17 kinds:

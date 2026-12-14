@@ -34,6 +34,7 @@ src/assets/js/*.js   page scripts (see below)
 src/assets/img/photos/   real photos go here, named as in PHOTOS.md (see "Photos" below)
 src/assets/fonts, img, downloads   copied as they are
 src/studio/          the design studio, served at /studio/ (see "Design studio" below)
+src/animation-studio/  the motion studio for videos, served at /animation-studio/
 PHOTOS.md            written by every build: each photo spot, its file name, what it should show, whether it is in yet
 tools/               smoke test, link check and photo prep (not part of the site)
 docs/                changelog, studio guide and studio credits
@@ -147,6 +148,13 @@ family: slow, eased, drawn lines, no bouncing.
 - Touch: one finger on empty space pans, two fingers pinch (zoom wins once the distance changes by 24 px, pan once the midpoint moves 16 px), a long press opens the same menu as a right-click. The menu ignores the lifting finger's click so it does not close at once. Check phone, iPad and laptop after any change to `studio.js` pointer code.
 - It reads `name`, `fullName`, `department`, `university`, `college`, `email`, `siteUrl`, `hashtag` and `dates` from `site.json`; renaming one of these keys breaks the studio.
 - Font licences: `src/studio/fonts/licences/`; credits: `docs/STUDIO-CREDITS.md`; how to use it: `docs/STUDIO-README.md`.
+
+## Animation studio (/animation-studio/)
+
+- Source: `src/animation-studio/`, copied by `build.mjs` to `dist/animation-studio/`. It loads the still studio's scripts and fonts from `../studio/` (`engine.js`, `art.js`, `templates.js`, `assets.js`, the generated `site-data.js`), so renaming those files or the `SCL` API breaks it.
+- Same rules as the studio: linked only from the studio's header ("Motion"), noindex, not in menus, search or the sitemap.
+- `motion.js` renders any moment from a project; `export.js` + `mp4.js` write MP4 through WebCodecs; `sound.js` makes music with Web Audio and finds beats; `reels.js` holds the ready-made videos. See `docs/ANIMATION-STUDIO.md`.
+- No libraries and no music fetched from services. Ready-made reels must not invent facts (numbers, names): use the site's facts or neutral words.
 
 ## Common changes
 
