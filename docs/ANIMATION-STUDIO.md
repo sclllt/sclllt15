@@ -9,21 +9,32 @@ or from the **Motion** button in the still studio.
 
 1. **New** shows ten ready-made videos: call for papers, days to go, last call, speaker announcement,
    I'm presenting, word of the day, thank you, photo recap, hall screen loop, or one layout to start from.
-2. Click a scene on the left to change its words, colours, artwork, motion, length and the transition
-   into the next scene. **Add a layout** adds any of the still studio's layouts as a scene; **Add a photo
-   scene** adds a full-screen photo with a caption.
-3. The shape (9:16, 4:5, 1:1, 16:9), the language and, if you like, one colour theme for every scene are
+2. Click a scene to change its words, colours, artwork, motion, camera, length and the transition into
+   the next scene. **Right-click** a scene, in the list, on the timeline or on the picture, for everything
+   else: edit, play just this scene, motion, camera, transition, length, words leaving before the next
+   scene, change the layout (keeping the words and timing), duplicate, move, delete.
+3. **Drag** a scene on the timeline or in the list to move it; drag the right edge of a timeline block
+   to change its length (it snaps to the beat; hold Alt to stop it). The label between two scenes in the
+   list changes the transition. Drop photos anywhere to add photo scenes; drop an audio file to use it.
+4. **Motion** (how the parts arrive): Calm, Rise, Words, Typewriter, Wipe, Focus pull, Pop, Count up,
+   Still. **Camera** (how the whole scene moves): Still, Push in, Drift, Depth. **Transitions**: Fade,
+   Slide up, Push, Wipe, Iris, Zoom, Blinds, Flash, Cut; moves get motion blur in the exported video.
+5. The shape (9:16, 4:5, 1:1, 16:9), the language and, if you like, one colour theme for every scene are
    chosen at the top. Every scene reflows to the shape.
-4. **Sound**: *Made here* composes original music in five moods (Calm, Bright, Pulse, Maqam in Hijaz
-   with a frame drum, Clock); it is ours to use anywhere. *Your file* takes any audio file, finds its
-   beat and makes a credit line from the title, artist and licence you type in. **Cut on the beat**
-   changes the scene lengths so every cut lands on a beat.
-5. **Make the video** writes an MP4 frame by frame (exact timing, usually faster than the video plays,
+6. **Sound**: *Made here* composes original music in seven moods (Calm, Bright, Pulse, Cinematic,
+   Lo-fi, Maqam in Hijaz with a frame drum, Clock), arranged around the video: a swell into each cut and
+   a held chord at the end. It is ours to use anywhere. *Your file* takes any audio file, finds its beat
+   and makes a credit line. **Picture and sound together**: a whoosh on every transition, words arriving
+   on the beat, and how much the picture reacts to the music (the background and headline pulse with it).
+   **Cut on the beat** changes the scene lengths so every cut lands on a beat.
+7. **Make the video** writes an MP4 frame by frame (exact timing, usually faster than the video plays,
    with sound). Where the browser cannot do that, it records the video while it plays. A single frame
    can be saved as PNG.
 
-Keys: Space plays and pauses, the arrows step a frame (Shift: a second), Home goes to the start,
-Ctrl+Z and Ctrl+Shift+Z undo and redo, N opens New.
+Keys (press **?** for the list): Space play or pause, P play the selected scene, arrows step a frame
+(Shift: a second), [ and ] previous or next scene, Enter edit the words, Ctrl+D duplicate, Delete,
+Alt+arrows move the scene, M sound, L loop, Ctrl+Z and Ctrl+Shift+Z undo and redo, Ctrl+E make the
+video, N new.
 
 ## How it is built
 
@@ -36,7 +47,9 @@ Ctrl+Z and Ctrl+Shift+Z undo and redo, N opens New.
   backgrounds drift slowly; numbers count up.
 - `js/mp4.js`: a small MP4 writer for H.264 and AAC from WebCodecs (no library). `js/export.js`: the
   frame-by-frame encoder, the capability probe and the MediaRecorder fallback.
-- `js/sound.js`: the music made with Web Audio, file import, beat finding and the final mix.
+- `js/sound.js`: the music made with Web Audio (arranged around the cuts), file import, beat finding,
+  transition sounds, the final mix, and the energy curve (60 a second) the picture reacts to. The mix the
+  preview plays is the same one the export writes.
 - `js/reels.js`: the ready-made videos. `js/app.js`: the editor.
 - The project saves itself in the browser (`localStorage`, key `sclllt15-motion`). Audio files are
   not kept between visits; photos are, unless they are too big for the browser's storage.

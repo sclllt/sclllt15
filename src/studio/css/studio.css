@@ -35,6 +35,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 [hidden] { display: none !important; }
+/* an app, not a page: words on controls cannot be selected by accident; fields and editable words can */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, [contenteditable], [contenteditable] * { -webkit-user-select: text; user-select: text; }
+img, canvas, svg { -webkit-user-drag: none; }
 svg { display: block; }
 
 /* opening screen */

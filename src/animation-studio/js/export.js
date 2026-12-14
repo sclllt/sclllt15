@@ -38,7 +38,7 @@
     for (let i = 0; i < n; i++) {
       if (o.cancelled && o.cancelled()) { ve.close(); throw new Error('cancelled'); }
       if (err) throw err;
-      M.renderFrame(ctx, project, i / fps, { scale: W / f.w, plan: P });
+      M.renderFrame(ctx, project, i / fps, { scale: W / f.w, plan: P, music: o.music });
       const vf = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
       ve.encode(vf, { keyFrame: i % (fps * 2) === 0 }); vf.close();
       while (ve.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 4));
@@ -85,7 +85,7 @@
     const P = M.plan(project), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d', { alpha: false });
     await M.prepare(project);
-    M.renderFrame(ctx, project, 0, { scale: W / f.w, plan: P });
+    M.renderFrame(ctx, project, 0, { scale: W / f.w, plan: P, music: o.music });
     const stream = cv.captureStream(fps);
     let ac = null;
     if (o.audio) { ac = new AudioContext({ sampleRate: o.audio.sampleRate }); const dest = ac.createMediaStreamDestination(), src = ac.createBufferSource(); src.buffer = o.audio; src.connect(dest); dest.stream.getAudioTracks().forEach(t => stream.addTrack(t)); o._src = src; }
@@ -95,16 +95,16 @@
     rec.start(250); const t0 = performance.now(); if (o._src) o._src.start();
     await new Promise(res => { const tick = () => { const t = (performance.now() - t0) / 1000;
       if (t >= P.total || (o.cancelled && o.cancelled())) return res();
-      M.renderFrame(ctx, project, t, { scale: W / f.w, plan: P }); o.onProgress && o.onProgress(t / P.total); requestAnimationFrame(tick); }; tick(); });
+      M.renderFrame(ctx, project, t, { scale: W / f.w, plan: P, music: o.music }); o.onProgress && o.onProgress(t / P.total); requestAnimationFrame(tick); }; tick(); });
     rec.stop(); await done; if (ac) ac.close();
     if (o.cancelled && o.cancelled()) throw new Error('cancelled');
     o.onProgress && o.onProgress(1);
     return new Blob(parts, { type: o.mime.split(';')[0] });
   };
 
-  X.png = function (project, t) {
+  X.png = function (project, t, music) {
     const f = M.FORMATS[project.fmt], cv = document.createElement('canvas'); cv.width = f.w; cv.height = f.h;
-    M.renderFrame(cv.getContext('2d'), project, t, { scale: 1 });
+    M.renderFrame(cv.getContext('2d'), project, t, { scale: 1, music });
     return new Promise(r => cv.toBlob(r, 'image/png'));
   };
 })(window);
