@@ -217,3 +217,7 @@ kbd { font: 500 12px var(--ui); background: var(--panel2); border: 1px solid var
 @media (hover: none) { .trk .btn { visibility: visible !important; } }
 @media (max-width: 1560px) { .top a.btn.ghost { display: none; } .top { gap: 6px; } .doc-name { width: 150px; } }
 @media (max-width: 1280px) { #sel-theme { max-width: 130px; } .seg button { padding: 0 8px; } }
+
+.cards.photos { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.cards.photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; display: block; }
+.cards.photos small { color: var(--ink3); }

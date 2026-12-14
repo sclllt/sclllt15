@@ -1241,7 +1241,26 @@
       for (const id of all) g.append(h('button.tile', { style: { aspectRatio: '1' }, onclick: () => placePhoto(id) }, h('img', { src: SCL.ASSETS[id], alt: '' })));
       p.append(g);
     }
-    p.append(h('div.note', { style: { marginTop: '16px' } }, h('b', 'Tip. '), 'For speaker cards, a photo with a plain background works best. Try the Duotone filter in the panel on the right to bring any photo into the conference colours.'));
+    // the shared photo library: Oman and SQU, openly licensed, credited
+    if (SCL.PHOTOS && SCL.PHOTOS.length) {
+      p.append(h('h3', 'Oman and SQU'), h('p.sub', 'Real photographs from Wikimedia Commons. Most ask for a credit line; the studio can add it for you.'));
+      const g = h('div.grid');
+      for (const ph of SCL.PHOTOS) g.append(h('button.tile', { style: { aspectRatio: '1' }, title: `${ph.title}. ${ph.credit}`, onclick: () => { placePhoto(ph.id); renderPanel(); } }, h('img.cover', { src: ph.thumb, alt: ph.title, loading: 'lazy' })));
+      p.append(g);
+      const used = libPhotosUsed();
+      if (used.length) p.append(h('div.note', { style: { marginTop: '12px' } }, h('b', 'Credit. '), used.map(x => x.credit).join(' · '), h('div', { style: { marginTop: '8px' } }, h('button.btn.sm', { onclick: addPhotoCredit }, 'Add the credit to the design'))));
+    }
+    p.append(h('div.note', { style: { marginTop: '16px' } }, h('b', 'Tip. '), 'A photo arrives in its own colours. For speaker cards, a plain background works best; the Duotone filter on the right brings any photo into the conference colours.'));
+  }
+  function libPhotosUsed() {
+    const ids = new Set([...Object.values(S.photos || {}), ...(S.extra || []).map(e => e.src), ...Object.values(S.over || {}).map(o => o && o.src)].filter(v => typeof v === 'string' && v.startsWith('photo:')));
+    return [...ids].map(id => SCL.photoInfo && SCL.photoInfo(id)).filter(Boolean);
+  }
+  function addPhotoCredit() {
+    const used = libPhotosUsed(); if (!used.length) return;
+    const d = getDoc(), u = Math.min(d.w, d.h) / 100;
+    addExtra({ type: 'text', text: used.map(x => x.credit.replace(/^Photo: /, '')).join(' · ').replace(/^/, used.length > 1 ? 'Photos: ' : 'Photo: '), font: '@label', size: Math.max(u * 1.4, 9), wt: 400, color: '@ink2', lh: 1.25, align: 'left', x: u * 3, y: d.h - u * 5, w: d.w - u * 6, h: 0, op: 0.85 });
+    say('Credit added at the bottom. Move it anywhere it stays readable.');
   }
 
   /* Many at once: badges, certificates, table tents, signs */
@@ -2088,6 +2107,9 @@
     }
     // empty photo frames
     for (const e of d.els) if (e.type === 'image' && !e.hidden && !e.src && e.w > 0) out.push({ lvl: 'info', id: e.id, msg: 'A photo frame is empty', sub: 'Add a photo, or hide the frame.', go: () => pickPhoto(e.id), goLabel: 'Add photo' });
+    // library photos: most licences ask for a credit
+    const credited = texts.some(e => /^Photos?: /.test(String(e.text || '')));
+    for (const ph of libPhotosUsed()) if (!credited && !/CC0/.test(ph.licence)) out.push({ lvl: 'info', msg: `Credit the photo: ${ph.title}`, sub: `${ph.licence} asks for a credit: “${ph.credit}”`, fix: addPhotoCredit });
     if (S.lang !== 'en') out.push({ lvl: 'info', msg: 'Arabic is on this design', sub: 'Ask someone who knows the wording to read it before it goes out.' });
     const order = { bad: 0, warn: 1, info: 2 };
     return out.sort((a, b) => order[a.lvl] - order[b.lvl]);

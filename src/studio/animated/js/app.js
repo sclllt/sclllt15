@@ -314,9 +314,11 @@
     const doc = M.docOf(P, s), spots = doc.els.filter(e => e.type === 'image' && e.photo);
     if (spots.length) {
       p.append(h('h3', 'Photo'));
-      for (const e of spots) p.append(h('div.row', h('button.btn', { onclick: () => pickPhoto(s, e.id) }, s.state.photos && s.state.photos[e.id] ? 'Change the photo' : 'Add a photo'),
+      for (const e of spots) p.append(h('div.row', h('button.btn', { onclick: () => openPhotoPick(s, e.id) }, s.state.photos && s.state.photos[e.id] ? 'Change the photo' : 'Choose a photo'),
         s.state.photos && s.state.photos[e.id] ? h('button.btn.ghost', { onclick: () => { delete s.state.photos[e.id]; changed(s); renderInsp(); } }, 'Remove') : null));
-      p.append(h('p.hint', 'Photos stay in this browser. A portrait or a wide photo both work; the frame crops to fit.'));
+      p.append(h('p.hint', 'Choose from the Oman and SQU photos, or your own (they stay in this browser). The frame crops to fit.'));
+      const lib = spots.map(e => SCL.photoInfo && SCL.photoInfo((s.state.photos || {})[e.id])).filter(Boolean);
+      if (lib.length) p.append(h('div.credit', lib.map(x => x.credit).join(' · ')));
     }
     p.append(h('h3', 'Look'));
     if (s.kind !== 'photo') {
@@ -502,7 +504,24 @@
     step();
   }
   $('#btn-add').onclick = () => openAdd();
-  $('#btn-photo').onclick = () => { const s = M.photoScene({ theme: 'navy', dur: 3 }); P.scenes.splice(sel + 1, 0, s); sel++; afterEdit(); pickPhoto(s, 'photo'); };
+  /* the photo picker: the shared Oman and SQU photos, or your own */
+  function openPhotoPick(scene, id) {
+    const d = $('#dlg-add'); d.innerHTML = '';
+    const body = h('div.body', h('p.muted', 'Real photographs from Wikimedia Commons, credited, or a photo of your own. Photo scenes add the credit themselves.'));
+    d.append(h('header', h('h2', scene ? 'Choose a photo' : 'Add a photo scene'), h('button.ib', { 'aria-label': 'Close', onclick: () => d.close() }, '×')), body);
+    const use = async src => {
+      d.close();
+      if (!scene) { const s = M.photoScene({ theme: 'navy', dur: 3, photo: src, camera: 'push', trans: 'push', content: SCL.photoInfo && SCL.photoInfo(src) ? { caption: SCL.photoInfo(src).title } : {} }); P.scenes.splice(sel + 1, 0, s); sel++; }
+      else { scene.state.photos = { ...(scene.state.photos || {}), [id]: src }; M.touch(scene); }
+      await SCL.preload([src]); afterEdit(); playScene(sel);
+    };
+    body.append(h('div.row', h('button.btn', { onclick: () => { d.close(); if (scene) pickPhoto(scene, id); else { const s = M.photoScene({ theme: 'navy', dur: 3 }); P.scenes.splice(sel + 1, 0, s); sel++; afterEdit(); pickPhoto(s, 'photo'); } } }, 'Use a photo of my own')));
+    const grid = h('div.cards.photos');
+    for (const ph of SCL.PHOTOS || []) grid.append(h('button.card', { title: ph.credit, onclick: () => use(ph.id) }, h('img', { src: ph.thumb, alt: ph.title, loading: 'lazy' }), h('b', ph.title), h('small', ph.licence)));
+    body.append(h('div.cat', 'Oman and SQU'), grid);
+    d.showModal();
+  }
+  $('#btn-photo').onclick = () => openPhotoPick(null);
   $('#btn-new').onclick = () => openNew(false);
 
   function openHelp() {
@@ -549,6 +568,8 @@
         status.textContent = `Done: ${(blob.size / 1048576).toFixed(1)} MB.` + (kind === 'mp4' && mixBuf && !cap.aac ? ' This browser cannot write sound into an MP4; use "Record" for a version with sound.' : '');
         out.append(h('video', { src: url, controls: true, playsInline: true, loop: true }), h('div.row', h('a.btn.gold', { href: url, download: name }, 'Download ' + ext.toUpperCase())));
         if (sound.kind === 'file' && sound.source && sound.source.licence) out.append(h('div.credit', creditLine()));
+        const libs = [...new Set(P.scenes.flatMap(s => Object.values(s.state.photos || {})))].map(x => SCL.photoInfo && SCL.photoInfo(x)).filter(x => x && !/CC0/.test(x.licence));
+        if (libs.length) out.append(h('p.hint', 'Put these photo credits in your caption:'), h('div.credit', libs.map(x => x.credit).join(' · ')));
       } catch (e) { status.textContent = e.message === 'cancelled' ? 'Stopped.' : 'Something went wrong: ' + (e.message || e); console.error(e); }
       body.querySelectorAll('.btn').forEach(b => b.disabled = false); delete d.dataset.busy;
     };

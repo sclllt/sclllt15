@@ -211,6 +211,13 @@ writeFileSync(join(OUT, 'assets/js/search-index.js'), `window.SEARCH_INDEX=${cle
 if (existsSync(join(SRC, 'studio'))) {
   copyDir(join(SRC, 'studio'), join(OUT, 'studio'));
   writeFileSync(join(OUT, 'studio/shared/js/site-data.js'), `window.SITE=${scriptJson(publicSite)};\nwindow.PROGRAMME=${scriptJson(programme)};\n`);
+  // the shared photo library (Wikimedia Commons, credited): each photo is an asset 'photo:<name>', so saved
+  // designs keep working wherever the studio is served from
+  const photoMeta = join(SRC, 'studio/shared/photos/photos.json');
+  if (existsSync(photoMeta)) {
+    const list = Object.entries(JSON.parse(readFileSync(photoMeta, 'utf8'))).map(([id, m]) => ({ id: 'photo:' + id, name: id, ...m }));
+    writeFileSync(join(OUT, 'studio/shared/js/photos.js'), `/* written by build.mjs from shared/photos/photos.json */\n(function (G) { const SCL = G.SCL = G.SCL || {}; SCL.ASSETS = SCL.ASSETS || {};\n  const base = new URL('../photos/', document.currentScript.src).href;\n  SCL.PHOTOS = ${scriptJson(list)}.map(p => ({ ...p, src: base + p.name + '.webp', thumb: base + p.name + '-600.webp' }));\n  for (const p of SCL.PHOTOS) SCL.ASSETS[p.id] = p.src;\n  SCL.photoInfo = id => SCL.PHOTOS.find(p => p.id === id);\n})(window);\n`);
+  }
   // the animation studio used to live at /animation-studio/: keep that address working
   mkdirSync(join(OUT, 'animation-studio'), { recursive: true });
   writeFileSync(join(OUT, 'animation-studio/index.html'), redirectPage('../studio/animated/', 'SCLLLT15 Motion').replace('<meta name="robots" content="noindex">', '<meta name="robots" content="noindex, nofollow">'));

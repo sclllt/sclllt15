@@ -30,10 +30,19 @@
       S('thanks-big', { motion: 'words', dur: 3.6, trans: 'slide', camera: 'push', art: 'tree' }),
       S('thanks-names', { motion: 'calm', dur: 5, trans: 'fade', camera: 'parallax' })] },
     { id: 'recap', name: 'Photo recap', note: 'Your photos, slowly pushing in, cut to the beat. Drop photos on the page to add more.', fmt: 'story', mood: 'pulse', scenes: [
-      P({ dur: 2.4, trans: 'slide', camera: 'push', content: { caption: 'Sixteen March.', sub: 'College of Arts & Social Sciences' } }),
-      P({ dur: 2.4, trans: 'push', camera: 'push', content: { caption: 'Talks and posters.', sub: 'Research, translation and new writing' } }),
-      P({ dur: 2.4, trans: 'zoom', camera: 'push', content: { caption: 'One conversation.', sub: 'SCLLLT15' } }),
+      P({ dur: 2.4, trans: 'slide', camera: 'push', photo: 'photo:door-jabreen', content: { caption: 'Sixteen March.', sub: 'College of Arts & Social Sciences' } }),
+      P({ dur: 2.4, trans: 'push', camera: 'push', photo: 'photo:muscat-gate', content: { caption: 'Talks and posters.', sub: 'Research, translation and new writing' } }),
+      P({ dur: 2.4, trans: 'zoom', camera: 'push', photo: 'photo:grand-mosque-dome', content: { caption: 'One conversation.', sub: 'SCLLLT15' } }),
       S('thanks-big', { motion: 'words', dur: 3.2, trans: 'fade', camera: 'push' })] },
+    { id: 'welcome', name: 'Welcome to Oman', note: 'For guests coming from abroad: forts, palms and the sea, then the date.', fmt: 'story', mood: 'maqam', scenes: [
+      S('story-arch', { motion: 'blur', dur: 3.4, trans: 'slide', camera: 'push', theme: 'sand', art: 'fort', seed: 4, content: { kicker: 'Welcome', title: 'Welcome to *Muscat*.' } }),
+      P({ dur: 2.8, trans: 'push', camera: 'push', photo: 'photo:palm-grove', content: { caption: 'Palms and falaj.', sub: 'Nakhl, in the Batinah' } }),
+      P({ dur: 2.8, trans: 'zoom', camera: 'push', photo: 'photo:sur-dhow', content: { caption: 'Dhows and the sea.', sub: 'Sur, on the eastern coast' } }),
+      S('story-editorial', { motion: 'words', dur: 4.4, trans: 'fade', camera: 'parallax', theme: 'paper', art: 'palms', seed: 9 })] },
+    { id: 'heritage', name: 'Omani patterns loop', note: 'A calm loop of studded doors, stars and battlements behind the conference name.', fmt: 'square', mood: 'calm', scenes: [
+      S('post-markhero', { motion: 'still', dur: 4, trans: 'wipe', camera: 'drift', theme: 'navy', art: 'studs', loop: true }),
+      S('post-markhero', { motion: 'still', dur: 4, trans: 'wipe', camera: 'drift', theme: 'dusk', art: 'khatam', loop: true }),
+      S('post-markhero', { motion: 'still', dur: 4, trans: 'wipe', camera: 'drift', theme: 'sand', art: 'shurfat', loop: true })] },
     { id: 'hall', name: 'Hall screen loop', note: 'Welcome, up next and the break, for the screens on the day.', fmt: 'land', mood: 'calm', scenes: [
       S('slide-welcome', { motion: 'blur', dur: 7, trans: 'fade', loop: true, camera: 'drift' }),
       S('slide-next', { motion: 'rise', dur: 7, trans: 'wipe', camera: 'parallax' }),

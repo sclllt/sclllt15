@@ -478,5 +478,173 @@
     for (const [lx, ly] of leaves) { x.fillStyle = r.chance(0.05) ? c[3] : c[1]; x.beginPath(); x.arc(lx, ly, u * r.range(0.5, 1.1), 0, TAU); x.fill(); }
   }, 'One root branching into many tongues, like a language family tree');
 
+  /* ================= Omani and SQU motifs, drawn as paper cut-outs and patterns ================= */
+  /* one date palm: a gently curved, ringed trunk and a crown of arching fronds (leaflets along each spine) */
+  function palm(x, px, py, H, col, r, o = {}) {
+    const lean = (o.lean ?? r.range(-0.18, 0.18)) * H, topX = px + lean, topY = py - H, tw = H * 0.035;
+    x.fillStyle = col; x.strokeStyle = col;
+    x.beginPath(); x.moveTo(px - tw, py); x.quadraticCurveTo(px + lean * 0.2 - tw * 0.6, py - H * 0.55, topX - tw * 0.55, topY);
+    x.lineTo(topX + tw * 0.55, topY); x.quadraticCurveTo(px + lean * 0.2 + tw * 0.6, py - H * 0.55, px + tw, py); x.closePath(); x.fill();
+    const n = o.fronds || r.int(9, 13), L = H * (o.crown || 0.42);
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (i / (n - 1) - 0.5) * Math.PI * 1.55 + r.range(-0.08, 0.08), droop = L * (0.25 + 0.55 * Math.abs(Math.cos(a)));
+      const ex = topX + Math.cos(a) * L, ey = topY + Math.sin(a) * L * 0.55 + droop, cx = topX + Math.cos(a) * L * 0.55, cy = topY + Math.sin(a) * L * 0.6 - L * 0.12;
+      x.lineWidth = Math.max(1, H * 0.006); x.beginPath(); x.moveTo(topX, topY); x.quadraticCurveTo(cx, cy, ex, ey); x.stroke();
+      // leaflets: short strokes along the spine, longer in the middle, falling away from it
+      for (let k = 2; k < 15; k++) {
+        const t = k / 15, qx = (1 - t) * (1 - t) * topX + 2 * (1 - t) * t * cx + t * t * ex, qy = (1 - t) * (1 - t) * topY + 2 * (1 - t) * t * cy + t * t * ey;
+        const ll = L * 0.16 * Math.sin(t * Math.PI) + L * 0.03, dir = Math.atan2(ey - cy, ex - cx);
+        for (const s of [-1, 1]) { const aa = dir + s * 0.9 + 0.35; x.beginPath(); x.moveTo(qx, qy); x.lineTo(qx + Math.cos(aa) * ll, qy + Math.sin(aa) * ll); x.stroke(); }
+      }
+    }
+    if (o.dates) { x.fillStyle = o.dates; for (let k = 0; k < 2; k++) { const dx = topX + (k ? 1 : -1) * L * 0.12, dy = topY + L * 0.12; for (let j = 0; j < 9; j++) { x.beginPath(); x.arc(dx + r.range(-1, 1) * L * 0.05, dy + j * L * 0.018, L * 0.022, 0, TAU); x.fill(); } } }
+  }
+  function ridge(x, w, h, y0, amp, n, seed, col, step = 6) {
+    x.fillStyle = col; x.beginPath(); x.moveTo(-10, h + 10);
+    for (let xx = -10; xx <= w + 10; xx += step) x.lineTo(xx, y0 - Math.abs(n.fbm(xx / w * 2.2 + seed, seed * 0.7, 4)) * amp * 2.2 - n(xx / w * 9 + seed, 1) * amp * 0.12);
+    x.lineTo(w + 10, h + 10); x.closePath(); x.fill();
+  }
+
+  add('palms', 'Palm grove', (x, w, h, c, r, n, p) => {
+    const u = U(w, h), base = h * (0.98 - 0.1 * (1 - p.fy));
+    ridge(x, w, h, base - h * 0.32, h * 0.12, n, 3, c[2]);
+    const layers = [[0.55, c[2], 0.5], [0.78, c[0], 0.75], [1, c[1], 1]];
+    for (const [k, col, sc] of layers) {
+      const count = Math.round((3 + p.density * 6) * (k < 1 ? 1.3 : 1)), y = base - (1 - k) * h * 0.18;
+      for (let i = 0; i < count; i++) palm(x, (i + r.range(0.1, 0.9)) / count * w, y + r.range(0, h * 0.04), h * r.range(0.32, 0.5) * sc * p.scale, col, r, { dates: k === 1 && r.chance(0.5) ? c[3] : null });
+      x.fillStyle = col; x.fillRect(0, y + h * 0.02, w, h);
+    }
+  }, 'Date palms in layers, the oasis of every Omani village');
+
+  add('fort', 'Fort and mountains', (x, w, h, c, r, n, p, doc) => {
+    const u = U(w, h), g = h * 0.74;
+    x.fillStyle = c[3]; x.globalAlpha = 0.9; x.beginPath(); x.arc(w * r.range(0.62, 0.85), h * 0.2, Math.min(w, h) * 0.07, 0, TAU); x.fill(); x.globalAlpha = 1;
+    ridge(x, w, h, g - h * 0.18, h * 0.16, n, 7, c[2]); ridge(x, w, h, g - h * 0.06, h * 0.08, n, 13, c[0]);
+    const col = c[1], fw = Math.min(w * 0.86, h * 1.3) * p.scale, fx = (w - fw) / 2 + (p.fx - 0.5) * w * 0.4, base = g + h * 0.02;
+    // stepped battlements (shurfa) along a top edge
+    const crown = (x0, x1, y, s) => { const n2 = Math.max(2, Math.round((x1 - x0) / (s * 2.2))), sw = (x1 - x0) / n2; x.beginPath(); x.moveTo(x0, y);
+      for (let i = 0; i < n2; i++) { const a = x0 + i * sw, m = sw * 0.18; x.lineTo(a + m, y); x.lineTo(a + m, y - s * 0.45); x.lineTo(a + m * 2, y - s * 0.45); x.lineTo(a + sw / 2, y - s); x.lineTo(a + sw - m * 2, y - s * 0.45); x.lineTo(a + sw - m, y - s * 0.45); x.lineTo(a + sw - m, y); }
+      x.lineTo(x1, y); x.closePath(); x.fill(); };
+    x.fillStyle = col;
+    const wallH = h * 0.2, tw = fw * 0.16, towers = [[fx, h * 0.33], [fx + fw - tw, h * 0.29], [fx + fw * 0.42, h * 0.4]];
+    x.fillRect(fx, base - wallH, fw, wallH + h); crown(fx, fx + fw, base - wallH, u * 2.2);
+    for (const [tx, th] of towers) { // round towers, a little wider at the foot
+      x.beginPath(); x.moveTo(tx - tw * 0.06, base); x.lineTo(tx + tw * 0.04, base - th); x.lineTo(tx + tw * 0.96, base - th); x.lineTo(tx + tw * 1.06, base); x.closePath(); x.fill();
+      crown(tx + tw * 0.04, tx + tw * 0.96, base - th, u * 2.4);
+      x.fillStyle = c[2]; for (let k = 0; k < 2; k++) { const wy = base - th * (0.35 + k * 0.3), wx = tx + tw * 0.5, ww = tw * 0.14; x.beginPath(); x.moveTo(wx - ww, wy); x.lineTo(wx - ww, wy - ww * 1.4); x.quadraticCurveTo(wx, wy - ww * 2.6, wx + ww, wy - ww * 1.4); x.lineTo(wx + ww, wy); x.closePath(); x.fill(); } x.fillStyle = col;
+    }
+    // the gate: a tall pointed arch
+    x.fillStyle = c[2]; const gx = fx + fw * 0.7, gw = fw * 0.06; x.beginPath(); x.moveTo(gx - gw, base); x.lineTo(gx - gw, base - wallH * 0.55); x.quadraticCurveTo(gx, base - wallH * 0.95, gx + gw, base - wallH * 0.55); x.lineTo(gx + gw, base); x.closePath(); x.fill();
+    x.fillStyle = col; for (let i = 0; i < 5; i++) palm(x, r.range(0, w), base + h * 0.03, h * r.range(0.14, 0.24), c[0], r);
+    x.fillStyle = c[0]; x.fillRect(0, base + h * 0.03, w, h);
+  }, 'An Omani fort with round towers and stepped battlements, mountains behind');
+
+  add('shurfat', 'Battlements', (x, w, h, c, r, n, p) => {
+    const u = U(w, h), s = u * (9 - p.density * 4) * p.scale, rows = Math.ceil(h / (s * 1.6)) + 1, n2 = Math.ceil(w / (s * 1.4)) + 2;
+    for (let j = 0; j < rows; j++) {
+      const y = j * s * 1.6 + s, off = j % 2 ? s * 0.7 : 0;
+      x.fillStyle = j % 3 === 1 ? c[1] : c[0];
+      for (let i = -1; i < n2; i++) { const a = i * s * 1.4 + off, m = s * 0.14;
+        x.beginPath(); x.moveTo(a, y); x.lineTo(a + m, y); x.lineTo(a + m, y - s * 0.4); x.lineTo(a + m * 2.2, y - s * 0.4); x.lineTo(a + s * 0.7, y - s); x.lineTo(a + s * 1.4 - m * 2.2, y - s * 0.4); x.lineTo(a + s * 1.4 - m, y - s * 0.4); x.lineTo(a + s * 1.4 - m, y); x.closePath(); x.fill(); }
+      x.fillStyle = c[2]; x.fillRect(0, y, w, s * 0.16);
+      if (j % 4 === 2) { x.fillStyle = c[3]; for (let i = 0; i < n2; i++) { x.beginPath(); x.arc(i * s * 1.4 + off + s * 0.7, y + s * 0.34, s * 0.07, 0, TAU); x.fill(); } }
+    }
+  }, 'The stepped battlements (shurfa) of Omani forts, as a pattern');
+
+  add('studs', 'Studded door', (x, w, h, c, r, n, p) => {
+    const u = U(w, h), m = Math.min(w, h) * 0.06;
+    x.fillStyle = c[0]; x.fillRect(0, 0, w, h);
+    // carved panels with an arched top, rows of brass studs between them
+    const cols = Math.max(1, Math.round(w / (h * 0.45))), pw = (w - m * (cols + 1)) / cols, ph = h - m * 2;
+    for (let i = 0; i < cols; i++) {
+      const px = m + i * (pw + m), py = m;
+      x.fillStyle = c[1]; x.beginPath(); x.moveTo(px, py + ph); x.lineTo(px, py + pw * 0.55); x.quadraticCurveTo(px, py, px + pw / 2, py); x.quadraticCurveTo(px + pw, py, px + pw, py + pw * 0.55); x.lineTo(px + pw, py + ph); x.closePath(); x.fill();
+      // eight-petal rosettes carved down the panel
+      const rs = pw * 0.22, count = Math.max(2, Math.floor((ph - pw * 0.6) / (rs * 3)));
+      for (let k = 0; k < count; k++) { const cx = px + pw / 2, cy = py + pw * 0.7 + k * (ph - pw * 0.8) / count + rs;
+        x.fillStyle = c[2]; for (let q = 0; q < 8; q++) { const a = q * TAU / 8; x.beginPath(); x.ellipse(cx + Math.cos(a) * rs * 0.55, cy + Math.sin(a) * rs * 0.55, rs * 0.42, rs * 0.18, a, 0, TAU); x.fill(); }
+        x.fillStyle = c[3]; x.beginPath(); x.arc(cx, cy, rs * 0.16, 0, TAU); x.fill(); }
+    }
+    const stud = (sx, sy, rr) => { x.fillStyle = c[3]; x.beginPath(); x.arc(sx, sy, rr, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,255,255,.45)'; x.beginPath(); x.arc(sx - rr * 0.3, sy - rr * 0.3, rr * 0.35, 0, TAU); x.fill(); };
+    const sr = u * 0.9 * p.weight, gap = u * (6 - p.density * 2.5);
+    for (let yy = m / 2; yy < h; yy += gap) { stud(m / 2, yy, sr); stud(w - m / 2, yy, sr); for (let i = 1; i < cols; i++) stud(m / 2 + i * (pw + m), yy, sr); }
+    for (let xx = m / 2; xx < w; xx += gap) { stud(xx, m / 2, sr); stud(xx, h - m / 2, sr); }
+  }, 'A carved Omani door: brass studs, rosettes and arched panels');
+
+  add('dhows', 'Dhows', (x, w, h, c, r, n, p) => {
+    const u = U(w, h), sea = h * (0.55 + (p.fy - 0.5) * 0.3);
+    x.fillStyle = c[3]; x.beginPath(); x.arc(w * (0.2 + r() * 0.6), sea - h * 0.12, Math.min(w, h) * 0.06, 0, TAU); x.fill();
+    const boats = Math.round(1 + p.density * 3);
+    for (let i = 0; i < boats; i++) {
+      const s = h * r.range(0.1, 0.22) * p.scale, bx = (i + 0.5) / boats * w + r.range(-0.1, 0.1) * w, by = sea + s * 0.08 * i;
+      x.fillStyle = i % 2 ? c[0] : c[1];
+      // the hull: a long curve rising to a high stern
+      x.beginPath(); x.moveTo(bx - s * 1.1, by - s * 0.18); x.quadraticCurveTo(bx - s * 0.3, by + s * 0.22, bx + s * 0.9, by - s * 0.06); x.lineTo(bx + s * 1.05, by - s * 0.32); x.lineTo(bx + s * 0.7, by - s * 0.2); x.lineTo(bx - s * 0.9, by - s * 0.2); x.closePath(); x.fill();
+      // the lateen sail: a tilted yard and a triangle hung from it
+      x.lineWidth = Math.max(1, s * 0.025); x.strokeStyle = x.fillStyle; x.beginPath(); x.moveTo(bx - s * 0.1, by - s * 0.2); x.lineTo(bx - s * 0.05, by - s * 1.25); x.stroke();
+      x.globalAlpha = 0.92; x.beginPath(); x.moveTo(bx - s * 0.95, by - s * 0.55); x.lineTo(bx + s * 0.75, by - s * 1.55); x.quadraticCurveTo(bx + s * 0.35, by - s * 0.8, bx + s * 0.25, by - s * 0.3); x.closePath(); x.fill(); x.globalAlpha = 1;
+    }
+    for (let k = 0; k < 6; k++) { x.fillStyle = k % 2 ? c[2] : c[0]; x.globalAlpha = 0.35 + k * 0.1; x.beginPath(); x.moveTo(0, h);
+      for (let xx = 0; xx <= w; xx += u) x.lineTo(xx, sea + k * h * 0.07 + Math.sin(xx / (u * 7) + k * 1.7) * u * 0.8 + n(xx / w * 3, k) * u * 2); x.lineTo(w, h); x.closePath(); x.fill(); }
+    x.globalAlpha = 1;
+  }, 'Dhows under lateen sails, as they still sail from Sur');
+
+  add('khatam', 'Eight-point stars', (x, w, h, c, r, n, p) => {
+    const u = U(w, h), s = u * (14 - p.density * 6) * p.scale, cols = Math.ceil(w / s) + 2, rows = Math.ceil(h / s) + 2;
+    x.lineJoin = 'miter';
+    for (let j = -1; j < rows; j++) for (let i = -1; i < cols; i++) {
+      const cx = i * s + s / 2, cy = j * s + s / 2, R = s * 0.42, gold = (i * 7 + j * 3) % 11 === 0;
+      // two squares, one turned 45 degrees: the khatam
+      x.beginPath(); for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, rr = k % 2 ? R * 0.765 : R; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath();
+      x.fillStyle = gold ? c[3] : (i + j) % 2 ? c[1] : c[0]; x.fill();
+      x.strokeStyle = c[2]; x.lineWidth = s * 0.05 * p.weight; x.stroke();
+      x.fillStyle = c[2]; x.beginPath(); x.arc(cx, cy, s * 0.09, 0, TAU); x.fill();
+      // the cross between four stars
+      x.fillStyle = c[2]; x.globalAlpha = 0.55; const q = s * 0.12; x.fillRect(cx + s / 2 - q / 2, cy + s / 2 - s * 0.2, q, s * 0.4); x.fillRect(cx + s / 2 - s * 0.2, cy + s / 2 - q / 2, s * 0.4, q); x.globalAlpha = 1;
+    }
+  }, 'The eight-point star (khatam) of Islamic geometry, tiled');
+
+  add('fronds', 'Palm fronds', (x, w, h, c, r, n, p) => {
+    const u = U(w, h), s = u * (22 - p.density * 10) * p.scale;
+    for (let j = -1; j * s * 0.75 < h + s; j++) for (let i = -1; i * s * 0.9 < w + s; i++) {
+      const cx = i * s * 0.9 + (j % 2 ? s * 0.45 : 0), cy = j * s * 0.75, a = (j % 2 ? 0.5 : -0.5) + Math.PI / 4 + r.range(-0.1, 0.1), L = s * 0.9;
+      x.strokeStyle = (i + j) % 5 === 0 ? c[3] : (i + j) % 2 ? c[1] : c[0]; x.lineWidth = Math.max(1, u * 0.25 * p.weight);
+      const ex = cx + Math.cos(a) * L, ey = cy + Math.sin(a) * L, mx = (cx + ex) / 2 - Math.sin(a) * L * 0.15, my = (cy + ey) / 2 + Math.cos(a) * L * 0.15;
+      x.beginPath(); x.moveTo(cx, cy); x.quadraticCurveTo(mx, my, ex, ey); x.stroke();
+      for (let k = 1; k < 12; k++) { const t = k / 12, qx = (1 - t) * (1 - t) * cx + 2 * (1 - t) * t * mx + t * t * ex, qy = (1 - t) * (1 - t) * cy + 2 * (1 - t) * t * my + t * t * ey, ll = L * 0.22 * Math.sin(t * Math.PI) + L * 0.04;
+        for (const sd of [-1, 1]) { const aa = a + sd * 0.75; x.beginPath(); x.moveTo(qx, qy); x.lineTo(qx + Math.cos(aa) * ll, qy + Math.sin(aa) * ll); x.stroke(); } }
+    }
+  }, 'Palm fronds laid like a woven textile');
+
+  add('luban', 'Frankincense smoke', (x, w, h, c, r, n, p) => {
+    const u = U(w, h), bx = w * (p.fx !== 0.5 ? p.fx : 0.5), by = h * 0.86;
+    // smoke: many thin lines rising from the burner, curling through noise
+    const lines = Math.round(30 + p.density * 60);
+    for (let i = 0; i < lines; i++) {
+      let px = bx + r.range(-1, 1) * u * 2, py = by - u * 6, ang = -Math.PI / 2; x.beginPath(); x.moveTo(px, py);
+      x.strokeStyle = i % 9 === 0 ? c[3] : i % 2 ? c[0] : c[1]; x.lineWidth = u * 0.12 * p.weight; x.globalAlpha = 0.25 + r() * 0.5;
+      for (let k = 0; k < 160; k++) { ang += (n(px / w * 3 * p.scale + i * 0.03, py / h * 3 * p.scale) - 0) * 0.35; ang += (-Math.PI / 2 - ang) * 0.04; px += Math.cos(ang) * u * 0.7; py += Math.sin(ang) * u * 0.7; x.lineTo(px, py); if (py < 0) break; }
+      x.stroke();
+    }
+    x.globalAlpha = 1;
+    // the mabkhara: a footed square burner
+    const s = u * 10; x.fillStyle = c[1];
+    x.beginPath(); x.moveTo(bx - s * 0.7, by - s * 0.55); x.lineTo(bx + s * 0.7, by - s * 0.55); x.lineTo(bx + s * 0.5, by); x.lineTo(bx + s * 0.6, by + s * 0.5); x.lineTo(bx - s * 0.6, by + s * 0.5); x.lineTo(bx - s * 0.5, by); x.closePath(); x.fill();
+    x.fillStyle = c[3]; x.fillRect(bx - s * 0.7, by - s * 0.62, s * 1.4, s * 0.12); x.beginPath(); x.arc(bx, by - s * 0.15, s * 0.12, 0, TAU); x.fill();
+  }, 'Frankincense (luban) smoke curling up from a mabkhara');
+
+  add('oasis', 'Oasis and falaj', (x, w, h, c, r, n, p) => {
+    const u = U(w, h);
+    ridge(x, w, h, h * 0.42, h * 0.2, n, 5, c[2]); ridge(x, w, h, h * 0.56, h * 0.12, n, 11, c[0]);
+    for (let i = 0; i < Math.round(5 + p.density * 6); i++) palm(x, r() * w, h * 0.72 + r() * h * 0.03, h * r.range(0.22, 0.34) * p.scale, c[1], r, { dates: r.chance(0.3) ? c[3] : null });
+    x.fillStyle = c[1]; x.fillRect(0, h * 0.73, w, h);
+    // the falaj: a narrow stone channel of water running across the ground, in perspective
+    const y0 = h * 0.8, y1 = h * 1.02;
+    // a gentle S across the ground: stone edges, a bright line of water
+    const path = (o, t0) => { x.beginPath(); for (let k = 0; k <= 40; k++) { const t = k / 40, yy = y0 + (y1 - y0) * t, xx = w * (0.5 + 0.18 * Math.sin(t * 3 + 0.6)) + o * (0.25 + t * 1.6) * u; k ? x.lineTo(xx, yy) : x.moveTo(xx, yy); } };
+    x.lineCap = 'round'; x.strokeStyle = c[2]; x.lineWidth = u * 2.6; path(0); x.stroke();
+    x.strokeStyle = c[3]; x.lineWidth = u * 0.9; path(0); x.stroke();
+  }, 'An oasis under the mountains, its falaj carrying water through the palms');
+
   A.labels = Object.fromEntries(A.kinds.map(k => [k.id, k.label]));
 })(typeof window !== 'undefined' ? window : globalThis);

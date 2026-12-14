@@ -82,6 +82,9 @@
     const s = T('sub', { text: sub, size: u * 2.6, font: pair.label || 'readex', wt: 500, color: '@ink2', y: 0 });
     const t = T('caption', { text: cap, size: Math.min(W * 0.085, H * 0.07), maxH: H * 0.3, font: pair.head, wt: pair.headWt, y: 0 });
     s.y = H - m - s.h; t.y = s.y - u * 2 - t.h;
+    // a library photo carries its credit, small, in the top corner
+    const lib = SCL.photoInfo && SCL.photoInfo((scene.state.photos || {}).photo);
+    if (lib && !/CC0/.test(lib.licence) && c.credit !== false) doc.els.push({ id: 'credit', type: 'text', text: lib.credit, x: m, y: m + u * 5, w: W - 2 * m, size: u * 1.45, font: 'readex', wt: 400, color: '@ink', op: 0.7, align: ar ? 'left' : 'right', h: u * 2.2, lh: 1.2 });
     doc.els.push({ id: 'wm', type: 'text', text: 'SCLLLT*15*', x: m, y: m, w: W - 2 * m, size: u * 3.2, font: 'readex', wt: 600, ls: 60, color: '@ink', accentColor: '@acc', align: ar ? 'right' : 'left', h: u * 4 });
     return doc;
   }
