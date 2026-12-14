@@ -326,5 +326,157 @@
     }
   });
 
+  /* ---- marbling: ebru, the marbled paper inside old manuscripts. Bands of colour dragged by a comb and swirled ---- */
+  add('marbling', 'Marbled paper', (x, w, h, c, r, n, p, doc) => {
+    const u = U(w, h), bands = Math.round(10 + p.density * 22), step = u * 1.2, f = 0.006 / p.scale;
+    const swirls = Array.from({ length: r.int(1, 3) }, () => ({ x: w * r.range(0.15, 0.85), y: h * r.range(0.15, 0.85), R: Math.min(w, h) * r.range(0.18, 0.4), k: r.range(1.6, 3.2) * (r.chance(0.5) ? 1 : -1) }));
+    const comb = r.range(0.5, 1.6), combF = TAU / (u * r.range(14, 30));
+    const warp = (px, py) => {
+      // a comb drawn across the bath, then the stylus swirls: each point turns around the swirl centre, less with distance
+      py += Math.sin(px * combF) * u * 2.2 * comb + n.fbm(px * f, py * f, 3) * u * 26;
+      for (const s of swirls) { const dx = px - s.x, dy = py - s.y, d2 = dx * dx + dy * dy, a = s.k * Math.exp(-d2 / (s.R * s.R)), co = Math.cos(a), si = Math.sin(a); px = s.x + dx * co - dy * si; py = s.y + dx * si + dy * co; }
+      return [px, py];
+    };
+    const pal = [c[0], c[1], c[2], c[0], c[1]];
+    x.fillStyle = c[2]; x.fillRect(0, 0, w, h);
+    for (let i = -2; i <= bands + 2; i++) {
+      const y0 = (i / bands) * h, gold = r.chance(0.07);
+      x.fillStyle = gold ? c[3] : pal[(i + 10) % pal.length];
+      x.beginPath(); let first = true;
+      for (let px = -u * 10; px <= w + u * 10; px += step) { const [a, b] = warp(px, y0); first ? x.moveTo(a, b) : x.lineTo(a, b); first = false; }
+      const th = gold ? u * 0.6 : h / bands;
+      for (let px = w + u * 10; px >= -u * 10; px -= step) { const [a, b] = warp(px, y0 + th); x.lineTo(a, b); }
+      x.closePath(); x.fill();
+    }
+  }, 'Ebru: bands of colour combed and swirled, like the endpapers of old books');
+
+  /* ---- kufic: a square-Kufic maze. One unbroken path fills the grid, the way square Kufic fills a tile ---- */
+  add('kufic', 'Square Kufic maze', (x, w, h, c, r, n, p) => {
+    const u = U(w, h), s = u * (9 - p.density * 5) * p.scale, cols = Math.max(2, Math.ceil(w / s)), rows = Math.max(2, Math.ceil(h / s));
+    const seen = new Uint8Array(cols * rows), edges = [], stack = [[r.int(0, cols - 1), r.int(0, rows - 1)]];
+    seen[stack[0][1] * cols + stack[0][0]] = 1;
+    // a depth-first walk that prefers to keep its direction, so the corridors run long like letter strokes
+    let dir = 0; const D = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    while (stack.length) {
+      const [cx, cy] = stack[stack.length - 1];
+      const opts = [0, 1, 2, 3].filter(k => { const nx = cx + D[k][0], ny = cy + D[k][1]; return nx >= 0 && ny >= 0 && nx < cols && ny < rows && !seen[ny * cols + nx]; });
+      if (!opts.length) { stack.pop(); continue; }
+      const k = opts.includes(dir) && r.chance(0.72) ? dir : r.pick(opts); dir = k;
+      const nx = cx + D[k][0], ny = cy + D[k][1]; seen[ny * cols + nx] = 1; edges.push([cx, cy, nx, ny, stack.length]); stack.push([nx, ny]);
+    }
+    const ox = (w - cols * s) / 2 + s / 2, oy = (h - rows * s) / 2 + s / 2;
+    x.lineCap = 'square'; x.lineJoin = 'miter'; x.lineWidth = s * 0.42 * p.weight;
+    const deep = Math.max(...edges.map(e => e[4]));
+    for (const [a, b, c2, d, depth] of edges) {
+      x.strokeStyle = depth > deep * 0.985 ? c[3] : depth % 97 < 6 ? c[0] : c[1];
+      x.beginPath(); x.moveTo(ox + a * s, oy + b * s); x.lineTo(ox + c2 * s, oy + d * s); x.stroke();
+    }
+  }, 'One path that fills a grid, the way square Kufic fills a tile');
+
+  /* ---- truchet: quarter circles on a grid; some cells split in four for a second, finer scale ---- */
+  add('truchet', 'Truchet arcs', (x, w, h, c, r, n, p) => {
+    const u = U(w, h), s0 = u * (16 - p.density * 8) * p.scale;
+    const tile = (tx, ty, s, depth) => {
+      if (depth < 2 && r.chance(0.22)) { const t = s / 2; for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) tile(tx + i * t, ty + j * t, t, depth + 1); return; }
+      const flip = r.chance(0.5), lw = s * 0.16 * p.weight;
+      x.lineWidth = lw; x.lineCap = 'butt';
+      const arc = (cx, cy, a0) => { x.beginPath(); x.arc(cx, cy, s / 2, a0, a0 + Math.PI / 2); x.stroke(); };
+      x.strokeStyle = r.chance(0.05) ? c[3] : depth ? c[0] : c[1];
+      if (flip) { arc(tx, ty, 0); arc(tx + s, ty + s, Math.PI); } else { arc(tx + s, ty, Math.PI / 2); arc(tx, ty + s, -Math.PI / 2); }
+    };
+    for (let ty = 0; ty < h; ty += s0) for (let tx = 0; tx < w; tx += s0) tile(tx, ty, s0, 0);
+  }, 'Quarter circles that join into endless paths');
+
+  /* ---- packing: beads of many sizes that never touch, the largest first ---- */
+  add('packing', 'Bead packing', (x, w, h, c, r, n, p) => {
+    const u = U(w, h), maxR = u * 11 * p.scale, minR = u * 0.7, gap = u * 0.5, cs = maxR * 2 + gap, gw = Math.ceil(w / cs) + 1, grid = new Map(), all = [];
+    const near = (px, py) => { const gx = Math.floor(px / cs), gy = Math.floor(py / cs), out = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const b = grid.get((gy + j) * gw + gx + i); if (b) out.push(...b); } return out; };
+    const tries = Math.round(2500 + p.density * 5000);
+    for (let t = 0; t < tries; t++) {
+      const px = r() * w, py = r() * h, lim = maxR * (1 - t / tries) ** 1.6 + minR;
+      let R = lim;
+      for (const q of near(px, py)) { const d = Math.hypot(px - q[0], py - q[1]) - q[2] - gap; if (d < R) R = d; if (R < minR) break; }
+      if (R < minR) continue;
+      const k = Math.floor(px / cs) + Math.floor(py / cs) * gw; (grid.get(k) || grid.set(k, []).get(k)).push([px, py, R]); all.push([px, py, R]);
+    }
+    for (const [px, py, R] of all) {
+      const big = R > maxR * 0.45, gold = r.chance(0.04);
+      x.fillStyle = gold ? c[3] : big ? c[1] : r.chance(0.5) ? c[0] : c[2];
+      x.beginPath(); x.arc(px, py, R, 0, TAU); x.fill();
+      if (big && r.chance(0.6)) { x.strokeStyle = c[2]; x.lineWidth = Math.max(u * 0.12, R * 0.04); for (let k = 0.72; k > 0.2; k -= 0.18) { x.beginPath(); x.arc(px, py, R * k, 0, TAU); x.stroke(); } }
+    }
+  }, 'Circles packed tight, largest first, like beads on a cloth');
+
+  /* ---- phyllotaxis: seeds set at the golden angle, as in a sunflower head or a rosette ---- */
+  add('phyllo', 'Rosette', (x, w, h, c, r, n, p) => {
+    const u = U(w, h), cx = w * (p.fx !== 0.5 ? p.fx : r.pick([0.5, 0.78, 0.22])), cy = h * (p.fy !== 0.5 ? p.fy : r.pick([0.5, 0.3, 0.7]));
+    const k = u * 2.1 * p.scale, Rmax = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)), N = Math.min(6000, Math.ceil((Rmax / k) ** 2));
+    const GA = Math.PI * (3 - Math.sqrt(5)), arms = r.int(8, 21);
+    for (let i = 1; i < N; i++) {
+      const R = k * Math.sqrt(i), a = i * GA, px = cx + Math.cos(a) * R, py = cy + Math.sin(a) * R;
+      if (px < -u * 3 || py < -u * 3 || px > w + u * 3 || py > h + u * 3) continue;
+      const size = k * (0.26 + 0.36 * p.density) * (0.6 + Math.min(1, R / (Rmax * 0.6)) * 0.7) * p.weight;
+      x.fillStyle = i % arms === 0 ? c[3] : i % 3 === 0 ? c[1] : c[0];
+      x.globalAlpha = 0.45 + 0.55 * (1 - R / Rmax);
+      x.beginPath(); x.arc(px, py, size, 0, TAU); x.fill();
+    }
+    x.globalAlpha = 1;
+  }, 'Seeds at the golden angle, as in a sunflower');
+
+  /* ---- mosaic: Voronoi cells with a lead line between them, like stained glass or a mashrabiya screen ---- */
+  add('mosaic', 'Mosaic', (x, w, h, c, r, n, p, doc) => {
+    const u = U(w, h), s = u * (13 - p.density * 7) * p.scale, cols = Math.ceil(w / s) + 2, rows = Math.ceil(h / s) + 2, pts = [];
+    for (let j = -1; j < rows - 1; j++) for (let i = -1; i < cols - 1; i++) pts.push([(i + 0.5 + r.range(-0.42, 0.42)) * s, (j + 0.5 + r.range(-0.42, 0.42)) * s, i, j]);
+    const at = (i, j) => pts[(j + 1) * cols + (i + 1)];
+    // each cell starts as a square and is cut by the half-plane towards every neighbour (Sutherland-Hodgman)
+    const clip = (poly, ax, ay, bx, by) => { const mx = (ax + bx) / 2, my = (ay + by) / 2, nx = bx - ax, ny = by - ay, inside = q => (q[0] - mx) * nx + (q[1] - my) * ny <= 0, out = [];
+      for (let k = 0; k < poly.length; k++) { const P = poly[k], Q = poly[(k + 1) % poly.length], ip = inside(P), iq = inside(Q);
+        if (ip) out.push(P); if (ip !== iq) { const t = ((mx - P[0]) * nx + (my - P[1]) * ny) / ((Q[0] - P[0]) * nx + (Q[1] - P[1]) * ny); out.push([P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t]); } }
+      return out; };
+    x.lineWidth = u * 0.55 * p.weight; x.strokeStyle = bgOf(doc); x.lineJoin = 'round';
+    for (const [px, py, i, j] of pts) {
+      let poly = [[px - s * 2, py - s * 2], [px + s * 2, py - s * 2], [px + s * 2, py + s * 2], [px - s * 2, py + s * 2]];
+      for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { if (!di && !dj) continue; const q = at(i + di, j + dj); if (q) poly = clip(poly, px, py, q[0], q[1]); }
+      if (poly.length < 3) continue;
+      const t = n(px / w * 2.2, py / h * 2.2) + 0.5;
+      x.fillStyle = r.chance(0.03) ? c[3] : t > 0.62 ? c[1] : t > 0.42 ? c[0] : c[2];
+      x.beginPath(); poly.forEach((q, k) => k ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.fill(); x.stroke();
+    }
+  }, 'Cells with a line between them, like stained glass or a mashrabiya');
+
+  /* ---- riso: a few soft shapes printed over each other, as a risograph does ---- */
+  add('riso', 'Riso shapes', (x, w, h, c, r, n, p, doc) => {
+    const u = U(w, h), dark = doc && doc.theme && doc.theme.dark, k = r.int(3, 5);
+    x.globalCompositeOperation = dark ? 'screen' : 'multiply';
+    for (let i = 0; i < k; i++) {
+      const cx = w * r.range(0.1, 0.9), cy = h * r.range(0.1, 0.9), R = Math.min(w, h) * r.range(0.2, 0.42) * p.scale, seed = r() * 100, wob = 0.18 + p.density * 0.3;
+      x.fillStyle = i === k - 1 && r.chance(0.6) ? c[3] : c[i % 3]; x.globalAlpha = dark ? 0.55 : 0.8;
+      x.beginPath();
+      for (let a = 0; a <= TAU + 0.01; a += TAU / 120) { const rr = R * (1 + wob * n(Math.cos(a) * 0.9 + seed, Math.sin(a) * 0.9 + seed) * 2); const px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr; a ? x.lineTo(px, py) : x.moveTo(px, py); }
+      x.closePath(); x.fill();
+    }
+    // the misregistered dot screen a riso print leaves on its flat colour
+    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 0.12; x.fillStyle = dark ? '#FFFFFF' : '#000000';
+    const st = u * 1.1; for (let yy = 0; yy < h; yy += st) for (let xx = (yy / st) % 2 ? st / 2 : 0; xx < w; xx += st) { x.beginPath(); x.arc(xx, yy, u * 0.14, 0, TAU); x.fill(); }
+    x.globalAlpha = 1;
+  }, 'Soft shapes printed over each other, as a risograph prints');
+
+  /* ---- tree: a language family tree, branching from one root into many tongues ---- */
+  add('tree', 'Language tree', (x, w, h, c, r, n, p) => {
+    const u = U(w, h), depthMax = Math.round(7 + p.density * 3), up = true;
+    const root = up ? [w * (p.fx !== 0.5 ? p.fx : 0.5), h * 1.02] : [w * -0.02, h * (p.fy !== 0.5 ? p.fy : 0.5)], base = up ? -Math.PI / 2 : 0;
+    const L0 = Math.min(h * 0.2, w * 0.16) * p.scale, leaves = [];
+    const grow = (px, py, a, L, d) => {
+      const ex = px + Math.cos(a) * L, ey = py + Math.sin(a) * L;
+      x.strokeStyle = c[0]; x.lineWidth = Math.max(u * 0.12, u * 0.9 * (1 - d / depthMax) ** 1.5) * p.weight;
+      x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a) * L * 0.5 + n(px * 0.01, py * 0.01) * L * 0.3, py + Math.sin(a) * L * 0.5, ex, ey); x.stroke();
+      if (d >= depthMax || L < u * 1.2) { leaves.push([ex, ey]); return; }
+      const kids = d < 2 ? 2 : r.chance(0.3) ? 3 : 2, spread = d < 3 ? r.range(0.62, 0.95) : r.range(0.32, 0.55);
+      for (let k = 0; k < kids; k++) grow(ex, ey, a + (k - (kids - 1) / 2) * spread + r.range(-0.12, 0.12), L * r.range(0.68, 0.8), d + 1);
+    };
+    grow(root[0], root[1], base, L0, 0);
+    for (const [lx, ly] of leaves) { x.fillStyle = r.chance(0.05) ? c[3] : c[1]; x.beginPath(); x.arc(lx, ly, u * r.range(0.5, 1.1), 0, TAU); x.fill(); }
+  }, 'One root branching into many tongues, like a language family tree');
+
   A.labels = Object.fromEntries(A.kinds.map(k => [k.id, k.label]));
 })(typeof window !== 'undefined' ? window : globalThis);
