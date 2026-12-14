@@ -922,7 +922,41 @@ html.menu-open .hdr{color:#fff}
 .phero-art{top:auto;height:clamp(60px,7.5vw,112px);background:none;-webkit-mask:none;mask:none;color:var(--pale);z-index:1}
 .skyline{display:block;width:100%;height:100%}
 .hero-sky{position:absolute;left:0;right:0;bottom:-1px;height:clamp(72px,9vw,140px);color:var(--pale);z-index:2;pointer-events:none}
-.hero{padding-bottom:calc(96px + clamp(40px,6vw,90px))}
 @media print{.hero-sky{display:none}}
 .phero{padding-bottom:calc(clamp(52px,6vw,80px) + clamp(48px,6vw,96px))}
 @media print{.phero{padding-bottom:20px}}
+
+/* campus photos behind the home hero: tinted to the navy by luminosity, faint, fading out where the
+   words are, three of them cross-fading with a slow push-in. Still for reduce motion. */
+.hero-photos{position:absolute;inset:0;z-index:0;pointer-events:none;mix-blend-mode:luminosity;opacity:.32;-webkit-mask:linear-gradient(90deg,transparent 8%,rgba(0,0,0,.4) 40%,#000 72%);mask:linear-gradient(90deg,transparent 8%,rgba(0,0,0,.4) 40%,#000 72%)}
+.hero-photos i{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;animation:hp 30s linear infinite;animation-delay:calc(var(--i) * 10s - 1s)}
+@keyframes hp{0%{opacity:0;transform:scale(1.02)}6%{opacity:1}33%{opacity:1}40%{opacity:0;transform:scale(1.09)}100%{opacity:0;transform:scale(1.09)}}
+.reduced .hero-photos i{animation:none!important;opacity:0}.reduced .hero-photos i:first-child{opacity:1}
+@media (prefers-reduced-motion:reduce){.hero-photos i{animation:none;opacity:0}.hero-photos i:first-child{opacity:1}}
+@media(max-width:760px){.hero-photos{opacity:.38;-webkit-mask:linear-gradient(180deg,#000 0%,#000 30%,transparent 72%);mask:linear-gradient(180deg,#000 0%,#000 30%,transparent 72%)}}
+/* the closing call to action over a campus photo, darkened so the words stay clear */
+.cta.has-photo{background-size:cover;background-position:center 40%}
+.photo-credits{font-size:12px;line-height:1.5;color:rgba(201,220,234,.6);max-width:62ch;margin:28px auto 0}
+
+/* the home hero fits one screen, skyline included: one spacing scale, sized by the screen's height */
+.home .hero{--sky-h:clamp(64px,8vw,120px);--g1:clamp(10px,1.6vh,16px);--g2:clamp(16px,2.6vh,26px);--g3:clamp(22px,3.6vh,36px);
+  min-height:100svh;padding:calc(var(--hdr) + var(--g3)) 0 calc(var(--sky-h) + var(--g3));align-items:center}
+.home .hero-sky{height:var(--sky-h)}
+.home .hero h1{font-size:clamp(52px,min(8.6vw,14vh),132px);line-height:.88}
+.home .hero .when{margin-bottom:var(--g2)}
+.home .hero .full{font-size:clamp(17px,min(1.6vw,2.7vh),23px);margin-top:var(--g2)}
+.home .about-line{font-size:clamp(15px,min(1.15vw,2.1vh),17px);line-height:1.6;margin-top:var(--g1)}
+.home .hero .btns{margin-top:var(--g3)}
+.home .hero-note{margin-top:var(--g2);font-size:14.5px}
+@media(max-width:760px){
+  .home .hero{--sky-h:52px;align-items:flex-end;padding:calc(var(--hdr) + 19svh) 0 calc(var(--sky-h) + 14px)}
+  .home .hero h1{font-size:clamp(44px,13vw,72px)}
+  .home .hero .full{font-size:16px;margin-top:12px}
+  .home .hero .when{margin-bottom:12px}
+  .home .hero .btns{margin-top:18px;gap:8px}
+  .home .hero .btns .btn{min-height:44px}
+  .home .about-line{font-size:14.5px;line-height:1.55}
+  .home .hero-note{display:none}
+}
+.hero-photos i:first-child{background-position:8% 35%}
+@media(max-width:760px){.hero-photos i:first-child{background-position:50% 30%}}

@@ -339,8 +339,8 @@ async function start() {
     portrait = w < 820 || w / h < 1.05;
     gl.uniform2f(loc.uView, visW, visH);
     // landscape: every shape sits in the right half, beside the words; portrait: in the top third, above them
-    const bx = portrait ? 0 : visW * .28, by = portrait ? visH * .27 : -visH * .02;
-    const bw = portrait ? visW * .86 : Math.min(visW * .38, 10.5), bh = visH * (portrait ? .24 : .5);
+    const bx = portrait ? 0 : visW * .27, by = portrait ? visH * .3 : visH * .02;
+    const bw = portrait ? visW * .66 : Math.min(visW * .3, 8.5), bh = visH * (portrait ? .17 : .36);
     v3('uLogoA', portrait ? [0, visH * .28, Math.min(visH * .2, visW * .42)] : [visW * .3, -visH * .02, Math.min(visH * .56, visW * .3)]);
     gl.uniform1f(loc.uDim, portrait ? .6 : 1);
     v3('uLogoB', portrait ? [0, visH * .28, Math.min(visH * .2, visW * .42)] : [visW * .3, -visH * .02, Math.min(visH * .56, visW * .3)]);

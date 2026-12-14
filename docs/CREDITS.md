@@ -31,6 +31,14 @@ Used in the studios (`src/studio/shared/photos/`) and, six of them, on the site 
 | Al Hajar Mountains | Christoph Strässler | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:View_in_the_Al_Hajar_Mountains,_Oman.jpg |
 | Wahiba Sands | Diego Delso | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Desierto_de_Wahiba,_Omán,_2024-08-17,_DD_05.jpg |
 
+## Campus photos (home page background and closing band)
+
+The hero background also uses the SCLLLT 14 courtyard and hall photos and the college entrance (see Photos).
+
+| Photo | Author | Licence | Source |
+|---|---|---|---|
+| The university mosque (lower part) | Dima Talal | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:SQU_mosque.jpg |
+
 ## Music (animation studio)
 
 Real recordings, loudness-matched to -14 LUFS and mapped for remixing by `tools/music/analyze.py`. Full credit lines: `docs/STUDIO-CREDITS.md`.
