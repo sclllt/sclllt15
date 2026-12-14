@@ -2,7 +2,7 @@
 
 Makes short videos for the conference: Reels and Stories (9:16), feed posts (4:5), square (1:1) and
 landscape for the hall screens (16:9), in English, Arabic or both. It runs in the browser; nothing is
-uploaded. Open it at `/animation-studio/` (with `npm run dev`: http://localhost:8080/animation-studio/),
+uploaded. Open it at `/studio/animated/` (with `npm run dev`: http://localhost:8080/studio/animated/), from the Animated tab of the library at `/studio/`,
 or from the **Motion** button in the still studio.
 
 ## Using it
@@ -38,8 +38,8 @@ video, N new.
 
 ## How it is built
 
-- `src/animation-studio/`, copied to `dist/animation-studio/` by `build.mjs`. It loads the still studio's
-  engine, artwork, layouts, fonts and conference facts from `../studio/`, so a change there reaches both.
+- `src/studio/animated/`, copied with the rest of `src/studio/` by `build.mjs`. It loads the engine, artwork,
+  layouts, fonts, photos and conference facts from `../shared/`, so a change there reaches both studios.
 - `js/motion.js`: the timeline. `renderFrame(ctx, project, t)` draws any moment; the preview and the
   export call the same function. A scene is a still-studio state plus `motion` (calm, rise, wipe, focus,
   still), `dur`, `trans` (fade, wipe, push, zoom, cut) and `transDur`. Parts enter in reading order

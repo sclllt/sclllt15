@@ -33,8 +33,8 @@ src/assets/css/site.css    all styles, one file
 src/assets/js/*.js   page scripts (see below)
 src/assets/img/photos/   real photos go here, named as in PHOTOS.md (see "Photos" below)
 src/assets/fonts, img, downloads   copied as they are
-src/studio/          the design studio, served at /studio/ (see "Design studio" below)
-src/animation-studio/  the motion studio for videos, served at /animation-studio/
+src/studio/          the studios: index.html is the library (/studio/), static/ the still studio, animated/ the
+                     animation studio, shared/ what both use (engine, artwork, layouts, fonts, brand, photos)
 PHOTOS.md            written by every build: each photo spot, its file name, what it should show, whether it is in yet
 tools/               smoke test, link check and photo prep (not part of the site)
 docs/                changelog, studio guide and studio credits
@@ -70,8 +70,7 @@ dist/                build output; never edit by hand, it is deleted on every bu
 | File | Loaded on | Does |
 | --- | --- | --- |
 | `site.js` | every page | header, menu drawer, search (header button, Ctrl/Cmd+K or /; loads `search-index.js` the first time it opens), scroll reveals (`.rv`), countdown, timeline, calendar menu (.ics, Google, Outlook), motion switch, toasts. Exposes `window.SCLLLT = { toast, download, esc }` for the other scripts. |
-| `hero.js` | home | WebGL letter scene (no library): three swirling arms during the splash, then the mark, then one shape per story line. Without WebGL, or with reduced motion, it hides the canvas and shows the plain headline. The story wording is in `pages/index.html`; keep 8 steps, or change `STEPS` here and `--steps` on `.story`. |
-| `home.js` | home | the opening splash (SQU crest; S C L L L T spelt out into their words; the six capitals fly into the page heading) and the word-by-word story lines. First visit: full intro, about 6 s. Later visits: a short one, about 2.5 s. Same tab session, a `#section` link, reduced motion or `?splash=0`: none. It tells `hero.js` when to swirl and gather the letters with the events `sclllt:swirl` and `sclllt:gather`, and fires `sclllt:splashdone` at the end. |
+| `hero.js` | home | WebGL letter scene (no library) inside the home page's opening screen. On arrival the letters swirl in three arms and gather into the mark (about 1.6 s, while the words rise; nothing blocks the page). Then it plays chapters by itself (voice, syntax tree, book, meaning, معنى, five fields, the mark), each with a caption in `[data-chapter]`; the `[data-shape]` buttons (Language, Linguistics...) jump to a field's shape on hover, focus or tap. The chapters and their captions are `CHAPTERS` at the top. Without WebGL, or with reduced motion, it hides the canvas. `?debug` exposes `window.__hero.go(i)`. |
 | `submit.js` | call for papers | points the form button at `submitUrl`, or at the committee email until it is set |
 | `programme.js` | programme | filters, search, starred agenda, .ics export, labelled demo data, and the "Today" panel (now and next on the day, thanks after). Add `?at=2027-03-16T10:30` to the address to preview any moment. |
 | `presenters.js` | for presenters page | "I'm presenting" story image maker (canvas, 1080x1920 PNG) |
@@ -98,6 +97,10 @@ the button is hovered or focused) and merges it with the short hand-written list
 keeps the best titles. Nothing to update by hand when a page changes; rebuild.
 
 ## Photos
+
+Empty photo spots never show file names or wish-lists on the public page: they show a quiet "Photo to come"
+panel, or nothing at all with the `quiet` attribute (the spot is still listed in `PHOTOS.md`). Photos from
+Wikimedia Commons carry their credit (author, licence) as a link to the file page; see `docs/CREDITS.md`.
 
 Write a photo spot as `<x-photo name="past-hall" ratio="21/9" want="What the photo should show"></x-photo>`
 (optional `alt`, `caption`, `class`, `sizes`, and `nocredit` to hide the photo credit on that spot). The build looks for `src/assets/img/photos/past-hall.(webp|jpg|jpeg|png|avif)`.
@@ -131,7 +134,18 @@ Readex Pro has no italic: put italic words in `.it` or `em` so they use Google S
 fake-slanted Readex. Google Sans only goes from 400 to 700, so never ask it for a lighter weight.
 Body is 17px/1.62 (16.5px on phones).
 
-## Identity
+## Identity (version 13)
+
+Warm paper (`--pale` #F5F1E8, `--paper2`, `--stone`) replaced the icy blue-grey; navy stays for the home
+opening, the closing call and the footer. Headings and big figures are in **Fraunces** (`--display`), Arabic
+display lines in **Amiri** (`--ar-display`), both OFL in `assets/fonts`. One Omani motif, the stepped
+battlements of forts (`--shurfa`), runs along the foot of every inner page heading; the rings, the tri-rule
+and the gold diamonds are retired. Kickers are small gold capitals. Unconfirmed facts stay out of the page:
+say what is coming in a calm sentence (`.quiet-note`) and keep notes for the committee in HTML comments.
+The splash and the pinned scroll story are gone; the logo always simply goes home.
+
+Earlier identity notes, for reference:
+
 
 Navy and blues are the conference's; gold (`--gold`, `--gold-ink` for text on light) is SQU's and is
 used sparingly: rules, the diamond in the mark, small accents. Each inner page header draws the SCLLLT
@@ -140,21 +154,23 @@ family: slow, eased, drawn lines, no bouncing.
 
 ## Design studio (/studio/)
 
-- Source: `src/studio/` (static, no packages). `build.mjs` copies it to `dist/studio/` unwrapped and writes `dist/studio/js/site-data.js` from `site.json` and `programme.json`, so `site-data.js` exists only in the build output.
+- Source: `src/studio/` (static, no packages), copied to `dist/studio/` unwrapped. `/studio/` is the library of every project (both kinds, kept in the browser's IndexedDB, with backups as `.sclllt.json`); `/studio/static/` is the still studio and `/studio/animated/` the animation studio; both load `shared/`. The build writes `shared/js/site-data.js` (from `site.json` and `programme.json`) and `shared/js/photos.js` (from `shared/photos/photos.json`), so neither exists in `src/`. `/animation-studio/` redirects.
+- Projects: one IndexedDB store (`scllt15-studio` / `designs`), records with `kind: 'static' | 'animated'`; studios open `?id=` and start fresh with `?new`. People's own music goes in the `media` store. `shared/js/ui.js`: dialogs close on an outside click unless busy or holding typed words; long press acts as right-click.
+- Photos: `shared/photos/` (22 from Wikimedia Commons, credits in `photos.json`), used as assets `photo:<name>`. Music: `animated/music/` (23 CC0 tracks from FreePD, `catalog.json` with tempo and first beat). Sound effects: `animated/sfx/` (CC0, Kenney and artisticdude). See `docs/CREDITS.md`.
 - Linked only from the footer ("Design studio", `rel=nofollow`, in `src/partials/layout.html`). Keep it out of the main menu, search and the sitemap, and never add it to robots.txt. `src/studio/index.html` carries the noindex meta.
 - The header logo (site.js) opens `index.html?splash=1`, which replays the opening; with `.reduced` the inline script adds `splash-calm` and home.js plays a fade-only version.
 - Scripts load in order: `vendor/qrcode.js`, `site-data.js`, `assets.js`, `engine.js`, `art.js`, `templates.js`, `io.js`, `ideas.js`, `studio.js`. Templates live in `templates.js`, artwork generators in `art.js`, the idea generator (colours, type, layouts, artwork, bold mixes, ideas near a pick, numbered sets) in `ideas.js`.
 - `src/studio/brand/` holds the brand drawer's files (SCLLLT mark in four colours and its three pieces as SVG, the SQU crest at 1024 and 2048 px). The drawer can download them all as one ZIP with a README of colours and fonts.
 - Touch: one finger on empty space pans, two fingers pinch (zoom wins once the distance changes by 24 px, pan once the midpoint moves 16 px), a long press opens the same menu as a right-click. The menu ignores the lifting finger's click so it does not close at once. Check phone, iPad and laptop after any change to `studio.js` pointer code.
 - It reads `name`, `fullName`, `department`, `university`, `college`, `email`, `siteUrl`, `hashtag` and `dates` from `site.json`; renaming one of these keys breaks the studio.
-- Font licences: `src/studio/fonts/licences/`; credits: `docs/STUDIO-CREDITS.md`; how to use it: `docs/STUDIO-README.md`.
+- Font licences: `src/studio/shared/fonts/licences/`; credits: `docs/STUDIO-CREDITS.md` and `docs/CREDITS.md`; how to use it: `docs/STUDIO-README.md`.
 
-## Animation studio (/animation-studio/)
+## Animation studio (/studio/animated/)
 
-- Source: `src/animation-studio/`, copied by `build.mjs` to `dist/animation-studio/`. It loads the still studio's scripts and fonts from `../studio/` (`engine.js`, `art.js`, `templates.js`, `assets.js`, the generated `site-data.js`), so renaming those files or the `SCL` API breaks it.
+- Source: `src/studio/animated/`. It loads the shared scripts and fonts from `../shared/`, so renaming those files or the `SCL` API breaks it.
 - Same rules as the studio: linked only from the studio's header ("Motion"), noindex, not in menus, search or the sitemap.
 - `motion.js` renders any moment from a project; `export.js` + `mp4.js` write MP4 through WebCodecs; `sound.js` makes music with Web Audio and finds beats; `reels.js` holds the ready-made videos. See `docs/ANIMATION-STUDIO.md`.
-- No libraries and no music fetched from services. Ready-made reels must not invent facts (numbers, names): use the site's facts or neutral words.
+- No libraries, no synthesised music, nothing fetched from music services: the library is bundled, CC0. Ready-made reels must not invent facts (numbers, names): use the site's facts or neutral words.
 
 ## Common changes
 

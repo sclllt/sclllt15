@@ -1,7 +1,9 @@
-// SCLLLT15 home page scene, version 3.
-// A field of Latin, Arabic and IPA letters. During the splash it circles the screen in three arms, one
-// for each piece of the SCLLLT mark, then gathers into the mark; after that it follows the story as you
-// scroll: unspoken -> voice -> pattern -> story -> meaning / معنى -> many fields -> SCLLLT15.
+// SCLLLT15 home page scene, version 4.
+// A field of Latin, Arabic and IPA letters inside the home page's opening screen. On arrival it circles
+// in three arms, one for each piece of the SCLLLT mark, and gathers into the mark (the opening, about
+// 1.6 s, never in the way). Then it tells its story by itself, a chapter every few seconds: voice ->
+// pattern -> story -> meaning / معنى -> many fields -> the mark again. Hovering or tapping a field's
+// name ("Language", "Linguistics"...) takes the letters straight to that field's shape.
 // Plain WebGL 1 with no library (version 1 shipped three.js, about 490 KB; this file is about 21 KB unminified).
 // Each particle carries its place in every shape as an attribute; the vertex shader morphs
 // between two neighbouring shapes, so the CPU only sends a handful of numbers per frame.
@@ -9,15 +11,23 @@
 const root = document.documentElement;
 const stageEl = document.querySelector('.stage');
 const canvas = stageEl && stageEl.querySelector('canvas');
-const story = document.getElementById('story');
-const lines = story ? [...story.querySelectorAll('.story-lines li')] : [];
-const STEPS = 8; // story screens
-const STEP = .55; // scroll for each story line, as a share of the screen height (matches .story in site.css)
+const hero = document.querySelector('.hero');
+const captionEl = document.querySelector('[data-chapter]');
+const fieldBtns = [...document.querySelectorAll('[data-shape]')];
+// the chapters: a shape (see stagePos below), the line under the fields, and the field it belongs to
+const CHAPTERS = [
+  { s: 0, line: 'Where ideas <em>become</em> language.' },
+  { s: 2, key: 'language', line: 'Language gives an idea a <em>voice</em>.' },
+  { s: 3, key: 'linguistics', line: 'Linguistics finds its <em>pattern</em>.' },
+  { s: 4, key: 'literature', line: 'Literature makes it a <em>story</em>.' },
+  { s: 5, key: 'translation', line: 'Translation carries <em>meaning</em> across&hellip;' },
+  { s: 6, key: 'translation', line: '&hellip;into <span lang="ar" dir="rtl">معنى</span>.' },
+  { s: 7, key: 'education', line: 'Many fields. <em>One conversation.</em>' }
+];
 
 function noGL() {
   root.classList.add('no-gl');
   root.classList.remove('gl-on');
-  lines.forEach(l => l.classList.add('on'));
   if (canvas) canvas.style.display = 'none';
 }
 
@@ -50,9 +60,9 @@ function modelView(rx, ry, camZ) {
 const VERT = `
 precision highp float;
 uniform mat4 uMV, uP;
-uniform float uTime, uStage, uDpr, uSize, uIntro, uShow, uDim;
+uniform float uTime, uFrom, uTo, uMix, uDpr, uSize, uIntro, uShow, uDim;
 uniform vec2 uView;
-uniform vec3 uMouse, uRipple, uLogoA, uLogoB, uTree, uBook, uEn, uAr;
+uniform vec3 uMouse, uRipple, uLogoA, uLogoB, uTree, uBook, uEn, uAr, uBox;
 attribute vec4 aLogo, aRand;
 attribute vec3 aTree, aBook, aEn, aAr, aNeb;
 attribute float aGlyph;
@@ -77,13 +87,13 @@ vec3 stagePos(int s){
     return q * vec3(uView.x * .6, uView.y * .62, 4.);
   }
   if (s == 2) {                                     // voice: thirty strands of a sound wave
-    float x = (aRand.x * 2. - 1.) * uView.x * .62;
+    float x = (aRand.x * 2. - 1.) * uBox.z * .62;              // inside the shapes' box (uBox: centre x, y and width)
     float ln = floor(aRand.y * 30.);
-    float xq = x / (uView.x * .3); float env = exp(-xq * xq);   // squared by hand: pow() of a negative is undefined in GLSL
-    float y = sin(x * 1.05 - t * 1.3 + ln * .1) * uView.y * .13 * env
-            + sin(x * 2.6 + t * .9 + ln * .05) * .07 * env
+    float xq = x / (uBox.z * .28); float env = exp(-xq * xq);   // squared by hand: pow() of a negative is undefined in GLSL
+    float y = sin(x * 1.6 - t * 1.3 + ln * .1) * uView.y * .11 * env
+            + sin(x * 3.4 + t * .9 + ln * .05) * .07 * env
             + (ln - 15.) * .011 * (1. + env * 2.5);
-    return vec3(x, y + uView.y * .1, (aRand.z - .5) * .5);
+    return vec3(x + uBox.x, y + uBox.y, (aRand.z - .5) * .5);
   }
   if (s == 3) return place(aTree, uTree);           // structure: a syntax tree
   if (s == 4) return place(aBook, uBook);           // story: an open book
@@ -91,24 +101,24 @@ vec3 stagePos(int s){
   if (s == 6) return place(aAr, uAr);               // معنى
   if (s == 7) {                                     // five fields, circling
     float c = floor(aRand.z * 5.);
-    float R = min(uView.x * .3, uView.y * .3);
+    float R = min(uBox.z * .32, uView.y * .22);
     float ang = c * 1.2566 + t * .12;
     vec2 ctr = vec2(cos(ang), sin(ang)) * R;
     float a2 = aRand.x * 6.2832 + t * (.35 + aRand.y * .5);
     float r2 = R * .36 * sqrt(aRand.y);
-    return vec3(ctr + vec2(cos(a2), sin(a2)) * r2 + vec2(0., uView.y * .1), (aRand.w - .5) * .8);
+    return vec3(ctr + vec2(cos(a2), sin(a2)) * r2 + uBox.xy, (aRand.w - .5) * .8);
   }
   return place(aLogo.xyz, uLogoB);                  // SCLLLT15
 }
 void main(){
-  float st = clamp(uStage, 0., 8.);
-  int s0 = int(floor(st));
-  float f = st - float(s0);
-  float e = clamp((f - aRand.w * .45) / .55, 0., 1.);   // each particle leaves at its own moment
+  // from one chapter's shape to any other: each particle leaves at its own moment
+  int s0 = int(uFrom + .5), s1 = int(uTo + .5);
+  float e = clamp((uMix - aRand.w * .45) / .55, 0., 1.);
   e = e * e * (3. - 2. * e);
-  vec3 p = mix(stagePos(s0), stagePos(s0 + 1 > 8 ? 8 : s0 + 1), e);
+  vec3 p = mix(stagePos(s0), stagePos(s1), e);
   p += aNeb * sin(e * 3.14159) * vec3(1.1, 1.1, 2.2);    // arc out and back between shapes
-  float nebW = 1. - clamp(abs(st - 1.), 0., 1.);
+  float w0 = 1. - e, w1 = e;
+  float nebW = (s0 == 1 ? w0 : 0.) + (s1 == 1 ? w1 : 0.);
   p += vec3(sin(uTime * .6 + aRand.x * 40.), cos(uTime * .5 + aRand.y * 40.), sin(uTime * .4 + aRand.z * 40.)) * (.018 + nebW * .09);
   vec2 dm = p.xy - uMouse.xy; float rm = length(dm);    // the pointer pushes letters aside
   p.xy += normalize(dm + 1e-4) * exp(-rm * rm / .5) * .75 * uMouse.z;
@@ -128,11 +138,11 @@ void main(){
   vec3 col = mix(sky, white, aRand.y * aRand.y);
   col = mix(col, mid, step(.82, aRand.x) * .6);
   vec3 lc = aLogo.w < .5 ? white : aLogo.w < 1.5 ? sky : mid * 1.15;
-  float logoW = max(1. - clamp(st, 0., 1.), 1. - clamp(abs(st - 8.), 0., 1.));
+  float logoW = (s0 == 0 || s0 == 8 ? w0 : 0.) + (s1 == 0 || s1 == 8 ? w1 : 0.);
   vColor = mix(col, lc, logoW);
-  float arW = 1. - clamp(abs(st - 6.), 0., 1.);
-  vColor = mix(vColor, sky * 1.1, arW * .6);
-  vAlpha = (.78 - nebW * .38) * mix(.5 * uShow, 1., eI) * mix(1., .9, vBig) * mix(1., uDim, 1. - clamp(st, 0., 1.));
+  float arW = (s0 == 6 ? w0 : 0.) + (s1 == 6 ? w1 : 0.);
+  vColor = mix(vColor, vec3(.86, .72, .32), arW * .55);   // the Arabic word glows a little gold
+  vAlpha = (.78 - nebW * .38) * mix(.5 * uShow, 1., eI) * mix(1., .9, vBig) * mix(1., uDim, logoW);
 }`;
 
 const FRAG = `
@@ -302,8 +312,8 @@ async function start() {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
   const loc = {};
-  ['uMV', 'uP', 'uTime', 'uStage', 'uDpr', 'uSize', 'uIntro', 'uShow', 'uDim', 'uView', 'uMouse', 'uRipple',
-   'uLogoA', 'uLogoB', 'uTree', 'uBook', 'uEn', 'uAr', 'uAtlas'].forEach(n => { loc[n] = gl.getUniformLocation(prog, n); });
+  ['uMV', 'uP', 'uTime', 'uFrom', 'uTo', 'uMix', 'uDpr', 'uSize', 'uIntro', 'uShow', 'uDim', 'uView', 'uMouse', 'uRipple',
+   'uLogoA', 'uLogoB', 'uTree', 'uBook', 'uEn', 'uAr', 'uBox', 'uAtlas'].forEach(n => { loc[n] = gl.getUniformLocation(prog, n); });
   gl.uniform1i(loc.uAtlas, 0);
   gl.uniform1f(loc.uDpr, dpr);
   gl.uniform1f(loc.uSize, small ? 2.3 : 2.6);
@@ -318,7 +328,8 @@ async function start() {
   const v3 = (n, a) => gl.uniform3f(loc[n], a[0], a[1], a[2]);
   const fit = (shape, boxW, boxH, x, y) => [x, y, Math.min(boxW / shape.aspect, boxH)];
   function layout() {
-    const w = innerWidth, h = innerHeight;
+    // the scene fills the opening screen, which can be taller than the window on a phone
+    const w = stageEl.clientWidth || innerWidth, h = stageEl.clientHeight || innerHeight;
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     gl.viewport(0, 0, canvas.width, canvas.height);
     proj = perspective(FOV, w / h, .1, 100);
@@ -327,57 +338,48 @@ async function start() {
     visW = visH * w / h;
     portrait = w < 820 || w / h < 1.05;
     gl.uniform2f(loc.uView, visW, visH);
-    const by = visH * (portrait ? .13 : .1);
-    const bw = Math.min(visW * (portrait ? .88 : .66), 12), bh = visH * (portrait ? .34 : .44);
-    // phones: the mark sits small in the top third, clear of the words below it
-    v3('uLogoA', portrait ? [0, visH * .26, Math.min(visH * .2, visW * .42)] : [visW * .3, -visH * .02, Math.min(visH * .56, visW * .3)]);
+    // landscape: every shape sits in the right half, beside the words; portrait: in the top third, above them
+    const bx = portrait ? 0 : visW * .28, by = portrait ? visH * .27 : -visH * .02;
+    const bw = portrait ? visW * .86 : Math.min(visW * .38, 10.5), bh = visH * (portrait ? .24 : .5);
+    v3('uLogoA', portrait ? [0, visH * .28, Math.min(visH * .2, visW * .42)] : [visW * .3, -visH * .02, Math.min(visH * .56, visW * .3)]);
     gl.uniform1f(loc.uDim, portrait ? .6 : 1);
-    v3('uLogoB', [0, by + visH * .02, Math.min(visH * (portrait ? .32 : .44), visW * .62)]);
-    v3('uTree', fit(tree, bw, bh, 0, by));
-    v3('uBook', fit(book, bw, bh, 0, by));
-    v3('uEn', fit(en, bw, bh * .7, 0, by));
-    v3('uAr', fit(ar, bw, bh * .85, 0, by));
-    measure();
-    last = -2; readScroll();
+    v3('uLogoB', portrait ? [0, visH * .28, Math.min(visH * .2, visW * .42)] : [visW * .3, -visH * .02, Math.min(visH * .56, visW * .3)]);
+    v3('uTree', fit(tree, bw, bh, bx, by));
+    v3('uBook', fit(book, bw, bh, bx, by));
+    v3('uEn', fit(en, bw, bh * .55, bx, by));
+    v3('uAr', fit(ar, bw, bh * .7, bx, by));
+    shapeOffset = [bx, by]; v3('uBox', [bx, by, bw]);
   }
 
-  // ---------- scroll -> stage ----------
-  let storyTop = 0, vh = innerHeight, target = 0, cur = 1, last = -2, running = true;
-  const ss = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
-  function measure() { vh = innerHeight; storyTop = story ? story.getBoundingClientRect().top + scrollY : vh; }
-  function readScroll() {
-    const y = scrollY;
-    let caption = -1;
-    if (y < storyTop) target = ss((y / Math.max(1, storyTop) - .3) / .7);
-    else {
-      const k = Math.min((y - storyTop) / (vh * STEP), STEPS - 1);
-      const j = Math.floor(k), u = k - j;
-      target = Math.min(8, j + 1 + ss((u - .55) / .45));
-      caption = Math.min(STEPS - 1, Math.floor(k + .22));
-    }
-    if (caption !== last) {
-      last = caption;
-      lines.forEach(l => {
-        const a = +l.dataset.from, b = +(l.dataset.to || l.dataset.from);
-        l.classList.toggle('on', caption >= a && caption <= b);
-      });
-      stageEl.style.setProperty('--rx', caption < 0 ? (portrait ? '50vw' : '70vw') : '50vw');
-      stageEl.style.setProperty('--ry', caption < 0 ? (portrait ? '24dvh' : '50dvh') : '42dvh');
-    }
-    running = y < storyTop + (STEPS - 1) * STEP * vh + vh * 1.2;
+  // ---------- chapters: the scene tells its own story; the fields' names take it anywhere ----------
+  let shapeOffset = [0, 0], from = 0, to = 0, mix = 1, chap = 0, nextAt = 3.8, held = 0, running = true;
+  function go(i, byHand) {
+    if (i === chap && mix >= 1) return;
+    const c = CHAPTERS[i];
+    from = mix < .5 ? from : to; to = c.s; mix = 0; chap = i;
+    nextAt = time + (byHand ? 9 : 5.2); held = byHand ? time + 9 : 0;
+    if (captionEl) { captionEl.classList.add('swap'); setTimeout(() => { captionEl.innerHTML = c.line; captionEl.classList.remove('swap'); }, 260); }
+    fieldBtns.forEach(b => b.setAttribute('aria-pressed', String(!!c.key && b.dataset.shape === c.key)));
   }
+  fieldBtns.forEach(b => {
+    const jump = () => { const i = CHAPTERS.findIndex(c => c.key === b.dataset.shape); if (i >= 0) go(i, true); };
+    b.addEventListener('pointerenter', jump); b.addEventListener('focus', jump); b.addEventListener('click', jump);
+  });
+  // only while the opening screen is on view
+  if (hero && 'IntersectionObserver' in window) new IntersectionObserver(es => { running = es[0].isIntersecting; }, { threshold: .02 }).observe(hero);
 
   // ---------- pointer ----------
   let mx = 0, my = 0, mStr = 0, lastMove = 0, rot = [0, 0], time = 0;
   const ripple = [0, 0, -99];
   addEventListener('pointermove', e => {
     if (e.pointerType === 'touch') return;          // on phones a finger scrolls; it shouldn't shove letters
-    mx = (e.clientX / innerWidth) * 2 - 1; my = -(e.clientY / innerHeight) * 2 + 1; lastMove = performance.now();
+    const r = stageEl.getBoundingClientRect(); mx = ((e.clientX - r.left) / r.width) * 2 - 1; my = -((e.clientY - r.top) / r.height) * 2 + 1; lastMove = performance.now();
   }, { passive: true });
   addEventListener('pointerdown', e => {
     if (e.target.closest('a,button,input,textarea,select,label,summary')) return;
-    ripple[0] = (e.clientX / innerWidth * 2 - 1) * visW / 2;
-    ripple[1] = (-(e.clientY / innerHeight) * 2 + 1) * visH / 2;
+    const r = stageEl.getBoundingClientRect(); if (e.clientY > r.bottom) return;
+    ripple[0] = ((e.clientX - r.left) / r.width * 2 - 1) * visW / 2;
+    ripple[1] = (-((e.clientY - r.top) / r.height) * 2 + 1) * visH / 2;
     ripple[2] = time;
   }, { passive: true });
 
@@ -390,14 +392,14 @@ async function start() {
     clearTimeout(resizeT);
     resizeT = setTimeout(() => {
       if (innerWidth === laidW && Math.abs(innerHeight - laidH) / laidH < .2) return;
-      laidW = innerWidth; laidH = innerHeight; layout(); measure();
+      laidW = innerWidth; laidH = innerHeight; layout();
     }, 120);
   });
-  addEventListener('load', measure);
-  addEventListener('scroll', readScroll, { passive: true });
   layout();
+  // the opening screen changes height as fonts arrive and on rotation: lay the scene out again
+  if ('ResizeObserver' in window) { let lw = 0, lh = 0; new ResizeObserver(() => { const w = stageEl.clientWidth, h = stageEl.clientHeight; if (Math.abs(w - lw) > 2 || Math.abs(h - lh) / Math.max(1, lh) > .2) { lw = w; lh = h; layout(); } }).observe(stageEl); }
   root.classList.add('gl-on');
-  if (/[?&]debug/.test(location.search)) window.__hero = { gl, N, get cur() { return cur; } };
+  if (/[?&]debug/.test(location.search)) window.__hero = { gl, N, go, get chapter() { return chap; } };
 
   // ---------- loop ----------
   const t0 = performance.now();
@@ -414,15 +416,16 @@ async function start() {
     if (!root.classList.contains('splashing')) showOn = gatherOn = true;   // also covers the 4-second safety net
     if (showOn) show = Math.min(1, show + dt * .7);
     if (gatherOn) intro = Math.min(1, intro + dt * .62);
-    cur += (target - cur) * Math.min(1, dt * 3.2);
     time = (now - t0) / 1000;
+    if (intro >= 1 && time > nextAt) go((chap + 1) % CHAPTERS.length, false);
+    mix = Math.min(1, mix + dt * .55);
     const moving = now - lastMove < 1200 ? 1 : 0;
     mStr += (moving - mStr) * Math.min(1, dt * 3);
     rot[1] += (mx * .12 - rot[1]) * dt * 2;
     rot[0] += (-my * .07 - rot[0]) * dt * 2;
     gl.uniform1f(loc.uIntro, intro);
     gl.uniform1f(loc.uShow, show * show * (3 - 2 * show));
-    gl.uniform1f(loc.uStage, cur);
+    gl.uniform1f(loc.uFrom, from); gl.uniform1f(loc.uTo, to); gl.uniform1f(loc.uMix, mix);
     gl.uniform1f(loc.uTime, time);
     gl.uniform3f(loc.uMouse, mx * visW / 2, my * visH / 2, mStr);
     v3('uRipple', ripple);

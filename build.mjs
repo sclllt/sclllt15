@@ -58,6 +58,7 @@ function photos(html, file) {
   return html.replace(/<x-photo\b([^>]*)>\s*<\/x-photo>/g, (_, attrs) => {
     const a = Object.fromEntries([...attrs.matchAll(/([a-z-]+)="([^"]*)"/g)].map(m => [m[1], m[2]]));
     if (/\snocredit\b/.test(attrs) && a.nocredit === undefined) a.nocredit = '';
+    if (/\squiet\b/.test(attrs) && a.quiet === undefined) a.quiet = '';
     if (!/^[a-z0-9-]+$/.test(a.name || '')) throw new Error(`${file}: <x-photo> needs a name made of a-z, 0-9 and -`);
     if (!a.want) throw new Error(`${file}: <x-photo name="${a.name}"> needs want="..." (what the photo should show)`);
     const ratio = a.ratio || '3/2';
@@ -77,22 +78,22 @@ function photos(html, file) {
       const pos = pm.pos ? `;--pos:${pm.pos}` : '';
       // the credit joins the caption, or sits on the photo when there is none; nocredit="" leaves it to the page
       const showCredit = pm.credit && a.nocredit === undefined;
-      const capC = a.caption ? `<figcaption>${a.caption}${showCredit ? ` <span class="photo-by">${pm.credit}</span>` : ''}</figcaption>` : '';
-      const credit = showCredit && !a.caption ? `<small class="photo-credit">${pm.credit}</small>` : '';
+      const capC = a.caption ? `<figcaption>${a.caption}${showCredit ? ` <span class="photo-by">${pm.source ? `<a href="${escAttr(pm.source)}" target="_blank" rel="noopener">${pm.credit}</a>` : pm.credit}</span>` : ''}</figcaption>` : '';
+      const by = pm.source ? `<a href="${escAttr(pm.source)}" target="_blank" rel="noopener">${pm.credit}</a>` : pm.credit;
+      const credit = showCredit && !a.caption ? `<small class="photo-credit">${by}</small>` : '';
       return `<figure class="${cls}" style="--ar:${ratio}${pos}"><img src="${src}"${set}${dims} alt="${a.alt || ''}" loading="lazy" decoding="async">${credit}${capC}</figure>`;
     }
-    const notes = site._photoNotes === false ? '' :
-      `<span class="photo-label">Photo to come</span><span class="photo-want">${a.want}</span><span class="photo-file">photos/${a.name}.jpg</span>`;
-    return `<figure class="${cls}" style="--ar:${ratio}" data-photo="${a.name}"><div class="photo-ph" role="img" aria-label="Photo to come: ${a.want}">` +
-      `<svg class="photo-rings" aria-hidden="true"><use href="#i-rings"/></svg><svg class="photo-mark" aria-hidden="true"><use href="#i-mark"/></svg>${notes}</div>${cap}</figure>`;
+    // no photo yet: a quiet="" spot shows nothing; others show a calm panel. What is wanted, and the file
+    // name, go to PHOTOS.md for the committee, never onto the public page.
+    if (a.quiet !== undefined) return '';
+    const notes = site._photoNotes === false ? '' : `<span class="photo-label">Photo to come</span>`;
+    return `<figure class="${cls}" style="--ar:${ratio}" data-photo="${a.name}"><div class="photo-ph" role="img" aria-label="Photo to come">${notes}</div>${cap}</figure>`;
   });
 }
 
-// Every inner page hero (<section class="phero">) gets the same quiet artwork: ripples and the SCLLLT mark,
-// drawn as lines and then filled (see .phero-art in site.css). Added here so the pages stay plain.
-const PHERO_ART = '<div class="phero-art" aria-hidden="true"><div class="pa"><svg class="pa-rings"><use href="#i-rings"/></svg>' +
-  '<svg class="pa-mark" viewBox="0 0 284 344"><path class="p1" pathLength="1" d="M16,91 A166,166 0 0 1 182,257 L16,257 Z"/>' +
-  '<path class="p2" pathLength="1" d="M100,257 L182,257 A82,83 0 0 1 100,340 Z"/><path class="p3" pathLength="1" d="M108,90 L189,16 L268,90 Q204,149 180,212 Q168,139 108,90 Z"/></svg></div></div>';
+// Every inner page heading (<section class="phero">) ends on a line of stepped battlements, the shurfa
+// of Omani forts (drawn in site.css). One quiet motif, once per page.
+const PHERO_ART = '<div class="phero-art" aria-hidden="true"></div>';
 
 // A page whose meta has "redirect" is an old address kept working: a tiny page that sends visitors on.
 const redirectPage = (to, title) => `<!DOCTYPE html>

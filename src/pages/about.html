@@ -27,13 +27,15 @@
   </div>
 </section>
 
-<section class="band" aria-labelledby="h-name">
+<section class="band" aria-labelledby="h-place">
   <div class="wrap">
-    <div class="head rv"><div><h2 id="h-name">What the name stands for</h2></div><p class="muted">The letters spell out what the conference covers.</p></div>
-    <div class="grid g3">
-      <div class="card rv"><b class="letters">S·C</b><h3 class="mt-2">Student Conference</h3><p class="muted mt-1">Students present. Faculty listen, ask and encourage.</p></div>
-      <div class="card rv" style="--rd:.06s"><b class="letters">L·L·L</b><h3 class="mt-2">Language, Linguistics, Literature</h3><p class="muted mt-1">How English works, how it is studied and how it is written.</p></div>
-      <div class="card rv" style="--rd:.12s"><b class="letters">T</b><h3 class="mt-2">Translation</h3><p class="muted mt-1">Meaning carried across languages, with the choices made visible.</p></div>
+    <div class="split2 center">
+      <x-photo name="squ-studies" ratio="4/3" class="rv" caption="The Omani Studies Center, on the SQU campus" want="A building on the SQU campus" alt="The white facade of the Omani Studies Center at Sultan Qaboos University, with tall arched windows"></x-photo>
+      <div class="rv" style="--rd:.08s">
+        <p class="kicker">At Sultan Qaboos University</p>
+        <h2 id="h-place">A student conference, held where its students <em>study</em></h2>
+        <p class="muted lede mt-2">SCLLLT is held on the SQU campus in Muscat, at the {{site.college}}. Students present, faculty listen, ask and encourage, and the day ends with everyone a little more sure of their own ideas.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -44,7 +46,7 @@
       <div class="sticky rv">
         <h2 id="h-hist">Fifteen editions</h2>
         <p class="muted lede mt-2">SCLLLT15 is the fifteenth edition of the conference.</p>
-        <p class="ph-note mt-3"><svg aria-hidden="true"><use href="#i-pen"/></svg><span><b>To fill in.</b> Any edition can get a few highlights, from the department's records.</span></p>
+        <!-- To fill in, from the department's records: a few highlights for any edition (a keynote, a number of presenters). -->
       </div>
       <ol class="hist rv" style="--rd:.08s">
         <li><b>SCLLLT 12</b><span>27 February 2024 · College of Arts &amp; Social Sciences, SQU</span></li>
@@ -59,16 +61,14 @@
 <section class="band" id="team" aria-labelledby="h-team">
   <div class="wrap">
     <div class="head rv"><div><h2 id="h-team">The people behind the day</h2></div><p class="muted">SCLLLT15 is organised by faculty and students of the {{site.department}}.</p></div>
-    <x-photo name="about-team" ratio="3/2" class="rv mb-4" want="The SCLLLT15 organising committee, faculty and students together, in a group photo" alt="The SCLLLT15 organising committee"></x-photo>
-    <p class="ph-note rv mb-3"><svg aria-hidden="true"><use href="#i-pen"/></svg><span><b>To fill in.</b> Each dashed box is a placeholder. Add names and roles in <code>src/pages/about.html</code> once the committee agrees to be listed.</span></p>
+    <x-photo name="about-team" ratio="3/2" class="rv mb-4" quiet want="The SCLLLT15 organising committee, faculty and students together, in a group photo" alt="The SCLLLT15 organising committee"></x-photo>
+    <!-- To fill in: names and roles under each group, once the committee agrees to be listed. -->
     <div class="org">
-      <div class="org-row rv"><div><h3>Faculty committee</h3><p class="muted mt-1 small">Academic oversight and review</p></div>
-        <div class="slots"><span class="slot">Name · Role</span><span class="slot">Name · Role</span><span class="slot">Name · Role</span><span class="slot">Name · Role</span></div></div>
-      <div class="org-row rv"><div><h3>Student committee</h3><p class="muted mt-1 small">Organisation on the day</p></div>
-        <div class="slots"><span class="slot">Name · Role</span><span class="slot">Name · Role</span><span class="slot">Name · Role</span><span class="slot">Name · Role</span><span class="slot">Name · Role</span><span class="slot">Name · Role</span></div></div>
-      <div class="org-row rv"><div><h3>Publicity</h3><p class="muted mt-1 small">Posters, social media and this website</p></div>
-        <div class="slots"><span class="slot">Name · Role</span><span class="slot">Name · Role</span><span class="slot">Name · Role</span></div></div>
+      <div class="org-row rv"><h3>Faculty committee</h3><p class="muted">Academic oversight, and the review of every abstract.</p></div>
+      <div class="org-row rv"><h3>Student committee</h3><p class="muted">Everything on the day: the halls, the posters, the timing, the welcome.</p></div>
+      <div class="org-row rv"><h3>Publicity</h3><p class="muted">Posters, social media and this website.</p></div>
     </div>
+    <p class="quiet-note rv mt-3">Their names appear here once the committee has agreed to be listed. Until then, every question reaches them at <a href="mailto:{{site.email}}">{{site.email}}</a>.</p>
   </div>
 </section>
 

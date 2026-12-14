@@ -6,11 +6,11 @@ Everything runs in the browser on your computer. Photos you add are not uploaded
 
 ## Open it
 
-- Run `npm run dev` in the website folder, then open `http://localhost:8080/studio/` (or use the "Design studio" link in the footer).
+- Run `npm run dev` in the website folder, then open `http://localhost:8080/studio/` (the library) and pick Static (or use the "Design studio" link in the footer).
 - You need Node.js 18 or newer (the LTS version from nodejs.org). Nothing else to install.
 - Opening the file straight from the folder also works, but the browser then blocks the fonts, so use `npm run dev`.
 
-On the website it lives at `/studio/`, linked only from the footer, with a `noindex` tag. The source is `src/studio/`; see `AGENTS.md` in the root.
+On the website it lives at `/studio/static/`, reached from the library at `/studio/`, linked only from the footer, with a `noindex` tag. The source is `src/studio/`; see `AGENTS.md` in the root.
 
 ## Videos
 
@@ -105,5 +105,5 @@ Every layout can be shown in **12 colour themes**, **12 type pairings** (each wi
 
 ## Files
 
-- `src/studio/` – the studio itself. The website build copies it to `dist/studio/` and fills in `js/site-data.js` from `site.json`.
-- `docs/STUDIO-CREDITS.md` – fonts, code and licences. The font licence texts are in `src/studio/fonts/licences/`.
+- `src/studio/static/` – the studio itself (with `src/studio/shared/` for what both studios use). The website build copies it to `dist/studio/` and fills in `js/site-data.js` from `site.json`.
+- `docs/STUDIO-CREDITS.md` – fonts, code and licences. The font licence texts are in `src/studio/shared/fonts/licences/`.

@@ -25,15 +25,6 @@
     clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 3200);
   }
 
-  /* ---------- the header logo plays the opening again ----------
-     From any page it opens the home page with ?splash=1, which plays the full opening (a calm, fade-only
-     one with reduced motion). A new tab, or a click with a modifier key, opens the home page as usual. */
-  $$('.hdr .brand').forEach(a => a.addEventListener('click', e => {
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    location.assign(a.getAttribute('href').split(/[?#]/)[0] + '?splash=1');
-  }));
-
   /* ---------- header ---------- */
   const hdr = $('#hdr');
   // The header never moves. It only turns solid once the page has scrolled, and the two thresholds
