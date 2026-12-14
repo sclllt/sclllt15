@@ -1,58 +1,91 @@
 # SCLLLT15 Motion (the animation studio)
 
 Makes short videos for the conference: Reels and Stories (9:16), feed posts (4:5), square (1:1) and
-landscape for the hall screens (16:9), in English, Arabic or both. It runs in the browser; nothing is
-uploaded. Open it at `/studio/animated/` (with `npm run dev`: http://localhost:8080/studio/animated/), from the Animated tab of the library at `/studio/`,
-or from the **Motion** button in the still studio.
+landscape (16:9), in English or Arabic. It runs in the browser; nothing is uploaded. Open it at
+`/studio/animated/` (with `npm run dev`: http://localhost:8080/studio/animated/), from the Animated tab
+of the library at `/studio/`, or from the Motion link in the still studio.
 
 ## Using it
 
-1. **New** shows ten ready-made videos: call for papers, days to go, last call, speaker announcement,
-   I'm presenting, word of the day, thank you, photo recap, hall screen loop, or one layout to start from.
-2. Click a scene to change its words, colours, artwork, motion, camera, length and the transition into
-   the next scene. **Right-click** a scene, in the list, on the timeline or on the picture, for everything
-   else: edit, play just this scene, motion, camera, transition, length, words leaving before the next
-   scene, change the layout (keeping the words and timing), duplicate, move, delete.
-3. **Drag** a scene on the timeline or in the list to move it; drag the right edge of a timeline block
-   to change its length (it snaps to the beat; hold Alt to stop it). The label between two scenes in the
-   list changes the transition. Drop photos anywhere to add photo scenes; drop an audio file to use it.
-4. **Motion** (how the parts arrive): Calm, Rise, Words, Typewriter, Wipe, Focus pull, Pop, Count up,
-   Still. **Camera** (how the whole scene moves): Still, Push in, Drift, Depth. **Transitions**: Fade,
-   Slide up, Push, Wipe, Iris, Zoom, Blinds, Flash, Cut; moves get motion blur in the exported video.
-5. The shape (9:16, 4:5, 1:1, 16:9), the language and, if you like, one colour theme for every scene are
-   chosen at the top. Every scene reflows to the shape.
-6. **Sound**: *Made here* composes original music in seven moods (Calm, Bright, Pulse, Cinematic,
-   Lo-fi, Maqam in Hijaz with a frame drum, Clock), arranged around the video: a swell into each cut and
-   a held chord at the end. It is ours to use anywhere. *Your file* takes any audio file, finds its beat
-   and makes a credit line. **Picture and sound together**: a whoosh on every transition, words arriving
-   on the beat, and how much the picture reacts to the music (the background and headline pulse with it).
-   **Cut on the beat** changes the scene lengths so every cut lands on a beat.
-7. **Make the video** writes an MP4 frame by frame (exact timing, usually faster than the video plays,
-   with sound). Where the browser cannot do that, it records the video while it plays. A single frame
-   can be saved as PNG.
+1. **The wizard** (New, or N) asks four things:
+   - what the video is for: call for papers, last call, days to go, speaker announcement, I'm presenting,
+     welcome to Oman, photo recap, thank you, save the date, or your own lines;
+   - its shape and length (15, 30, 45 or 60 seconds) and its language;
+   - its words and photos, already written from the conference's facts (change anything; put `*stars*`
+     around words to make them gold; untick optional scenes);
+   - its feel: Epic, Uplifting, Omani heritage, Energetic, or Calm and elegant, and the music (chosen for
+     you, picked from the library, or none).
+   **Make my video** writes the scenes, remixes the music to them and plays the result.
+2. **Remix** (R) draws a new take from the same feel: another cut of the music, other backgrounds, word
+   moves and transitions. Your words, scenes and track stay. Undo brings the last take back.
+3. **The editor.** Scenes on the left; the picture, the timeline and the music under it; on the right the
+   selected scene (**Scene**), the whole video's **Look** and the **Music**.
+   - Scene: its kind, words, photo, how the words move (Rise, Swirl in, Punch on the beat, One word at a
+     time, Assemble, Trailer, Gold sweep, Words, Typewriter, Flicker), its moving background (Swirl, Gold
+     galaxy, Silk, Light rays, Ink, Aurora, Soft colour, Dunes, Star tunnel, Plain, Photo), the transition
+     into the next scene (Swirl, Liquid, Gold burn, Zoom punch, Whip pan, Push up, Ripple, Star iris,
+     Kaleidoscope, Glitch, Flash, Fade, Cut), its length in bars, and whether it is **the climax**.
+   - Look: the feel, the colours, the type, glow, film grain, vignette, the flash on the climax, and the
+     SCLLLT15 line at the top.
+   - Music: what is playing and its credit (Copy the credit), the shape of the remix, Another cut, Cut on
+     the beat, volumes, how much the picture reacts, the library (listen to the strongest part of any
+     track), and your own music file.
+   Right-click a scene (in the list or on the timeline) for everything else; drag scenes in the list to
+   reorder them and drag the right edge of a timeline block to change its length. Drop photos on the page
+   to add photo scenes, or an audio file to use it as the music.
+4. **Make the video** (Ctrl+E) writes an MP4 frame by frame (exact timing, usually faster than the video
+   plays, with sound) or, where the browser cannot, records it while it plays. A frame can be saved as
+   PNG. The dialog lists the credits to put in the caption.
 
-Keys (press **?** for the list): Space play or pause, P play the selected scene, arrows step a frame
-(Shift: a second), [ and ] previous or next scene, Enter edit the words, Ctrl+D duplicate, Delete,
-Alt+arrows move the scene, M sound, L loop, Ctrl+Z and Ctrl+Shift+Z undo and redo, Ctrl+E make the
-video, N new.
+Keys (press **?**): Space, arrows (Shift: a second), Home/End, [ and ], R remix, N new, Ctrl+D,
+Delete, Alt+arrows, M, L, Ctrl+Z / Ctrl+Shift+Z, Ctrl+E.
+
+## How the music works
+
+The library (`music/`) is 39 real recordings: Kevin MacLeod (incompetech, CC BY 4.0), Alexander
+Nakarada (CC BY 4.0) and OpenGameArt composers (CC BY 3.0 and CC0). Credits: `docs/STUDIO-CREDITS.md`.
+Each track was loudness-matched to -14 LUFS and mapped offline by `tools/music/analyze.py` (librosa):
+its beats and bars, how big each bar is, how much each bar rises over the ones before it, and the
+**joins**: pairs of bars where one can follow the other without a seam you hear (compared beat by beat
+on timbre, harmony and loudness).
+
+For a video, every scene lasts whole bars, so every cut lands on a downbeat. The remix (`audio.js`,
+`arrange`) is a search over the bars: it starts at the track's start, takes exactly as many bars as the
+scenes need, follows a shape (rise to the climax, big all the way, slow build, gentle), puts the biggest
+rise of the music on the first bar of the scene marked as the climax, and ends on the track's own last
+bars and ring-out. When the joins cannot reach the ending, it ends on a big bar with a hit and a reverb
+tail instead. The mix then adds what an editor would: the music dips and closes before the climax and
+opens on it, a reversed swell made from the climax's own first beat leads into it, an impact lands on it,
+whooshes sit under the transitions, ticks and pops under words that land on the beat. Nothing is
+synthesised. People's own music is mapped in the browser in the same way (beats, bars, joins).
 
 ## How it is built
 
-- `src/studio/animated/`, copied with the rest of `src/studio/` by `build.mjs`. It loads the engine, artwork,
-  layouts, fonts, photos and conference facts from `../shared/`, so a change there reaches both studios.
-- `js/motion.js`: the timeline. `renderFrame(ctx, project, t)` draws any moment; the preview and the
-  export call the same function. A scene is a still-studio state plus `motion` (calm, rise, wipe, focus,
-  still), `dur`, `trans` (fade, wipe, push, zoom, cut) and `transDur`. Parts enter in reading order
-  (right to left in Arabic); text enters line by line in masked bands, so Arabic lines stay joined;
-  backgrounds drift slowly; numbers count up.
-- `js/mp4.js`: a small MP4 writer for H.264 and AAC from WebCodecs (no library). `js/export.js`: the
-  frame-by-frame encoder, the capability probe and the MediaRecorder fallback.
-- `js/sound.js`: the music made with Web Audio (arranged around the cuts), file import, beat finding,
-  transition sounds, the final mix, and the energy curve (60 a second) the picture reacts to. The mix the
-  preview plays is the same one the export writes.
-- `js/reels.js`: the ready-made videos. `js/app.js`: the editor.
-- The project saves itself in the browser (`localStorage`, key `sclllt15-motion`). Audio files are
-  not kept between visits; photos are, unless they are too big for the browser's storage.
+- `js/gl.js`: WebGL2. Background shaders in the theme's colours, transition shaders, and a finishing pass
+  (glow from the bright parts at a quarter size, grain, vignette, colour fringing and a zoom on the beat
+  and the climax).
+- `js/kinetic.js`: the words and shapes of each scene on a transparent 2D canvas: the scene kinds, their
+  layout for each shape, the word moves, the mark, rings, arches and the brand line. Arabic moves by word
+  or line, so its letters stay joined.
+- `js/render.js`: `plan(project, remix)` is the timeline (cuts on bars, transitions centred on their
+  cuts); `player(canvas).frame(project, t, …)` draws any moment. The preview, the thumbnails and the
+  export all use it.
+- `js/audio.js`: the library, the maps, `arrange` (the remix), `render` (the mix), and the curves the
+  picture reacts to.
+- `js/director.js`: the purposes, the feels, `script` (the wizard's answers to scenes and bars),
+  `dress` and `remix` (looks drawn from a feel) and `music` (remix, plan and mix for a project).
+- `js/app.js`: the wizard and the editor. `js/export.js` + `js/mp4.js`: MP4 through WebCodecs.
+- `js/motion.js`: the first motion engine, kept so projects made with it still open (their scenes become
+  still-studio layout scenes) and for the library's still-layout previews.
+- Projects save in the browser's IndexedDB with the studio library (kind `animated`, `v: 2`); your own
+  music is kept there too, and included in backups made from the library.
 
-Checked on 14 December 2026 in Chrome: an exported MP4 read by ffprobe as H.264 High, 30 fps, with
-AAC-LC 48 kHz stereo, decoding without errors. Not yet tried on a real iPad or uploaded to Instagram.
+To add or change music: put the files in a folder, add them to `tools/music/manifest.json` (id, file,
+title, artist, mood, licence, licence_url, source, credit, desc) and run
+`python tools/music/analyze.py SRC_DIR src/studio/animated/music tools/music/manifest.json`
+(needs ffmpeg and librosa; uses beat_this for beats and downbeats when it is installed).
+
+Checked on 14 December 2026 in headless Chrome: the wizard from start to a playing video in about 4 s;
+a 29 s reel exported in 3.5 s at 540 × 960, read by ffprobe as H.264 with AAC and decoding without
+errors; the remix tested on every track at 15, 30 and 60 s, landing the climax on the hero bar. Not yet
+tried on a real iPad, Safari or Instagram.

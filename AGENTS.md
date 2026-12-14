@@ -173,8 +173,8 @@ family: slow, eased, drawn lines, no bouncing.
 
 - Source: `src/studio/animated/`. It loads the shared scripts and fonts from `../shared/`, so renaming those files or the `SCL` API breaks it.
 - Same rules as the studio: linked only from the studio's header ("Motion"), noindex, not in menus, search or the sitemap.
-- `motion.js` renders any moment from a project; `export.js` + `mp4.js` write MP4 through WebCodecs; `sound.js` makes music with Web Audio and finds beats; `reels.js` holds the ready-made videos. See `docs/ANIMATION-STUDIO.md`.
-- No libraries, no synthesised music, nothing fetched from music services: the library is bundled, CC0. Ready-made reels must not invent facts (numbers, names): use the site's facts or neutral words.
+- A wizard writes each video from a purpose and a feel; `gl.js` (WebGL2 backgrounds, transitions, glow), `kinetic.js` (words and shapes), `render.js` (timeline and frames), `audio.js` (the music library and the bar-by-bar remix), `director.js` (purposes, feels, scripts), `app.js` (wizard and editor), `export.js` + `mp4.js` (MP4). `motion.js` is the first engine, kept for old projects. See `docs/ANIMATION-STUDIO.md`.
+- No libraries, no synthesised music. The music is real recordings (CC BY or CC0, credited in `docs/STUDIO-CREDITS.md`), each with a map from `tools/music/analyze.py`; add tracks through `tools/music/manifest.json`. Scripts must not invent facts (numbers, names): use the site's facts or neutral words.
 
 ## Common changes
 

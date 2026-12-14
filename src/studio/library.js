@@ -31,7 +31,7 @@
     const g = $('#grid'); g.innerHTML = '';
     const hello = $('#hello'); hello.innerHTML = '';
     hello.append(h('h1', kind === 'static' ? 'Designs that print and post.' : 'Videos that move.'),
-      h('p', kind === 'static' ? 'Posters, Instagram posts, badges, certificates and signs, drawn with the conference’s own words, colours and artwork.' : 'Reels, Stories and hall-screen loops made from the same layouts, with music, transitions and the beat.'));
+      h('p', kind === 'static' ? 'Posters, Instagram posts, badges, certificates and signs, drawn with the conference’s own words, colours and artwork.' : 'Reels, Stories and landscape videos. Pick what it is for and a feel: the studio writes the scenes, remixes real music to them and lands the big moment on the beat.'));
     if (!list.length && !q) g.append(h('div.empty', h('b', kind === 'static' ? 'No designs yet.' : 'No videos yet.'), h('span', 'Start from one of the ideas below. Everything you make is kept in this browser.')));
     else if (!list.length) g.append(h('div.empty', h('b', 'Nothing matches.'), h('span', 'Try fewer letters.')));
     // the new card always comes first
@@ -55,19 +55,31 @@
 
   /* quick starts: a few layouts or ready-made videos, drawn for real */
   const STATIC_STARTS = [['post-editorial', 'Instagram post'], ['story-bold', 'Story'], ['poster-arch', 'Poster'], ['speaker-arch', 'Speaker card'], ['badge-art', 'Name badge'], ['cert-gold', 'Certificate']];
-  const ANIM_STARTS = [['cfp', 'Call for papers'], ['countdown', 'Days to go'], ['speaker', 'Speaker announcement'], ['recap', 'Photo recap'], ['thanks', 'Thank you'], ['hall', 'Hall screen loop']];
+  const ANIM_STARTS = [['cfp', 'Call for papers', 'epic'], ['deadline', 'Last call', 'energetic'], ['countdown', 'Days to go', 'uplifting'], ['speaker', 'Speaker announcement', 'epic'], ['welcome', 'Welcome to Oman', 'heritage'], ['thanks', 'Thank you', 'calm']];
+  /* the animated quick starts are drawn by the motion studio's own renderer: one frame from the climax */
+  let gp = null, fontsP = null;
+  async function motionPreview(id, vibe, box) {
+    const D = G.MOTION_DIRECTOR, RN = G.MOTION_RENDER; if (!D || !RN || !G.MOTION_GL || !G.MOTION_GL.supported()) return;
+    fontsP = fontsP || SCL.loadFonts('shared/fonts/').catch(() => { });
+    await fontsP;
+    const p = D.script({ purpose: id, fmt: 'story', lang: 'en', seconds: 15, vibe, seed: 11, trackId: 'none' }, 2);
+    await SCL.preload(G.MOTION_KINETIC.photos(p));
+    gp = gp || RN.player(document.createElement('canvas'), { preserve: true });
+    const plan = RN.plan(p, null), it = plan.items.find(x => x.scene.hero) || plan.items[0];
+    gp.frame(p, it.start + Math.min(it.len * 0.8, 2.6), { plan, scale: 0.24 });
+    const c = document.createElement('canvas'); c.width = gp.canvas.width; c.height = gp.canvas.height; c.getContext('2d').drawImage(gp.canvas, 0, 0); box.append(c);
+  }
   function renderStarts() {
     const box = $('#starts'); box.innerHTML = '';
     const items = kind === 'static' ? STATIC_STARTS : ANIM_STARTS;
-    box.append(h('h2', kind === 'static' ? 'Start from a layout' : 'Start from a ready-made video'));
+    box.append(h('h2', kind === 'static' ? 'Start from a layout' : 'Start a video: the wizard writes it and cuts the music'));
     const row = h('div.starts');
-    for (const [id, label] of items) {
-      const href = kind === 'static' ? `static/?new#tpl=${id}` : `animated/?new&reel=${id}`;
+    for (const [id, label, vibe] of items) {
+      const href = kind === 'static' ? `static/?new#tpl=${id}` : `animated/?new&purpose=${id}`;
       const c = h('a.start', { href }, h('div.pic'), h('b', label));
       row.append(c);
       if (kind === 'static' && SCL.tplById) requestAnimationFrame(() => { try { const t = SCL.tplById(id), st = SCL.defaultState(t.id); const cv = SCL.toCanvas(SCL.build(st), { width: 260 }); c.querySelector('.pic').append(cv); } catch (e) { } });
-      else if (G.MOTION && G.MOTION_REELS) requestAnimationFrame(() => { try { const r = G.MOTION_REELS.find(x => x.id === id), M = G.MOTION, p = { fmt: r.fmt, lang: 'en', theme: '', scenes: r.scenes.map(f => f()) }, f = M.FORMATS[p.fmt], k = 260 / Math.max(f.w, f.h), cv = document.createElement('canvas');
-        cv.width = Math.round(f.w * k); cv.height = Math.round(f.h * k); const s0 = p.scenes[0]; M.renderFrame(cv.getContext('2d'), p, Math.min(s0.dur - 0.05, 2.8), { scale: k, fast: true }); c.querySelector('.pic').append(cv); } catch (e) { console.warn(e); } });
+      else motionPreview(id, vibe, c.querySelector('.pic')).catch(e => console.warn(e));
     }
     box.append(row);
   }

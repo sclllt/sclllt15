@@ -33,33 +33,49 @@ Used in the studios (`src/studio/shared/photos/`) and, six of them, on the site 
 
 ## Music (animation studio)
 
-Public-domain music (CC0 1.0) from FreePD.com, which closed in 2025; files from the Internet Archive copy. Each track is an 80-second edit, loudness-matched, with a fade at the end.
+Real recordings, loudness-matched to -14 LUFS and mapped for remixing by `tools/music/analyze.py`. Full credit lines: `docs/STUDIO-CREDITS.md`.
 
-| Track | Composer | Licence |
-|---|---|---|
-| Fresh Focus | Kevin MacLeod | CC0 1.0 |
-| Inventing Flight | Bryan Teoh | CC0 1.0 |
-| River Meditation | Jason Shaw | CC0 1.0 |
-| Lovely Piano Song | Rafael Krux | CC0 1.0 |
-| Shining Stars | Rafael Krux | CC0 1.0 |
-| Motions | Rafael Krux | CC0 1.0 |
-| Heroic Adventure | Rafael Krux | CC0 1.0 |
-| New Hero in Town | Kevin MacLeod | CC0 1.0 |
-| Strength of the Titans | Kevin MacLeod | CC0 1.0 |
-| Arpent | Kevin MacLeod | CC0 1.0 |
-| Backbeat | Kevin MacLeod | CC0 1.0 |
-| Beat One | Kevin MacLeod | CC0 1.0 |
-| 3 am West End | statusq | CC0 1.0 |
-| Meditating Beat | Kevin MacLeod | CC0 1.0 |
-| Bass Meant Jazz | Kevin MacLeod | CC0 1.0 |
-| Night in Venice | Kevin MacLeod | CC0 1.0 |
-| Desert Conflict | Rafael Krux | CC0 1.0 |
-| Desert Fox | Rafael Krux | CC0 1.0 |
-| Desert Fox Underscore | Rafael Krux | CC0 1.0 |
-| Happy Whistling Ukulele | Rafael Krux | CC0 1.0 |
-| And Just Like That | Bryan Teoh | CC0 1.0 |
-| Inspiration | Rafael Krux | CC0 1.0 |
-| Funky Energy Loop | Kevin MacLeod | CC0 1.0 |
+| Track | Composer | Licence | Source |
+|---|---|---|---|
+| Achievement | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/achievement/ |
+| Heroic Demise | Matthew Pablo | CC BY 3.0 | https://opengameart.org/content/heroic-demise-updated-version |
+| Battle Theme A | cynicmusic | CC0 | https://opengameart.org/content/battle-theme-a |
+| Five Armies | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Heroic Age | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Clash Defiant | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Unholy Knight | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Strength of the Titans | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Lord of the Land | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Before The Storm | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/before-the-storm/ |
+| Electrorchestra | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/electrorchestra/ |
+| Volatile Reaction | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Exciting Trailer | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Around The Globe | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/around-the-globe/ |
+| Inspired | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Fanfare for Space | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Ascending the Vale | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Crossing the Chasm | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Wholesome | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Better Times | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/better-times/ |
+| Long Road Ahead B | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Truth of the Legend | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Sandstorm | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/sandstorm/ |
+| The Desert | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/the-desert/ |
+| Return of the Mummy | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Hidden Wonders | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Mystery Bazaar | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Shifting Sands of Ma-Kali | HitCtrl | CC BY 3.0 | https://opengameart.org/content/shifting-sands-of-ma-kali |
+| Curse of the Scarab | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Desert City | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Chemical X | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/chemical-x/ |
+| Dance | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/dance/ |
+| Follow The Sun | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/follow-the-sun/ |
+| Raving Energy | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Realizer | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Rocket | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Fearless First | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
+| Blue Hour | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/blue-hour/ |
+| Lightless Dawn | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
 
 ## Sound effects (animation studio)
 

@@ -1,663 +1,603 @@
-/* SCLLLT15 Motion: the editor. Scenes on the left, the player and the timeline in the middle, the selected
-   scene on the right. Right-click a scene (in the list, on the timeline or on the picture) for its menu;
-   drag scenes to reorder them and drag their edges to change their length. The project saves itself in
-   this browser; photos and sound never leave the device. */
+/* SCLLLT15 Motion: the studio. A wizard asks what the video is for, its shape and length, its words and its
+   feel, and the director writes it; the editor then shows it playing, with the scenes on the left, the
+   timeline and the music under the picture, and the selected scene, the look and the music on the right.
+   Remix draws a new take from the same feel. Projects save themselves in this browser. */
 (function (G) {
   'use strict';
-  const SCL = G.SCL, M = G.MOTION, X = G.MOTION_EXPORT, SND = G.MOTION_SOUND, REELS = G.MOTION_REELS;
-  const KEY = 'sclllt15-motion', $ = s => document.querySelector(s);
+  const SCL = G.SCL, K = G.MOTION_KINETIC, GLm = G.MOTION_GL, RN = G.MOTION_RENDER, D = G.MOTION_DIRECTOR, A = G.MOTION_AUDIO, X = G.MOTION_EXPORT, IO = SCL.io;
+  const $ = s => document.querySelector(s);
   const h = (tag, a, ...kids) => {
-    const [t, ...cls] = tag.split('.'); const e = document.createElement(t || 'div'); if (cls.length) e.className = cls.join(' ');
+    const [t0, ...cls] = tag.split('.'); const [t, id] = t0.split('#'); const e = document.createElement(t || 'div'); if (id) e.id = id; if (cls.length) e.className = cls.join(' ');
     if (a && (typeof a !== 'object' || a instanceof Node || Array.isArray(a))) { kids.unshift(a); a = null; }
-    for (const [k, v] of Object.entries(a || {})) { if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'style') Object.assign(e.style, v); else if (k in e && k !== 'list') e[k] = v; else e.setAttribute(k, v === true ? '' : v); }
+    for (const [k, v] of Object.entries(a || {})) { if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'style') Object.assign(e.style, v); else if (k === 'html') e.innerHTML = v; else if (k in e && k !== 'list') e[k] = v; else e.setAttribute(k, v === true ? '' : v); }
     for (const c of kids.flat()) if (c != null && c !== false) e.append(c instanceof Node ? c : document.createTextNode(c));
     return e;
   };
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const fmtT = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform), MOD = isMac ? '⌘' : 'Ctrl';
+  const ICON = {
+    play: '<svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg>', pause: '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>',
+    dice: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/></svg>',
+    star: '<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.5 6 .8-4.4 4.1 1.1 5.9L12 17l-5.3 2.8 1.1-5.9L3.4 9.8l6-.8z"/></svg>'
+  };
 
   /* ---------- state ---------- */
-  let P = null, sel = 0, t = 0, playing = false, loop = true, muted = false;
-  let sound = { kind: 'library', trackId: 'inspiration', volume: 0.9, offset: 0, source: null, sfx: true, sfxVolume: 0.7, react: 0.5, sync: true };
-  let track = null, fileTrack = null, mixBuf = null, music = null;
+  let P = null, M = null, sel = 0, t = 0, playing = false, loop = true, muted = false, tab = 'scene', planDirty = false;
   const undo = [], redo = [];
-  const strip = p => ({ ...p, scenes: p.scenes.map(s => { const { _v, _noFade, ...r } = s; return r; }) });
-  const snap = () => JSON.stringify({ P: strip(P), sound: { ...sound } });
+  const strip = p => JSON.parse(JSON.stringify(p, (k, v) => k[0] === '_' ? undefined : v));
+  const snap = () => JSON.stringify(strip(P));
   let lastSnap = '';
-  function commit() { const s = snap(); if (s === lastSnap) return; if (lastSnap) undo.push(lastSnap); if (undo.length > 80) undo.shift(); redo.length = 0; lastSnap = s; save(); }
-  function restore(s) { const o = JSON.parse(s); P = o.P; sound = { ...sound, ...o.sound }; sel = Math.min(sel, P.scenes.length - 1); lastSnap = s; save(); renderAll(); renderSound(); refreshMusic(); }
-  /* the project is saved as one record in the studio's shared library (IndexedDB), with a thumbnail */
-  const IO = SCL.io, LAST = 'sclllt15-motion-last';
-  let doc = { id: null, name: 'Untitled video', created: 0 }, saveT = 0;
-  function save() { clearTimeout(saveT); $('#saved-note') && ($('#saved-note').textContent = 'Saving…'); saveT = setTimeout(saveNow, 900); }
-  async function saveNow() {
-    clearTimeout(saveT); if (!doc.id) return;
-    let thumb = null; try { const f = M.FORMATS[P.fmt], c = document.createElement('canvas'), k = 240 / Math.max(f.w, f.h); c.width = Math.round(f.w * k); c.height = Math.round(f.h * k); const pl = M.plan(P); const it0 = pl.items[0]; M.renderFrame(c.getContext('2d'), P, Math.min(it0.end - 0.05, it0.start + Math.min(it0.scene.dur * 0.85, 3.2)), { scale: k, plan: pl, fast: true, music }); thumb = c.toDataURL('image/jpeg', 0.78); } catch (e) { }
-    const rec = { id: doc.id, kind: 'animated', name: ($('#doc-name') && $('#doc-name').value.trim()) || doc.name || 'Untitled video', created: doc.created || Date.now(), updated: Date.now(), thumb, project: strip(P), sound: { ...sound }, total: M.plan(P).total };
-    doc.name = rec.name;
-    try { await IO.saveDesign(rec); localStorage.setItem(LAST, doc.id); $('#saved-note') && ($('#saved-note').textContent = 'Saved'); }
-    catch (e) { $('#saved-note') && ($('#saved-note').textContent = 'Not saved'); toast('This browser would not save the project. It may be out of space.'); }
-  }
-  function startProject(p, name) { doc = { id: IO.uid(), name: name || 'Untitled video', created: Date.now() }; P = p; sel = 0; t = 0; undo.length = 0; redo.length = 0; lastSnap = ''; $('#doc-name') && ($('#doc-name').value = doc.name); }
-  const fromReel = r => ({ reel: r.id, fmt: r.fmt, lang: P ? P.lang : 'en', theme: '', scenes: r.scenes.map(f => f()) });
+  function commit(o = {}) { const s = snap(); if (s === lastSnap) return; if (lastSnap) undo.push(lastSnap); if (undo.length > 80) undo.shift(); redo.length = 0; lastSnap = s; planDirty = true; save(); if (o.music !== false) refresh(); renderUndo(); }
+  function restore(s) { P = JSON.parse(s); lastSnap = s; sel = Math.min(sel, P.scenes.length - 1); planDirty = true; save(); renderAll(); refresh(true); }
   const cur = () => P.scenes[sel];
-  const newId = () => 's' + Math.random().toString(36).slice(2, 9);
 
-  /* ---------- the player ---------- */
-  const cv = $('#cv'), ctx = cv.getContext('2d');
-  let plan = null;
-  function sizeBoard() {
-    const f = M.FORMATS[P.fmt], b = $('#board').getBoundingClientRect(), dpr = Math.min(2, G.devicePixelRatio || 1);
-    const s = Math.min((b.width - 44) / f.w, (b.height - 44) / f.h); const w = Math.max(80, Math.floor(f.w * s)), hh = Math.max(80, Math.floor(f.h * s));
-    cv.style.width = w + 'px'; cv.style.height = hh + 'px'; cv.width = Math.round(w * dpr); cv.height = Math.round(hh * dpr);
+  /* ---------- saving: one record in the studio's library (IndexedDB), with a thumbnail ---------- */
+  const LAST = 'sclllt15-motion-last';
+  let doc = { id: null, name: 'Untitled video', created: 0 }, saveT = 0;
+  function save() { clearTimeout(saveT); $('#saved-note').textContent = 'Saving…'; saveT = setTimeout(saveNow, 900); }
+  async function saveNow() {
+    clearTimeout(saveT); if (!doc.id || !P) return;
+    let thumb = null; try { thumb = await frameURL(heroTime(), 0.24); } catch (e) { }
+    const rec = { id: doc.id, kind: 'animated', v: 2, name: ($('#doc-name').value.trim()) || doc.name || 'Untitled video', created: doc.created || Date.now(), updated: Date.now(), thumb, project: strip(P), total: M ? M.plan.total : 0 };
+    doc.name = rec.name;
+    try { await IO.saveDesign(rec); localStorage.setItem(LAST, doc.id); $('#saved-note').textContent = 'Saved'; }
+    catch (e) { $('#saved-note').textContent = 'Not saved'; toast('This browser would not save the project. It may be out of space.'); }
   }
+  function startProject(p, name) { doc = { id: IO.uid(), name: name || 'Untitled video', created: Date.now() }; P = p; sel = 0; t = 0; undo.length = 0; redo.length = 0; lastSnap = ''; $('#doc-name').value = doc.name; M = null; planDirty = true; }
+  /* projects made by the first motion studio: their scenes become still-studio layout scenes */
+  const OLD_T = { fade: 'fade', slide: 'push', push: 'whip', wipe: 'liquid', iris: 'star', zoom: 'zoom', blinds: 'glitch', flash: 'flash', cut: 'cut' };
+  function migrate(rec) {
+    const o = rec.project || {};
+    return { v: 2, fmt: o.fmt || 'story', lang: o.lang || 'en', theme: o.theme || 'navy', legacyTheme: !!o.theme, fontset: 'modern', vibe: 'uplifting', brand: false, look: { ...D.VIBES.uplifting.look },
+      music: { kind: 'library', trackId: null, seed: 1, arc: 'build', volume: 0.9, sfx: 0.7, sync: false, react: 0.5 }, seed: 1,
+      scenes: (o.scenes || []).map(s => ({ id: s.id || IO.uid(), type: 'layout', legacy: s, text: {}, dur: s.dur || 4, bars: Math.max(1, Math.round((s.dur || 4) / 2)), trans: { kind: OLD_T[s.trans] || 'fade' } })) };
+  }
+  function loadRecord(r) { startProject(r.v === 2 && r.project && r.project.v === 2 ? r.project : migrate(r), r.name); doc.id = r.id; doc.created = r.created || Date.now(); lastSnap = snap(); }
+
+  /* ---------- music ---------- */
+  const memMedia = {}, fileTracks = new Map();
+  async function getTrack(mu) {
+    if (mu.kind === 'library' && mu.trackId) return A.track(mu.trackId);
+    if (mu.kind === 'file' && mu.mediaId) {
+      if (fileTracks.has(mu.mediaId)) return fileTracks.get(mu.mediaId);
+      const m = memMedia[mu.mediaId] || (await IO.listMedia()).find(x => x.id === mu.mediaId);
+      if (!m) { toast('The music for this video is not in this browser. Add it again under Music.'); throw new Error('missing music'); }
+      const p = A.fromFile(m.data, m.name).then(tr => ({ ...tr, source: { ...tr.source, ...(m.meta || {}) } })); fileTracks.set(mu.mediaId, p); p.catch(() => fileTracks.delete(mu.mediaId)); return p;
+    }
+    return null;
+  }
+  let job = 0, refreshT = 0, showHero = false;
+  function refresh(now) { clearTimeout(refreshT); refreshT = setTimeout(runMusic, now ? 0 : 240); }
+  async function runMusic() {
+    if (!P) return; const my = ++job;
+    busy(P.music.kind === 'none' ? 'Timing the scenes…' : 'Cutting the music to the scenes…');
+    try {
+      if (P.music.kind === 'library' && !P.music.trackId) P.music.trackId = await D.trackFor(P.vibe || 'epic', P.seed || 1);
+      await SCL.preload(K.photos(P));
+      const r = await D.music(P, getTrack);
+      if (my !== job) return;
+      M = r; planDirty = false; t = Math.min(t, M.plan.total);
+      if (showHero) { showHero = false; t = heroTime(); }
+      renderScenes(); renderTimeline(); renderTotal(); if (tab === 'music') renderInspector();
+      if (playing) startAudio(t); else draw();
+      thumbsSoon();
+    } catch (e) { console.error(e); if (my === job) toast('The music could not be made: ' + (e.message || e)); }
+    if (my === job) busy('');
+  }
+  function busy(msg) { const b = $('#busy'); b.textContent = msg; b.hidden = !msg; }
+
+  /* ---------- the picture ---------- */
+  let player = null, thumbP = null, scale = 0.5, draft = false;
+  const planNow = () => { if (!M) return RN.plan(P, null); if (planDirty) { M.plan = RN.plan(P, M.arr && !M.arr.virtual ? M.arr : null); planDirty = false; } return M.plan; };
+  const total = () => M ? M.plan.total : 1;
+  function frameOpts(sc) { return { plan: planNow(), scale: sc, env: M ? M.env : null, intensity: M ? M.intensity : null, react: P.music.react ?? 0.6 }; }
   function draw() {
-    plan = M.plan(P);
-    if (t > plan.total) t = plan.total;
-    const f = M.FORMATS[P.fmt];
-    M.renderFrame(ctx, P, t, { scale: cv.width / f.w, plan, music, fast: playing });
-    $('#time').textContent = fmtT(t) + ' / ' + fmtT(plan.total);
-    $('#head').style.left = (t / plan.total * 100) + '%';
-    const ci = plan.items.findIndex(it => t >= it.start && t < it.end);
-    document.querySelectorAll('.seg-b').forEach((e, i) => { e.classList.toggle('on', i === ci); e.classList.toggle('sel', i === sel); });
+    if (!P || !player) return;
+    try { player.frame(P, t, frameOpts(scale)); } catch (e) { console.error(e); }
+    $('#time').textContent = fmtT(t) + ' / ' + fmtT(total());
+    const hd = $('#head'); if (hd) hd.style.left = (t / total() * 100) + '%';
+    const pl = planNow(), it = pl.items.find(x => t >= x.start && t < x.end); if (it && it.i !== sel && playing) { sel = it.i; markSel(); }
   }
-  let raf = 0, t0 = 0, wall = 0, ac = null, src = null, playTo = null;
-  function play(until) {
-    if (playing) pause(); playing = true; playTo = until ?? null; document.body.classList.add('playing');
-    if (t >= plan.total - 0.05) t = 0;
-    t0 = t; wall = performance.now(); startAudio(t);
-    const tick = () => { t = t0 + (performance.now() - wall) / 1000;
-      if (playTo !== null && t >= playTo) { t = playTo; draw(); return pause(); }
-      if (t >= plan.total) { if (loop && playTo === null) { t0 = 0; t = 0; wall = performance.now(); startAudio(0); } else { t = plan.total; draw(); return pause(); } }
-      draw(); raf = requestAnimationFrame(tick); };
-    tick();
+  function fitStage() {
+    if (!P) return;
+    const b = $('#board').getBoundingClientRect(), F = K.FORMATS[P.fmt], k = Math.min((b.width - 24) / F.w, (b.height - 24) / F.h);
+    const cv = $('#cv'); cv.style.width = Math.round(F.w * k) + 'px'; cv.style.height = Math.round(F.h * k) + 'px';
+    const dpr = Math.min(2, G.devicePixelRatio || 1); scale = clamp(k * dpr, 0.2, 1); if (F.w * F.h * scale * scale > 1.3e6) scale = Math.sqrt(1.3e6 / (F.w * F.h)); if (draft) scale *= 0.6;
+    draw();
   }
-  function pause() { playing = false; playTo = null; document.body.classList.remove('playing'); cancelAnimationFrame(raf); stopAudio(); draw(); }
+  async function frameURL(at, sc) { if (!thumbP) return null; thumbP.frame(P, at, frameOpts(sc)); return thumbP.canvas.toDataURL('image/jpeg', 0.8); }
+  const heroTime = () => { const pl = planNow(), it = pl.items.find(x => x.scene.hero) || pl.items[0]; return it ? Math.min(it.end - 0.1, it.start + Math.min(it.len * 0.75, 2.4)) : 0; };
+
+  /* ---------- playing ---------- */
+  let src = null, clock = { ac: 0, t: 0, perf: 0 }, raf = 0;
   function startAudio(at) {
-    stopAudio(); if (muted || !mixBuf) return;
-    try { ac = ac || new (G.AudioContext || G.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); src = ac.createBufferSource(); src.buffer = mixBuf; src.connect(ac.destination); src.start(0, Math.min(at, mixBuf.duration - 0.01)); } catch (e) { console.warn(e); }
+    stopAudio(); const ac = A.context(); try { ac.resume(); } catch (e) { }
+    clock = { ac: ac.currentTime, t: at, perf: performance.now() };
+    if (!muted && M && M.mix) { src = ac.createBufferSource(); src.buffer = M.mix; src.connect(ac.destination); src.start(0, Math.min(at, M.mix.duration - 0.01)); }
   }
-  function stopAudio() { try { src && src.stop(); } catch (e) { } src = null; }
-  function seek(nt) { t = Math.max(0, Math.min(plan.total, nt)); if (playing) { t0 = t; wall = performance.now(); startAudio(t); } draw(); }
-  const playScene = i => { const it = M.plan(P).items[i]; seek(it.start); play(it.end); };
+  function stopAudio() { if (src) { try { src.stop(); } catch (e) { } src.disconnect(); src = null; } }
+  const clockNow = () => src ? clock.t + (A.context().currentTime - clock.ac) : clock.t + (performance.now() - clock.perf) / 1000;
+  function play() { if (!P || !M) return; if (t >= total() - 0.03) t = 0; playing = true; $('#btn-play').innerHTML = ICON.pause; $('#btn-play').setAttribute('aria-label', 'Pause'); startAudio(t); cancelAnimationFrame(raf); tick(); }
+  function pause() { playing = false; stopAudio(); cancelAnimationFrame(raf); $('#btn-play').innerHTML = ICON.play; $('#btn-play').setAttribute('aria-label', 'Play'); draw(); }
+  function tick() { if (!playing) return; t = clockNow(); if (t >= total()) { if (loop) { t = 0; startAudio(0); } else { t = total(); pause(); return; } } draw(); raf = requestAnimationFrame(tick); }
+  function seek(x) { t = clamp(x, 0, total()); if (playing) startAudio(t); draw(); }
 
-  /* ---------- music: the track, the mix the preview plays, and the beat and energy the picture uses ---------- */
-  // ready-made videos name a mood; each mood has a track from the library
-  const MOOD_TRACK = { calm: 'lovely-piano-song', bright: 'inspiration', pulse: 'beat-one', cinematic: 'heroic-adventure', lofi: '3-am-west-end', maqam: 'desert-fox', ticks: 'meditating-beat' };
-  const soundForReel = r => r.mood === 'none' ? { kind: 'none' } : { kind: 'library', trackId: r.track || MOOD_TRACK[r.mood] || 'inspiration', offset: 0, autoStart: true };
-  let musicJob = 0, trackKey = '';
-  const memMedia = {}; // music added this session, so it still plays when the browser would not store it
-  async function loadTrack() {
-    const key = sound.kind + '|' + (sound.trackId || '') + '|' + (sound.mediaId || '');
-    if (key === trackKey && (track || sound.kind === 'none')) return;
-    trackKey = key; track = null;
-    let tr = null, src = null, missing = false;
-    if (sound.kind === 'library' && sound.trackId) { tr = await SND.library(sound.trackId); src = { ...tr.source }; }
-    else if (sound.kind === 'file' && sound.mediaId) { const m = memMedia[sound.mediaId] || (await IO.listMedia()).find(x => x.id === sound.mediaId); if (m) { tr = await SND.fromFile(m.data, m.name); if (m.meta) src = { ...tr.source, ...m.meta }; } else missing = true; }
-    if (key !== trackKey) return; // a newer pick took over while this one loaded
-    if (missing) { sound.kind = 'none'; toast('The music for this video is not in this browser, so it plays silent. Add the file again under Sound.'); return; }
-    track = tr; if (src) sound.source = src;
+  /* ---------- the whole screen ---------- */
+  function renderAll() { renderTop(); renderScenes(); renderTimeline(); renderInspector(); renderTotal(); renderUndo(); fitStage(); }
+  function renderUndo() { $('#undo').disabled = !undo.length; $('#redo').disabled = !redo.length; }
+  function renderTotal() { const n = P.scenes.length; $('#total').textContent = `${n} scene${n === 1 ? '' : 's'} · ${total().toFixed(1)} s`; }
+  function seg(el, opts, val, on) { el.innerHTML = ''; for (const [v, label, title] of opts) el.append(h('button', { 'aria-pressed': String(v === val), title: title || null, onclick: () => on(v) }, label)); }
+  function renderTop() {
+    seg($('#seg-fmt'), Object.entries(K.FORMATS).map(([k, f]) => [k, f.note, f.label]), P.fmt, v => { P.fmt = v; commit({ music: false }); renderAll(); thumbsSoon(); });
+    seg($('#seg-lang'), [['en', 'EN', 'English'], ['ar', 'ع', 'Arabic']], P.lang, v => switchLang(v));
   }
-  function refreshMusic(force) {
-    const job = ++musicJob;
-    clearTimeout(refreshMusic.t);
-    refreshMusic.t = setTimeout(async () => {
-      const pl = M.plan(P), total = pl.total;
-      try { $('#sound-status') && ($('#sound-status').textContent = sound.kind !== 'none' && !track ? 'Loading the music…' : ''); await loadTrack(); } catch (e) { console.warn(e); track = null; toast('That music could not be loaded.'); }
-      if (job !== musicJob) return;
-      if (track && sound.autoStart) { sound.offset = SND.bestStart(track, total); sound.autoStart = false; renderSound(); }
-      const beats = track && track.beats ? track.beats.map(b => b - (sound.offset || 0)).filter(b => b >= -0.01 && b <= total) : null;
-      const mu0 = { beats, env: null, react: sound.react, sync: sound.sync && !!beats && beats.length > 1 };
-      const cues = sound.sfx ? M.cues(P, { plan: pl, music: mu0 }) : [];
-      const mixed = await SND.mix(track ? { ...track, volume: sound.volume, offset: sound.offset || 0 } : null, total, { cues, sfxVolume: sound.sfxVolume ?? 0.7 });
-      if (job !== musicJob) return;
-      mixBuf = mixed;
-      music = mixBuf ? { ...mu0, env: SND.envelope(mixBuf, total) } : (beats ? mu0 : null);
-      $('#sound-status') && ($('#sound-status').textContent = '');
-      drawWave(); renderTrack(); draw(); if (playing) startAudio(t);
-    }, force ? 0 : 350);
+  function switchLang(v) {
+    if (v === P.lang) return;
+    // the director's own words come back in the other language; words people wrote stay
+    P.lang = v; commit(); renderAll();
+    toast(v === 'ar' ? 'Arabic: the text is laid out right to left. Write or check the Arabic words in each scene.' : 'English.');
   }
 
-  /* ---------- the timeline: waveform, scene blocks with handles, beats ---------- */
-  const wave = h('canvas.wave'); $('#track').prepend(wave);
-  function drawWave() {
-    const r = $('#track').getBoundingClientRect(), dpr = Math.min(2, G.devicePixelRatio || 1);
-    wave.width = Math.max(10, Math.round(r.width * dpr)); wave.height = Math.round(r.height * dpr);
-    const x = wave.getContext('2d'); x.clearRect(0, 0, wave.width, wave.height);
-    if (!mixBuf) return;
-    const d = mixBuf.getChannelData(0), n = wave.width, step = Math.max(1, Math.floor(d.length / n)), mid = wave.height / 2;
-    x.fillStyle = 'rgba(47,110,153,.22)';
-    for (let i = 0; i < n; i++) { let pk = 0; const a = i * step; for (let k = 0; k < step; k += 8) { const v = Math.abs(d[a + k] || 0); if (v > pk) pk = v; } const hh = Math.max(1, pk * mid * 0.95); x.fillRect(i, mid - hh, 1, hh * 2); }
-  }
-  function renderTrack() {
-    plan = M.plan(P);
-    const segs = $('#segs'); segs.innerHTML = '';
-    plan.items.forEach((it, i) => {
-      const b = h('div.seg-b', { style: { left: it.start / plan.total * 100 + '%', width: (it.end - it.start) / plan.total * 100 + '%' }, title: `${sceneName(it.scene)} · ${it.scene.dur.toFixed(1)} s. Drag to move, drag the edge to change its length, right-click for more.`, 'data-i': i },
-        h('span', `${i + 1} · ${sceneName(it.scene)}`), h('i.grip', { 'data-edge': 'r', 'aria-hidden': 'true' }));
-      b.addEventListener('contextmenu', e => { e.preventDefault(); select(i); sceneMenu(e.clientX, e.clientY, i); });
-      segs.append(b);
-    });
-    const bt = $('#beats'); bt.innerHTML = '';
-    if (music && music.beats) music.beats.forEach((b, i) => bt.append(h('i', { className: i % 4 === 0 ? 'down' : '', style: { left: b / plan.total * 100 + '%' } })));
-    $('#total').textContent = plan.total.toFixed(1) + ' s';
-  }
-  /* pointer work on the timeline: scrub, move a block, or stretch it from its edge (snapping to the beat; Alt for free) */
-  (() => {
-    const tr = $('#track'); let mode = null, start = null;
-    const at = e => { const r = tr.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * plan.total; };
-    const beatSnap = (time, e) => { if (e.altKey || !music || !music.beats || music.beats.length < 2) return time; let best = time, bd = 0.12; for (const b of music.beats) { const d = Math.abs(b - time); if (d < bd) { bd = d; best = b; } } return best; };
-    tr.addEventListener('pointerdown', e => {
-      if (e.button !== 0) return;
-      const seg = e.target.closest('.seg-b'), i = seg ? +seg.dataset.i : -1;
-      tr.setPointerCapture(e.pointerId);
-      if (e.target.dataset.edge === 'r') { mode = 'size'; start = { i, x: e.clientX, dur: P.scenes[i].dur }; select(i); return; }
-      if (seg && e.detail >= 2) { select(i); focusWords(); return; }
-      if (seg) { mode = 'maybe-move'; start = { i, x: e.clientX }; }
-      else mode = 'scrub';
-      seek(at(e)); const ci = plan.items.findIndex(it => t >= it.start && t < it.end); if (ci >= 0 && ci !== sel) select(ci);
-    });
-    tr.addEventListener('pointermove', e => {
-      const r = tr.getBoundingClientRect();
-      tip.textContent = fmtT(at(e)); tip.style.left = (e.clientX - r.left) + 'px'; tip.hidden = false;
-      if (!mode) return;
-      if (mode === 'scrub') return seek(at(e));
-      if (mode === 'maybe-move' && Math.abs(e.clientX - start.x) > 6) { mode = 'move'; tr.classList.add('moving'); }
-      if (mode === 'move') {
-        const x = at(e); let to = plan.items.findIndex(it => x < (it.start + it.end) / 2); if (to < 0) to = P.scenes.length - 1;
-        if (to !== start.i) { const [s] = P.scenes.splice(start.i, 1); P.scenes.splice(to, 0, s); start.i = to; sel = to; renderTrack(); draw(); }
-        return;
-      }
-      if (mode === 'size') {
-        const it = plan.items[start.i], dt = (e.clientX - start.x) / r.width * plan.total;
-        let end = beatSnap(it.start + start.dur + dt, e); const nd = Math.max(1, Math.min(20, end - it.start));
-        P.scenes[start.i].dur = +nd.toFixed(2); renderTrack(); draw(); tip.textContent = nd.toFixed(2) + ' s';
-      }
-    });
-    const end = () => { if (mode === 'move' || mode === 'size') { renderScenes(); renderInsp(); commit(); refreshMusic(); } tr.classList.remove('moving'); mode = null; };
-    tr.addEventListener('pointerup', end); tr.addEventListener('pointercancel', end);
-    tr.addEventListener('pointerleave', () => { if (!mode) tip.hidden = true; });
-    tr.addEventListener('keydown', e => { if (e.key === 'ArrowRight') seek(t + (e.shiftKey ? 1 : 1 / 30)); if (e.key === 'ArrowLeft') seek(t - (e.shiftKey ? 1 : 1 / 30)); });
-    const tip = h('div.tip', { hidden: true }); tr.append(tip);
-  })();
-
-  /* ---------- scenes list ---------- */
-  const sceneName = s => s.kind === 'photo' ? 'Photo' : (SCL.tplById(s.state.tpl) || {}).name || 'Layout';
-  function thumb(scene, size = 128) {
-    const f = M.FORMATS[P.fmt], c = document.createElement('canvas'), s = size / Math.max(f.w, f.h);
-    c.width = Math.round(f.w * s); c.height = Math.round(f.h * s);
-    M.renderFrame(c.getContext('2d'), { ...P, scenes: [scene] }, Math.min(scene.dur * 0.8, 2.6), { scale: s, fast: true });
-    return c;
-  }
-  function select(i, quiet) { sel = Math.max(0, Math.min(P.scenes.length - 1, i)); document.querySelectorAll('.scene').forEach((e, k) => e.setAttribute('aria-current', String(k === sel))); renderInsp(); if (!quiet) draw(); }
-  const TR_NAME = id => (M.TRANSITIONS.find(x => x[0] === id) || [0, 'Fade'])[1];
-  let dragFrom = -1;
+  /* ---------- scenes (left) ---------- */
+  const typeLabel = s => (K.TYPES[s.type] || {}).label || s.type;
+  const firstWords = s => { const T = s.text || {}; const v = T.line || T.title || T.caption || T.name || T.quote || T.label || T.kicker || (T.items || '').split('\n')[0] || (s.type === 'layout' ? 'Still-studio layout' : ''); return String(v).replace(/\*/g, ''); };
   function renderScenes() {
     const ol = $('#scenes'); ol.innerHTML = '';
     P.scenes.forEach((s, i) => {
-      const li = h('li.scene', { 'aria-current': i === sel ? 'true' : 'false', tabindex: 0, draggable: true,
-        onclick: () => { select(i); const it = M.plan(P).items[i]; seek(it.start + Math.min(it.scene.dur * 0.6, 2.2)); },
-        ondblclick: () => focusWords(),
-        oncontextmenu: e => { e.preventDefault(); select(i); sceneMenu(e.clientX, e.clientY, i); },
-        onkeydown: e => { if (e.key === 'Enter') e.currentTarget.click(); },
-        ondragstart: e => { dragFrom = i; e.dataTransfer.effectAllowed = 'move'; e.currentTarget.classList.add('dragging'); },
-        ondragend: e => { e.currentTarget.classList.remove('dragging'); document.querySelectorAll('.scene').forEach(x => x.classList.remove('drop-above', 'drop-below')); },
-        ondragover: e => { if (dragFrom < 0) return; e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(), below = e.clientY > r.top + r.height / 2; e.currentTarget.classList.toggle('drop-below', below); e.currentTarget.classList.toggle('drop-above', !below); },
-        ondragleave: e => e.currentTarget.classList.remove('drop-above', 'drop-below'),
-        ondrop: e => { e.preventDefault(); if (dragFrom < 0) return; const r = e.currentTarget.getBoundingClientRect(); let to = i + (e.clientY > r.top + r.height / 2 ? 1 : 0); if (dragFrom < to) to--; moveTo(dragFrom, to); dragFrom = -1; } },
-        thumb(s), h('div', h('b', sceneName(s)), h('small', `${(M.STYLES.find(x => x[0] === s.motion) || [0, 'Calm'])[1]} · ${s.dur.toFixed(1)} s`)), h('span.n', String(i + 1)));
+      const li = h('li.scene' + (i === sel ? '.on' : ''), { draggable: true, 'data-i': i, onclick: () => { select(i, true); }, oncontextmenu: e => { e.preventDefault(); sceneMenu(e.clientX, e.clientY, i); } },
+        h('canvas.th', { width: 108, height: 192 }),
+        h('div.info', h('b', `${i + 1}. ${typeLabel(s)}`, s.hero ? h('span.hero', { title: 'The music’s climax lands here', html: ICON.star }) : null), h('span.words', firstWords(s) || '—'),
+          h('span.len', h('button.mini', { title: 'Shorter', 'aria-label': 'Shorter', onclick: e => { e.stopPropagation(); setBars(i, -1); } }, '−'), h('span', barsLabel(s)), h('button.mini', { title: 'Longer', 'aria-label': 'Longer', onclick: e => { e.stopPropagation(); setBars(i, 1); } }, '+'))));
+      li.addEventListener('dragstart', e => { e.dataTransfer.setData('text/x-scene', String(i)); li.classList.add('drag'); });
+      li.addEventListener('dragend', () => li.classList.remove('drag'));
+      li.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('text/x-scene')) { e.preventDefault(); li.classList.add('over'); } });
+      li.addEventListener('dragleave', () => li.classList.remove('over'));
+      li.addEventListener('drop', e => { const from = +e.dataTransfer.getData('text/x-scene'); li.classList.remove('over'); if (!isNaN(from) && from !== i) { e.preventDefault(); move(from, i); } });
       ol.append(li);
-      if (i < P.scenes.length - 1) ol.append(h('li.join', h('button.join-b', { title: 'How this scene changes into the next. Click to change.', onclick: e => { const r = e.currentTarget.getBoundingClientRect(); transMenu(r.left, r.bottom + 4, i); } }, `${TR_NAME(s.trans)}${s.trans !== 'cut' ? ' · ' + (s.transDur ?? 0.7).toFixed(1) + ' s' : ''}`)));
+    });
+    thumbsSoon();
+  }
+  const barSec = () => M && M.arr && !M.arr.virtual && M.arr.bars.length ? (M.arr.bars.reduce((a, b) => a + b.len, 0) / M.arr.bars.length) : 2;
+  function barsLabel(s) { const synced = P.music.kind !== 'none' && P.music.sync !== false; return synced ? `${s.bars || 1} bar${(s.bars || 1) === 1 ? '' : 's'} · ${((s.bars || 1) * barSec()).toFixed(1)} s` : `${(s.dur || 3).toFixed(1)} s`; }
+  function setBars(i, d) { const s = P.scenes[i]; const synced = P.music.kind !== 'none' && P.music.sync !== false; if (synced) { s.bars = Math.max(1, Math.min(24, (s.bars || 1) + d)); s.dur = +(s.bars * barSec()).toFixed(2); } else s.dur = clamp(+((s.dur || 3) + d * 0.5).toFixed(2), 0.8, 30); commit(); renderScenes(); if (i === sel) renderInspector(); }
+  function select(i, seekTo) { sel = clamp(i, 0, P.scenes.length - 1); markSel(); renderInspector(); if (seekTo) { const it = planNow().items[sel]; if (it) seek(it.start + Math.min(it.len * 0.6, 1.8)); } }
+  function markSel() { document.querySelectorAll('#scenes .scene').forEach((x, i) => x.classList.toggle('on', i === sel)); document.querySelectorAll('#segs .blk').forEach((x, i) => x.classList.toggle('on', i === sel)); if (tab === 'scene' && $('#insp').dataset.scene !== String(sel)) renderInspector(); }
+  function move(from, to) { const [s] = P.scenes.splice(from, 1); P.scenes.splice(to, 0, s); sel = to; commit(); renderAll(); }
+  function dup(i) { const c = JSON.parse(JSON.stringify(strip(P.scenes[i]))); c.id = IO.uid(); c.hero = false; P.scenes.splice(i + 1, 0, c); sel = i + 1; commit(); renderAll(); }
+  function del(i) { if (P.scenes.length < 2) { toast('A video needs one scene at least.'); return; } const s = P.scenes.splice(i, 1)[0]; if (s.hero && P.scenes.length) P.scenes[Math.min(i, P.scenes.length - 1)].hero = true; sel = Math.min(sel, P.scenes.length - 1); commit(); renderAll(); toast('Scene deleted.', () => $('#undo').click()); }
+  function makeHero(i) { P.scenes.forEach((s, k) => s.hero = k === i); commit(); renderAll(); toast('The music now rises to this scene and lands on it.'); }
+
+  /* the small pictures of each scene, drawn by a second renderer when things settle */
+  let thumbT = 0;
+  function thumbsSoon() { clearTimeout(thumbT); thumbT = setTimeout(drawThumbs, 450); }
+  function drawThumbs() {
+    if (!thumbP || !M) return; const pl = planNow();
+    document.querySelectorAll('#scenes .scene').forEach((li, i) => {
+      const it = pl.items[i]; if (!it) return; const c = li.querySelector('canvas'), F = K.FORMATS[P.fmt];
+      const w = 108, hh = Math.round(w * F.h / F.w); if (c.height !== hh) { c.height = hh; }
+      try { thumbP.frame(P, Math.min(it.end - 0.05, it.start + Math.min(it.len * 0.75, 2.4)), frameOpts(w / F.w * 1.6)); const x = c.getContext('2d'); x.drawImage(thumbP.canvas, 0, 0, c.width, c.height); } catch (e) { }
     });
   }
-  function moveTo(from, to) { if (from === to || to < 0 || to >= P.scenes.length) return; const [s] = P.scenes.splice(from, 1); P.scenes.splice(to, 0, s); sel = to; afterEdit(); }
-  function afterEdit(keepThumbs) { renderTrack(); if (!keepThumbs) renderScenes(); renderInsp(); draw(); commit(); refreshMusic(); }
-  function duplicate(i) { const c = JSON.parse(JSON.stringify(strip({ scenes: [P.scenes[i]] }).scenes[0])); c.id = newId(); P.scenes.splice(i + 1, 0, c); sel = i + 1; afterEdit(); toast('Duplicated.'); }
-  function remove(i) { if (P.scenes.length < 2) { toast('A video needs at least one scene.'); return; } P.scenes.splice(i, 1); sel = Math.max(0, Math.min(sel, P.scenes.length - 1)); afterEdit(); toast('Scene deleted.', 'Undo', () => $('#undo').click()); }
+
+  /* ---------- the timeline: scenes, the music and its bars ---------- */
+  function renderTimeline() {
+    const segs = $('#segs'); segs.innerHTML = ''; if (!P) return;
+    const pl = planNow(), T = pl.total;
+    pl.items.forEach((it, i) => {
+      const b = h('div.blk' + (i === sel ? '.on' : '') + (it.scene.hero ? '.herob' : ''), { style: { left: (it.start / T * 100) + '%', width: (it.len / T * 100) + '%' }, title: `${typeLabel(it.scene)}: ${firstWords(it.scene)}`,
+        onpointerdown: e => blockDown(e, i), oncontextmenu: e => { e.preventDefault(); sceneMenu(e.clientX, e.clientY, i); } },
+        h('span', firstWords(it.scene) || typeLabel(it.scene)), it.scene.hero ? h('i.hstar', { html: ICON.star }) : null, h('i.edge', { onpointerdown: e => edgeDown(e, i) }));
+      segs.append(b);
+      if (i > 0 && it.tin > 0) segs.append(h('div.tmark', { style: { left: ((it.start - it.tin / 2) / T * 100) + '%', width: (it.tin / T * 100) + '%' }, title: 'Transition: ' + ((pl.items[i - 1].scene.trans || {}).kind || 'fade') }));
+    });
+    drawLane();
+  }
+  function drawLane() {
+    const c = $('#lane'); if (!c || !P) return; const r = c.getBoundingClientRect(), dpr = G.devicePixelRatio || 1;
+    c.width = Math.max(10, Math.round(r.width * dpr)); c.height = Math.max(10, Math.round(r.height * dpr));
+    const x = c.getContext('2d'), W = c.width, H = c.height, T = total();
+    x.clearRect(0, 0, W, H);
+    if (!M) return;
+    // the waveform of the final mix
+    if (M.mix) { const d = M.mix.getChannelData(0), n = W, step = Math.max(1, Math.floor(d.length / n)); x.fillStyle = 'rgba(224,184,58,.55)';
+      for (let i = 0; i < n; i++) { let mx = 0; const a = Math.floor(i * d.length / n); for (let k = a; k < a + step && k < d.length; k += 8) mx = Math.max(mx, Math.abs(d[k])); const hh = mx * H * 0.9; x.fillRect(i, (H - hh) / 2, 1, Math.max(1, hh)); } }
+    if (M.arr && !M.arr.virtual) {
+      x.fillStyle = 'rgba(255,255,255,.22)'; for (const b of M.arr.bars) x.fillRect(Math.round(b.t / T * W), 0, Math.max(1, dpr), H);
+      x.fillStyle = '#7FC3FF'; for (const j of M.arr.joins || []) { const px = Math.round(j / T * W); x.fillRect(px - dpr, H - 5 * dpr, 2 * dpr, 5 * dpr); }
+      if (M.arr.climax != null) { const px = M.arr.climax / T * W; x.fillStyle = '#FFE08A'; x.beginPath(); x.moveTo(px, 0); x.lineTo(px + 5 * dpr, 6 * dpr); x.lineTo(px - 5 * dpr, 6 * dpr); x.fill(); }
+    }
+  }
+  /* dragging a block moves the playhead (and selects it); its right edge changes its length in bars */
+  function blockDown(e, i) { if (e.button === 2 || e.target.classList.contains('edge')) return; select(i); const tr = $('#track').getBoundingClientRect(); seek((e.clientX - tr.left) / tr.width * total()); }
+  function edgeDown(e, i) {
+    e.stopPropagation(); e.preventDefault(); const tr = $('#track').getBoundingClientRect(), s = P.scenes[i], it = planNow().items[i];
+    const synced = P.music.kind !== 'none' && P.music.sync !== false, perPx = total() / tr.width, start0 = e.clientX, b0 = s.bars || 1, d0 = s.dur || 3;
+    const moveH = ev => { const dt = (ev.clientX - start0) * perPx; if (synced) { const nb = Math.max(1, Math.round(b0 + dt / barSec())); if (nb !== s.bars) { s.bars = nb; s.dur = +(nb * barSec()).toFixed(2); planDirty = true; renderTimeline(); } } else { s.dur = clamp(+(d0 + dt).toFixed(2), 0.8, 30); planDirty = true; renderTimeline(); } };
+    const up = () => { removeEventListener('pointermove', moveH); removeEventListener('pointerup', up); commit(); renderScenes(); renderInspector(); };
+    addEventListener('pointermove', moveH); addEventListener('pointerup', up); void it;
+  }
+
+  /* ---------- the inspector (right) ---------- */
+  function renderInspector() {
+    const box = $('#insp'); box.innerHTML = ''; box.dataset.scene = String(sel);
+    const tabs = h('div.tabs', [['scene', 'Scene'], ['look', 'Look'], ['music', 'Music']].map(([k, l]) => h('button', { 'aria-pressed': String(tab === k), onclick: () => { tab = k; renderInspector(); } }, l)));
+    box.append(tabs);
+    if (tab === 'scene') sceneTab(box); else if (tab === 'look') lookTab(box); else musicTab(box);
+  }
+  const field = (label, ctl, hint) => h('label.field', h('span', label), ctl, hint ? h('small', hint) : null);
+  function sceneTab(box) {
+    const s = cur(); if (!s) return;
+    box.append(h('div.ihead', h('b', `Scene ${sel + 1}`), h('select', { onchange: e => { s.type = e.target.value; K.touch(s); if (!s.anim || !K.ANIMS.some(a => a[0] === s.anim)) s.anim = K.TYPES[s.type].anim; commit(); renderAll(); } },
+      Object.entries(K.TYPES).filter(([k]) => k !== 'layout' || s.type === 'layout').map(([k, v]) => h('option', { value: k, selected: k === s.type }, v.label)))));
+    if (s.type === 'layout') { box.append(h('p.muted', 'This scene is a layout from the still studio, moving the way the first motion studio moved it. Change its type to give it the new motion.')); }
+    const T = s.text = s.text || {};
+    for (const [key, label, kind] of (K.TYPES[s.type] || {}).fields || []) {
+      let ctl;
+      if (kind === 'date') ctl = h('input', { type: 'date', value: T[key] || '', onchange: e => { T[key] = e.target.value; commit(); renderScenes(); } });
+      else if (kind === 'area') ctl = h('textarea', { rows: key === 'items' ? 5 : 2, value: T[key] || '', dir: 'auto', oninput: e => { T[key] = e.target.value; planDirty = true; draw(); debounceCommit(); } });
+      else ctl = h('input', { value: T[key] || '', dir: 'auto', oninput: e => { T[key] = e.target.value; draw(); debounceCommit(); } });
+      box.append(field(label, ctl));
+    }
+    if (s.type !== 'layout') box.append(h('p.hint', 'Put *stars* around words to make them gold.'));
+    if (s.type === 'photo' || s.type === 'speaker' || (s.bg && s.bg.kind === 'photo')) {
+      const img = s.photo ? h('img.ph', { src: SCL.ASSETS && SCL.ASSETS[s.photo] || s.photo, alt: '' }) : h('div.ph.none', 'No photo');
+      box.append(h('h3', 'Photo'), h('div.phrow', img, h('div.col', h('button.btn.sm', { onclick: () => openPhotoPick(p => { s.photo = p; commit(); renderAll(); }) }, 'From the library'), h('button.btn.sm', { onclick: () => pickFile('image/*', async f => { s.photo = await shrinkPhoto(f); commit(); renderAll(); }) }, 'From your device'), s.photo ? h('button.btn.sm.ghost', { onclick: () => { s.photo = null; commit(); renderAll(); } }, 'Remove') : null)));
+      if (s.type === 'photo') box.append(h('label.check', h('input', { type: 'checkbox', checked: !!(s.bg && s.bg.tone), onchange: e => { s.bg = { ...(s.bg || {}), tone: e.target.checked ? 1 : 0 }; commit({ music: false }); draw(); } }), 'Photo in the theme’s colours (duotone)'));
+    }
+    if (s.type !== 'layout') {
+      box.append(h('h3', 'Words move'), h('div.opts', K.ANIMS.map(([k, l, note]) => h('button', { 'aria-pressed': String((s.anim || K.TYPES[s.type].anim) === k), title: note, onclick: () => { s.anim = k; K.touch(s); commit(); renderInspector(); replayScene(); } }, l))));
+      box.append(h('h3', 'Background'), h('div.opts.bgs', GLm.BACKGROUNDS.filter(([k]) => k !== 'photo' || s.photo).map(([k, l]) => h('button', { 'aria-pressed': String((s.bg || {}).kind === k), onclick: () => { s.bg = { ...(s.bg || {}), kind: k }; commit({ music: false }); renderInspector(); draw(); thumbsSoon(); } }, h('i.sw.' + k), l))),
+        h('div.row', h('button.btn.sm', { onclick: () => { s.bg = { ...(s.bg || {}), seed: 1 + Math.floor(Math.random() * 97) }; commit({ music: false }); draw(); thumbsSoon(); } }, 'Vary the background')));
+    }
+    if (sel < P.scenes.length - 1) {
+      const tr = s.trans = s.trans || { kind: 'fade' };
+      box.append(h('h3', 'Into the next scene'), h('div.opts', GLm.TRANSITIONS.map(([k, l]) => h('button', { 'aria-pressed': String(tr.kind === k), onclick: () => { tr.kind = k; commit(); renderInspector(); const it = planNow().items[sel + 1]; if (it) { seek(Math.max(0, it.start - 1.2)); if (!playing) play(); } } }, l))));
+    }
+    box.append(h('h3', 'Length'), h('div.row.lenrow', h('button.btn.sm', { onclick: () => setBars(sel, -1) }, '−'), h('span', barsLabel(s)), h('button.btn.sm', { onclick: () => setBars(sel, 1) }, '+')),
+      P.music.kind !== 'none' && P.music.sync !== false ? h('p.hint', 'Scenes last whole bars of the music, so every cut lands on a downbeat.') : '');
+    box.append(h('label.check', h('input', { type: 'checkbox', checked: !!s.hero, onchange: e => { if (e.target.checked) makeHero(sel); else { s.hero = false; commit(); renderAll(); } } }), 'The climax: the music rises to this scene and lands on it'));
+    box.append(h('div.row', h('button.btn.sm', { onclick: () => dup(sel) }, 'Duplicate'), h('button.btn.sm', { onclick: () => sel > 0 && move(sel, sel - 1) }, 'Earlier'), h('button.btn.sm', { onclick: () => sel < P.scenes.length - 1 && move(sel, sel + 1) }, 'Later'), h('button.btn.sm.bad', { onclick: () => del(sel) }, 'Delete')));
+  }
+  let commitT = 0; function debounceCommit() { clearTimeout(commitT); commitT = setTimeout(() => { commit(); renderScenes(); }, 500); }
+  function replayScene() { const it = planNow().items[sel]; if (it) { seek(Math.max(0, it.start - 0.1)); if (!playing) play(); } }
+
+  function lookTab(box) {
+    box.append(h('h3', 'Feel'), h('div.vibes', Object.entries(D.VIBES).map(([k, v]) => h('button.vibe', { 'aria-pressed': String(P.vibe === k), onclick: () => applyVibe(k) }, h('b', v.label), h('small', v.note)))));
+    box.append(h('p.hint', 'A feel redraws every scene’s background, words and transitions, and picks music to match. Your words stay.'));
+    box.append(h('h3', 'Colours'), h('div.themes', SCL.THEMES.map(th => h('button.theme', { 'aria-pressed': String(P.theme === th.id), title: th.name, style: { background: `linear-gradient(135deg, ${th.bg} 0 55%, ${th.acc} 55% 70%, ${th.bg2} 70%)` }, onclick: () => { P.theme = th.id; P.legacyTheme = true; commit({ music: false }); renderInspector(); draw(); thumbsSoon(); } }))));
+    box.append(h('h3', 'Type'), h('div.opts.fonts', Object.entries(K.FONTSETS).map(([k, f]) => h('button', { 'aria-pressed': String(P.fontset === k), style: { fontFamily: `"${SCL.FONTS[f.head].fam}"` }, onclick: () => { P.fontset = k; commit(); renderInspector(); draw(); thumbsSoon(); } }, f.label))));
+    const L = P.look = P.look || {};
+    const slider = (label, key, max, def) => field(label, h('input', { type: 'range', min: 0, max, step: max / 100, value: L[key] ?? def, oninput: e => { L[key] = +e.target.value; draw(); }, onchange: () => commit({ music: false }) }));
+    box.append(h('h3', 'Finish'), slider('Glow', 'bloom', 1.5, 0.6), slider('Film grain', 'grain', 0.12, 0.035), slider('Vignette', 'vignette', 1, 0.4), slider('Flash on the climax', 'punch', 0.8, 0.3));
+    box.append(h('label.check', h('input', { type: 'checkbox', checked: P.brand !== false, onchange: e => { P.brand = e.target.checked; commit({ music: false }); draw(); } }), 'SCLLLT15 at the top of every scene'));
+  }
+  async function applyVibe(k) {
+    P.vibe = k; P.look = { ...D.VIBES[k].look }; P.music.arc = D.VIBES[k].arc;
+    const seed = 1 + Math.floor(Math.random() * 9999); P.seed = seed; P.music.seed = seed;
+    if (P.music.kind === 'library') { P.music.trackId = await D.trackFor(k, seed); await refitToTrack(); }
+    const V = D.VIBES[k]; P.theme = V.themes[0]; P.fontset = V.fontsets[0];
+    D.dress(P, seed); commit(); renderAll(); toast(`${D.VIBES[k].label}: new backgrounds, moves and music.`);
+  }
+  async function refitToTrack() { if (P.music.kind !== 'library' || !P.music.trackId) return; try { const tr = await A.track(P.music.trackId); D.refit(P, A.barLen(tr.map)); } catch (e) { } }
+
+  /* the music tab: what is playing and its credit, the shape of the remix, the library, your own music */
+  let libMood = 'all', previewSrc = null, previewId = null;
+  function stopPreview() { if (previewSrc) { try { previewSrc.stop(); } catch (e) { } previewSrc = null; } previewId = null; document.querySelectorAll('.trk.playing').forEach(x => x.classList.remove('playing')); }
+  async function previewTrack(id, row) {
+    if (previewId === id) { stopPreview(); return; } stopPreview(); if (playing) pause();
+    previewId = id; row && row.classList.add('playing');
+    try { const tr = await A.track(id); if (previewId !== id) return; const ac = A.context(); await ac.resume(); const s = ac.createBufferSource(); s.buffer = tr.buffer; s.connect(ac.destination); const info = A.info(id) || {}; const at = Math.max(0, (info.peakAt || 20) - 8); s.start(0, at, 16); s.onended = () => { if (previewSrc === s) stopPreview(); }; previewSrc = s; }
+    catch (e) { toast('That track could not be loaded.'); stopPreview(); }
+  }
+  function musicTab(box) {
+    const mu = P.music; const info = mu.kind === 'library' ? A.info(mu.trackId) : null;
+    const now = h('div.nowp');
+    if (mu.kind === 'none') now.append(h('b', 'No music'), h('small', 'The words still land on a steady beat.'));
+    else if (mu.kind === 'file') now.append(h('b', (M && M.track && M.track.source.title) || 'Your music'), h('small', 'From your device, kept in this browser'));
+    else if (info) now.append(h('b', info.title), h('small', `${info.artist} · ${info.licence}`), h('div.credit', info.credit || ''), h('button.btn.sm', { onclick: () => { navigator.clipboard && navigator.clipboard.writeText(info.credit || ''); toast('Credit copied: paste it in your caption.'); } }, 'Copy the credit'));
+    box.append(h('h3', 'Playing'), now);
+    if (mu.kind !== 'none') {
+      box.append(h('h3', 'The remix'),
+        field('Shape of the music', h('select', { onchange: e => { mu.arc = e.target.value; commit(); } }, Object.entries(A.ARCS).map(([k, a]) => h('option', { value: k, selected: (mu.arc || 'epic') === k }, a.label)))),
+        h('div.row', h('button.btn.sm', { onclick: () => { mu.seed = 1 + Math.floor(Math.random() * 99999); commit(); toast('Another cut of the same track.'); } }, h('i.ic', { html: ICON.dice }), 'Another cut'),
+          h('label.check.inl', h('input', { type: 'checkbox', checked: mu.sync !== false, onchange: e => { mu.sync = e.target.checked; commit(); renderAll(); } }), 'Cut on the beat')),
+        M && M.arr && !M.arr.virtual ? h('p.hint', `${M.arr.bars.length} bars, ${M.arr.joins.length} seamless join${M.arr.joins.length === 1 ? '' : 's'}${M.arr.climax != null ? ', climax at ' + M.arr.climax.toFixed(1) + ' s' : ''}. Ends on the track’s own ending.`) : '');
+    }
+    const sl = (label, key, max, def) => field(label, h('input', { type: 'range', min: 0, max, step: max / 100, value: mu[key] ?? def, onchange: e => { mu[key] = +e.target.value; commit(); } }));
+    box.append(sl('Music volume', 'volume', 1.2, 0.9), sl('Sound effects', 'sfx', 1.2, 0.7), field('Picture reacts to the beat', h('input', { type: 'range', min: 0, max: 1.2, step: 0.01, value: mu.react ?? 0.6, oninput: e => { mu.react = +e.target.value; draw(); }, onchange: () => commit({ music: false }) })));
+    // the library
+    box.append(h('h3', 'Music library'));
+    const moods = h('div.opts.moods', A.MOODS.map(([k, l]) => h('button', { 'aria-pressed': String(libMood === k), onclick: () => { libMood = k; renderInspector(); } }, l)));
+    const list = h('div.trks');
+    A.catalog().then(cat => {
+      for (const tr of cat.tracks.filter(x => libMood === 'all' || x.mood === libMood)) {
+        const inUse = mu.kind === 'library' && mu.trackId === tr.id;
+        const row = h('div.trk' + (inUse ? '.use' : '') + (previewId === tr.id ? '.playing' : ''),
+          h('button.ib.pv', { 'aria-label': 'Listen', title: 'Listen to the strongest part', html: ICON.play, onclick: () => previewTrack(tr.id, row) }),
+          h('div.ti', h('b', tr.title), h('small', `${tr.artist} · ${tr.desc || tr.mood} · ${Math.round(tr.duration / 60)}:${String(Math.round(tr.duration % 60)).padStart(2, '0')}`)),
+          inUse ? h('span.inuse', 'In use') : h('button.btn.sm', { onclick: async () => { stopPreview(); busy('Loading the track…'); mu.kind = 'library'; mu.trackId = tr.id; await refitToTrack(); commit(); renderAll(); } }, 'Use'));
+        list.append(row);
+      }
+    });
+    box.append(moods, list);
+    box.append(h('h3', 'Your own music'), h('p.hint', 'It stays in this browser. The studio finds its beats and bars and remixes it the same way.'),
+      h('div.row', h('button.btn.sm', { onclick: () => pickFile('audio/*', addAudioFile) }, 'Add a music file'), mu.kind !== 'none' ? h('button.btn.sm.ghost', { onclick: () => { mu.kind = 'none'; commit(); renderAll(); } }, 'No music') : h('button.btn.sm', { onclick: async () => { mu.kind = 'library'; if (!mu.trackId) mu.trackId = await D.trackFor(P.vibe, P.seed); await refitToTrack(); commit(); renderAll(); } }, 'Use music again')));
+    IO.listMedia().then(ms => { if (!ms.length) return; const l = h('div.trks'); for (const m of ms) l.append(h('div.trk' + (mu.kind === 'file' && mu.mediaId === m.id ? '.use' : ''), h('div.ti', h('b', m.name), h('small', m.bpm ? `about ${Math.round(m.bpm)} beats a minute` : 'your file')), h('button.btn.sm', { onclick: () => { mu.kind = 'file'; mu.mediaId = m.id; commit(); renderAll(); } }, 'Use'))); box.append(l); });
+  }
+  async function addAudioFile(f) {
+    try {
+      busy('Finding the beats and bars…');
+      const data = await f.arrayBuffer(), tr = await A.fromFile(data, f.name);
+      const rec = { id: IO.uid(), name: f.name.replace(/\.[^.]+$/, ''), type: f.type, data, added: Date.now(), meta: { title: f.name.replace(/\.[^.]+$/, ''), creator: '', licence: '', link: '' }, bpm: tr.map.bpm };
+      memMedia[rec.id] = rec; fileTracks.set(rec.id, Promise.resolve(tr));
+      await IO.saveMedia(rec).catch(() => toast('Added for now, but this browser would not keep it for next time.'));
+      P.music = { ...P.music, kind: 'file', mediaId: rec.id }; D.refit(P, A.barLen(tr.map)); commit(); renderAll();
+      toast(`Added. About ${Math.round(tr.map.bpm)} beats a minute, ${tr.map.nb} bars, ${tr.map.jumps.length} places it can be joined.`);
+    } catch (err) { console.warn(err); toast('That file could not be read as audio.'); busy(''); }
+  }
+
+  /* ---------- photos ---------- */
+  function pickFile(accept, cb) { const i = h('input', { type: 'file', accept, hidden: true, onchange: e => { const f = e.target.files[0]; i.remove(); if (f) cb(f); } }); document.body.append(i); i.click(); }
+  async function shrinkPhoto(f) {
+    const url = URL.createObjectURL(f); try { const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; }); const k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight)); const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.86); } finally { URL.revokeObjectURL(url); }
+  }
+  function openPhotoPick(use) {
+    const d = $('#dlg'); d.innerHTML = '';
+    const grid = h('div.pgrid');
+    for (const ph of SCL.PHOTOS || []) grid.append(h('button.pcard', { title: ph.credit, onclick: () => { d.close(); use(ph.id); } }, h('img', { src: ph.thumb, alt: ph.title, loading: 'lazy' }), h('b', ph.title), h('small', ph.licence)));
+    d.append(h('header', h('h2', 'Oman and SQU'), h('button.ib', { 'aria-label': 'Close', onclick: () => d.close() }, '×')), h('div.body', h('p.muted', 'Photos from Wikimedia Commons. The credit goes in your caption when the licence asks for one.'), grid));
+    d.showModal();
+  }
 
   /* ---------- menus ---------- */
   let openMenu = null;
   function closeMenu() { if (openMenu) { openMenu.remove(); openMenu = null; } }
-  function menu(x, y, items, parent) {
-    if (!parent) closeMenu();
-    const m = h('div.menu', { role: 'menu' });
-    for (const it of items) {
-      if (it === '-') { m.append(h('hr')); continue; }
-      if (it.head) { m.append(h('div.menu-h', it.head)); continue; }
-      const b = h('button', { role: 'menuitem', disabled: !!it.disabled, 'aria-checked': it.checked ? 'true' : null },
-        h('span.ck', it.checked ? '✓' : ''), h('span.lb', it.label), it.sub ? h('span.kb', '›') : it.kbd ? h('span.kb', it.kbd) : null);
-      if (it.sub) {
-        let child = null;
-        const open = () => { m.querySelectorAll('.menu.sub').forEach(c => c.remove()); const r = b.getBoundingClientRect(); child = menu(r.right - 4, r.top - 6, it.sub, m); child.classList.add('sub'); };
-        b.addEventListener('mouseenter', open); b.addEventListener('click', e => { e.stopPropagation(); open(); });
-      } else b.addEventListener('click', e => { e.stopPropagation(); closeMenu(); it.run && it.run(); });
-      if (!it.sub) b.addEventListener('mouseenter', () => m.querySelectorAll('.menu.sub').forEach(c => c.remove()));
-      m.append(b);
-    }
-    (parent || document.body).append(m);
-    // keep it on screen
-    const r = m.getBoundingClientRect(), pr = parent ? parent.getBoundingClientRect() : { left: 0, top: 0 };
-    let left = x, top = y; if (left + r.width > innerWidth - 8) left = parent ? pr.left - r.width + 4 : innerWidth - r.width - 8; if (top + r.height > innerHeight - 8) top = Math.max(8, innerHeight - r.height - 8);
-    m.style.left = (left - pr.left) + 'px'; m.style.top = (top - pr.top) + 'px';
-    if (!parent) { openMenu = m; const f = m.querySelector('button:not([disabled])'); f && f.focus(); }
-    return m;
+  function menu(x, y, items) {
+    closeMenu(); const m = h('div.menu', { role: 'menu' });
+    for (const it of items) { if (it === '-') { m.append(h('hr')); continue; } const [label, fn, cls] = it; m.append(h('button' + (cls ? '.' + cls : ''), { role: 'menuitem', onclick: () => { closeMenu(); fn(); } }, label)); }
+    document.body.append(m); const r = m.getBoundingClientRect(); m.style.left = Math.min(x, innerWidth - r.width - 8) + 'px'; m.style.top = Math.min(y, innerHeight - r.height - 8) + 'px'; openMenu = m;
   }
-  document.addEventListener('pointerdown', e => { if (openMenu && !openMenu.contains(e.target)) closeMenu(); });
-  document.addEventListener('keydown', e => {
-    if (!openMenu) return;
-    const bs = [...openMenu.querySelectorAll(':scope > button:not([disabled])')], i = bs.indexOf(document.activeElement);
-    if (e.key === 'Escape') { closeMenu(); e.stopPropagation(); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); (bs[i + 1] || bs[0]).focus(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); (bs[i - 1] || bs[bs.length - 1]).focus(); }
-  }, true);
-  addEventListener('blur', closeMenu); addEventListener('resize', closeMenu);
-
   function sceneMenu(x, y, i) {
-    const s = P.scenes[i], last = i === P.scenes.length - 1;
-    const set = (fn, keepThumbs) => () => { fn(); M.touch(s); afterEdit(keepThumbs); };
-    menu(x, y, [
-      { head: `Scene ${i + 1}: ${sceneName(s)}` },
-      { label: 'Edit the words', kbd: 'Enter', run: () => { select(i); focusWords(); } },
-      { label: 'Play this scene', kbd: 'P', run: () => playScene(i) },
-      '-',
-      { label: 'Motion', sub: M.STYLES.map(([id, l]) => ({ label: l, checked: s.motion === id, run: set(() => s.motion = id) })) },
-      { label: 'Camera', sub: M.CAMERAS.map(([id, l]) => ({ label: l, checked: (s.camera || 'none') === id, run: set(() => s.camera = id, true) })) },
-      { label: 'Into the next scene', disabled: last, sub: last ? [] : M.TRANSITIONS.map(([id, l]) => ({ label: l, checked: s.trans === id, run: set(() => s.trans = id, true) })) },
-      { label: 'Length', sub: [2, 3, 4, 5, 6, 8, 10].map(v => ({ label: v + ' seconds', checked: Math.abs(s.dur - v) < 0.05, run: set(() => s.dur = v) }))
-        .concat(track && track.beat ? ['-', { label: 'Fit every scene to the beat', run: fitBeat }] : []) },
-      { label: s.exit ? 'Leave without an exit' : 'Words leave before the next scene', checked: !!s.exit, run: set(() => s.exit = !s.exit, true) },
-      '-',
-      { label: s.kind === 'photo' ? 'Change the photo' : 'Change the layout…', run: () => s.kind === 'photo' ? pickPhoto(s, 'photo') : openAdd(i) },
-      { label: 'Duplicate', kbd: MOD + '+D', run: () => duplicate(i) },
-      { label: 'Move earlier', kbd: 'Alt+↑', disabled: i === 0, run: () => moveTo(i, i - 1) },
-      { label: 'Move later', kbd: 'Alt+↓', disabled: last, run: () => moveTo(i, i + 1) },
-      { label: 'Add a layout after this', run: () => { sel = i; openAdd(); } },
-      '-',
-      { label: 'Delete', kbd: 'Del', disabled: P.scenes.length < 2, run: () => remove(i) }
-    ]);
+    select(i);
+    menu(x, y, [['Play from here', () => { seek(planNow().items[i].start); play(); }], ['Make it the climax', () => makeHero(i)], ['Duplicate', () => dup(i)], '-', ['Move earlier', () => i > 0 && move(i, i - 1)], ['Move later', () => i < P.scenes.length - 1 && move(i, i + 1)], '-', ['Shorter', () => setBars(i, -1)], ['Longer', () => setBars(i, 1)], '-', ['Delete', () => del(i), 'bad']]);
   }
-  function transMenu(x, y, i) {
-    const s = P.scenes[i];
-    menu(x, y, [{ head: 'Into the next scene' }, ...M.TRANSITIONS.map(([id, l]) => ({ label: l, checked: s.trans === id, run: () => { s.trans = id; afterEdit(); const it = M.plan(P).items[i + 1]; seek(Math.max(0, it.start - 0.5)); play(it.start + it.tin + 0.4); } })),
-      '-', ...[0.4, 0.7, 1, 1.4].map(v => ({ label: `Takes ${v} s`, checked: Math.abs((s.transDur ?? 0.7) - v) < 0.05, disabled: s.trans === 'cut', run: () => { s.transDur = v; afterEdit(); } }))]);
+  addEventListener('pointerdown', e => { if (openMenu && !openMenu.contains(e.target)) closeMenu(); });
+  function addSceneMenu(x, y) {
+    menu(x, y, Object.entries(K.TYPES).filter(([k]) => k !== 'layout').map(([k, v]) => [v.label, () => addScene(k)]));
   }
-  cv.addEventListener('contextmenu', e => { e.preventDefault(); const it = M.plan(P).items.findIndex(x => t >= x.start && t < x.end); select(it < 0 ? sel : it); sceneMenu(e.clientX, e.clientY, sel); });
-  cv.addEventListener('dblclick', () => focusWords());
+  function addScene(type) {
+    const ar = P.lang === 'ar', T = {
+      hook: { line: ar ? 'كلمات *كبيرة*' : 'Big *words*.' }, title: { kicker: ar ? 'عنوان صغير' : 'A small label', title: ar ? 'العنوان' : 'The *title*', sub: '' }, date: { label: ar ? 'التاريخ' : 'The date', date: (G.SITE.dates || [{}])[0].date || '', note: '' },
+      countdown: { label: ar ? 'باقٍ' : 'Only', date: (G.SITE.dates || [{}])[0].date || '' }, list: { kicker: ar ? 'قائمة' : 'A list', items: ar ? 'الأول\nالثاني\nالثالث' : 'One\nTwo\nThree' }, photo: { kicker: '', caption: ar ? 'تعليق' : 'A *caption*.' },
+      speaker: { kicker: ar ? 'متحدث' : 'Speaker', name: ar ? 'الاسم' : 'Name', role: '', talk: '' }, quote: { quote: ar ? 'اقتباس' : 'A line worth *keeping*.', author: '' }, logo: { title: 'SCLLLT*15*', sub: '' }, cta: { line: ar ? 'انضم *إلينا*' : 'Join *us*', detail: '', link: '' } }[type] || {};
+    const s = { id: IO.uid(), type, text: T, bars: 2, dur: +(2 * barSec()).toFixed(2), seed: 1 + Math.floor(Math.random() * 997), anim: K.TYPES[type].anim, bg: { kind: type === 'photo' ? 'photo' : (D.VIBES[P.vibe] || D.VIBES.epic).bgs[0], seed: 3 }, trans: { kind: (D.VIBES[P.vibe] || D.VIBES.epic).trans[0] } };
+    P.scenes.splice(sel + 1, 0, s); sel = sel + 1; commit(); renderAll();
+    if (type === 'photo' || type === 'speaker') openPhotoPick(p => { s.photo = p; commit(); renderAll(); });
+  }
 
-  /* ---------- the inspector ---------- */
-  const FL = () => SCL.FIELDS;
-  function changed(scene, keepThumbs) { if (scene) M.touch(scene); draw(); renderTrack(); if (!keepThumbs) renderScenes(); commitSoon(); }
-  let cT = 0; function commitSoon(music) { clearTimeout(cT); cT = setTimeout(() => { commit(); if (music !== false) refreshMusic(); renderScenes(); }, 500); }
-  function range(label, val, min, max, step, unit, on) {
-    const out = h('output', val + unit), inp = h('input', { type: 'range', min, max, step, value: val, oninput: e => { out.textContent = (+e.target.value).toFixed(step < 1 ? 1 : 0) + unit; on(+e.target.value); } });
-    return h('div.field', h('label', label), h('div.range', inp, out));
+  /* ---------- the wizard ---------- */
+  const W = { step: 0 };
+  function openWizard(pre = {}) {
+    if (playing) pause();
+    Object.assign(W, { step: pre.purpose ? 1 : 0, purpose: pre.purpose || null, fmt: 'story', lang: 'en', seconds: 30, vibe: 'epic', trackId: 'auto', texts: {}, rolePhotos: {}, photos: [], lines: '', drop: [] });
+    $('#wiz').hidden = false; document.body.classList.add('wizzing'); wizRender();
   }
-  function chips(list, cur, on) { return h('div.chips', list.map(([id, label, tip]) => h('button.chip', { 'aria-pressed': id === cur ? 'true' : 'false', title: tip || '', onclick: () => on(id) }, label))); }
-  function focusWords() { const f = $('#insp').querySelector('input, textarea'); if (f) { f.focus(); f.select && f.select(); } }
-  function renderInsp() {
-    const p = $('#insp'); p.innerHTML = '';
-    const s = cur(); if (!s) return;
-    p.append(h('div.insp-h', h('h2', `Scene ${sel + 1}: ${sceneName(s)}`), h('button.ib', { title: 'More (or right-click the scene)', 'aria-label': 'More', onclick: e => { const r = e.currentTarget.getBoundingClientRect(); sceneMenu(r.left - 180, r.bottom + 4, sel); } }, h('span', { innerHTML: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>' }))));
-    p.append(h('p.hint', 'Double-check the words before you post. Arabic wording should be read by someone who knows it.'));
-    p.append(h('h3', 'Words'));
-    const lang = P.lang, langs = lang === 'en' ? [false] : lang === 'ar' ? [true] : [false, true];
-    if (s.kind === 'photo') {
-      for (const [k, label] of [['caption', 'Caption'], ['sub', 'Small line']]) p.append(h('div.field', h('label', label), h('input', { value: s.state.content[k] ?? '', oninput: e => { s.state.content[k] = e.target.value; changed(s, true); } })));
-    } else {
-      for (const k of SCL.fieldsOf(s.state)) {
-        const F = FL()[k]; if (!F) continue;
-        for (const ar of langs) {
-          if (ar && F.ar === undefined) continue;
-          const key = ar ? k + 'Ar' : k, val = SCL.fieldValue(s.state, k, ar), lab = F.label + (lang === 'bi' ? (ar ? ' (Arabic)' : ' (English)') : '');
-          let inp;
-          if (F.type === 'select') inp = h('select', { onchange: e => { s.state.content[key] = e.target.value; changed(s); } }, F.opts.map(([v, l]) => h('option', { value: v, selected: v === val }, l)));
-          else inp = h(F.area ? 'textarea' : 'input', { value: val, dir: ar ? 'rtl' : 'ltr', lang: ar ? 'ar' : 'en', oninput: e => { s.state.content[key] = e.target.value; changed(s, true); } });
-          p.append(h('div.field', h('label', lab), inp, F.hint ? h('p.hint', F.hint) : null));
-        }
+  function closeWizard() { if (!P) return; $('#wiz').hidden = true; document.body.classList.remove('wizzing'); stopPreview(); fitStage(); }
+  const STEPS = ['What it is for', 'Shape and length', 'Words and photos', 'Feel and music'];
+  function wizRender() {
+    const box = $('#wiz'); box.innerHTML = '';
+    const head = h('header.wh', h('a.brand', { href: '../', title: 'All your projects' }, h('span', h('b', 'SCLLLT', h('i', '15')), ' Motion')),
+      h('ol.steps', STEPS.map((s, i) => h('li' + (i === W.step ? '.on' : i < W.step ? '.done' : ''), { onclick: () => { if (i < W.step || (i > 0 && W.purpose)) { W.step = i; wizRender(); } } }, h('span', String(i + 1)), s))),
+      P ? h('button.btn.ghost', { onclick: closeWizard }, 'Back to the editor') : h('a.btn.ghost', { href: '../' }, 'All projects'));
+    const body = h('div.wb'); box.append(head, body);
+    if (W.step === 0) {
+      body.append(h('h1', 'What are you making?'), h('p.lead', 'Pick one. The studio writes the scenes, cuts real music to them and lands the big moment on the beat. You can change everything after.'));
+      body.append(h('div.cards', Object.entries(D.PURPOSES).map(([k, p]) => h('button.card' + (W.purpose === k ? '.on' : ''), { onclick: () => { W.purpose = k; W.texts = {}; W.rolePhotos = {}; W.drop = []; W.step = 1; wizRender(); } }, h('span.ic', p.icon), h('b', p.label), h('small', p.note)))));
+    } else if (W.step === 1) {
+      body.append(h('h1', 'What shape, and how long?'));
+      body.append(h('div.cards.fmts', Object.entries(K.FORMATS).map(([k, f]) => h('button.card.fmt' + (W.fmt === k ? '.on' : ''), { onclick: () => { W.fmt = k; wizRender(); } }, h('i.shape', { style: { aspectRatio: `${f.w} / ${f.h}` } }), h('b', f.label), h('small', f.note + (k === 'story' ? ' · Reels, TikTok, Stories' : k === 'land' ? ' · YouTube, screens' : k === 'post' ? ' · Instagram feed' : ' · Everywhere'))))));
+      const len = h('div.seg.big'); seg(len, D.LENGTHS.map(([v, l]) => [v, l]), W.seconds, v => { W.seconds = v; wizRender(); });
+      const lang = h('div.seg.big'); seg(lang, [['en', 'English'], ['ar', 'العربية']], W.lang, v => { W.lang = v; W.texts = {}; wizRender(); });
+      body.append(h('div.inline', h('div', h('h3', 'Length'), len), h('div', h('h3', 'Language'), lang)));
+      body.append(nav(true));
+    } else if (W.step === 2) {
+      const Pu = D.PURPOSES[W.purpose];
+      body.append(h('h1', 'The words'), h('p.lead', 'Already written for you. Change anything; put *stars* around words to make them gold.'));
+      if (Pu.custom) {
+        body.append(h('textarea.biglines', { rows: 7, dir: 'auto', placeholder: W.lang === 'ar' ? 'سطر لكل مشهد' : 'One line per scene\nLike this\nAnd *this*', value: W.lines, oninput: e => { W.lines = e.target.value; } }));
+      } else {
+        const roles = Pu.scenes(), list = h('div.roles');
+        roles.forEach((ro, i) => {
+          const words = W.lang === 'ar' && ro.ar ? ro.ar : ro.text, T = W.texts[i] = W.texts[i] || {}, off = W.drop.includes(i);
+          const card = h('div.role' + (off ? '.off' : ''), h('div.rh', h('b', (K.TYPES[ro.type] || {}).label || ro.type), ro.hero ? h('span.tagx', 'The climax') : null, ro.pri > 1 ? h('label.check.inl', h('input', { type: 'checkbox', checked: !off, onchange: e => { if (e.target.checked) W.drop = W.drop.filter(x => x !== i); else W.drop.push(i); wizRender(); } }), 'Include') : null));
+          if (!off) for (const [key, label, kind] of (K.TYPES[ro.type] || {}).fields || []) {
+            if (kind === 'date') { card.append(field(label, h('input', { type: 'date', value: T[key] ?? words[key] ?? '', onchange: e => { T[key] = e.target.value; } }))); continue; }
+            const v = T[key] ?? words[key] ?? ''; card.append(field(label, kind === 'area' ? h('textarea', { rows: key === 'items' ? 4 : 2, dir: 'auto', value: v, oninput: e => { T[key] = e.target.value; } }) : h('input', { dir: 'auto', value: v, oninput: e => { T[key] = e.target.value; } })));
+          }
+          if (!off && (ro.type === 'photo' || ro.photo)) {
+            const ph = W.rolePhotos[i] || (typeof ro.photo === 'string' ? ro.photo : null);
+            card.append(h('div.phrow', ph ? h('img.ph', { src: SCL.ASSETS && SCL.ASSETS[ph] || ph, alt: '' }) : h('div.ph.none', 'No photo yet'), h('div.col', h('button.btn.sm', { onclick: () => openPhotoPick(p => { W.rolePhotos[i] = p; wizRender(); }) }, 'From the library'), h('button.btn.sm', { onclick: () => pickFile('image/*', async f => { W.rolePhotos[i] = await shrinkPhoto(f); wizRender(); }) }, 'From your device'))));
+          }
+          list.append(card);
+        });
+        body.append(list);
+        if (W.purpose === 'recap') body.append(h('div.role', h('div.rh', h('b', 'More photos'), h('small', `${W.photos.length} added`)), h('div.row', h('button.btn.sm', { onclick: () => pickFiles(async fs => { for (const f of fs) W.photos.push(await shrinkPhoto(f)); wizRender(); }) }, 'Add photos from your device')), h('div.thumbs', W.photos.map(p => h('img', { src: p, alt: '' })))));
       }
-    }
-    const doc = M.docOf(P, s), spots = doc.els.filter(e => e.type === 'image' && e.photo);
-    if (spots.length) {
-      p.append(h('h3', 'Photo'));
-      for (const e of spots) p.append(h('div.row', h('button.btn', { onclick: () => openPhotoPick(s, e.id) }, s.state.photos && s.state.photos[e.id] ? 'Change the photo' : 'Choose a photo'),
-        s.state.photos && s.state.photos[e.id] ? h('button.btn.ghost', { onclick: () => { delete s.state.photos[e.id]; changed(s); renderInsp(); } }, 'Remove') : null));
-      p.append(h('p.hint', 'Choose from the Oman and SQU photos, or your own (they stay in this browser). The frame crops to fit.'));
-      const lib = spots.map(e => SCL.photoInfo && SCL.photoInfo((s.state.photos || {})[e.id])).filter(Boolean);
-      if (lib.length) p.append(h('div.credit', lib.map(x => x.credit).join(' · ')));
-    }
-    p.append(h('h3', 'Look'));
-    if (s.kind !== 'photo') {
-      p.append(h('div.field', h('label', P.theme ? 'Colours (set for every scene at the top)' : 'Colours'), h('select', { disabled: !!P.theme, onchange: e => { s.state.theme = e.target.value; s.state.palette = null; changed(s); } }, SCL.THEMES.map(x => h('option', { value: x.id, selected: x.id === s.state.theme }, x.name)))));
-      const kinds = SCL.art.kinds.filter(k => !k.id.startsWith('_'));
-      p.append(h('div.field', h('label', 'Artwork'), h('select', { onchange: e => { s.state.art = e.target.value; changed(s); } }, kinds.map(k => h('option', { value: k.id, selected: k.id === s.state.art }, k.label)))));
-      p.append(h('div.row', h('button.btn.sm', { onclick: () => { s.state.seed = (s.state.seed || 1) + 1; changed(s); } }, 'Another pattern'),
-        h('button.btn.sm', { onclick: () => { const r = SCL.rng(Date.now() & 0xffff); s.state.art = r.pick(kinds).id; s.state.seed = r.int(1, 9999); changed(s); renderInsp(); } }, 'Surprise me')));
+      body.append(nav(true));
     } else {
-      p.append(h('div.field', h('label', 'Colours of the shade and words'), h('select', { disabled: !!P.theme, onchange: e => { s.state.theme = e.target.value; changed(s); } }, SCL.THEMES.filter(x => x.dark).map(x => h('option', { value: x.id, selected: x.id === s.state.theme }, x.name)))));
-    }
-    const preview = () => { const it = M.plan(P).items[sel]; seek(it.start); play(it.end); };
-    p.append(h('h3', 'Motion'));
-    p.append(chips(M.STYLES, s.motion, id => { s.motion = id; changed(s); renderInsp(); preview(); }));
-    p.append(h('p.hint', (M.STYLES.find(x => x[0] === s.motion) || [])[2] || ''));
-    p.append(h('h3', 'Camera'));
-    p.append(chips(M.CAMERAS, s.camera || 'none', id => { s.camera = id; changed(s, true); renderInsp(); preview(); }));
-    p.append(h('label.toggle', h('input', { type: 'checkbox', checked: !!s.exit, onchange: e => { s.exit = e.target.checked; changed(s, true); const it = M.plan(P).items[sel]; seek(Math.max(it.start, it.start + it.outAt - 1.2)); play(it.start + it.outAt + 0.4); } }), 'The words leave before the next scene'));
-    p.append(h('label.toggle', h('input', { type: 'checkbox', checked: !!s.loop, onchange: e => { s.loop = e.target.checked; changed(s, true); } }), 'The background moves in a loop (ends where it began)'));
-    p.append(range('Length', s.dur, 1, 15, 0.1, ' s', v => { s.dur = v; changed(null, true); }));
-    if (sel < P.scenes.length - 1) {
-      p.append(h('h3', 'Into the next scene'));
-      p.append(chips(M.TRANSITIONS, s.trans, id => { s.trans = id; changed(null, true); renderInsp(); const it = M.plan(P).items[sel + 1]; seek(Math.max(0, it.start - 0.5)); play(it.start + it.tin + 0.4); }));
-      if (s.trans !== 'cut') p.append(range('Transition length', s.transDur ?? 0.7, 0.2, 1.6, 0.1, ' s', v => { s.transDur = v; changed(null, true); }));
+      body.append(h('h1', 'The feel'), h('p.lead', 'This chooses the music, the moving backgrounds, how words arrive and the transitions.'));
+      body.append(h('div.cards.vibes', Object.entries(D.VIBES).map(([k, v]) => { const th = SCL.themeById(v.themes[0]);
+        return h('button.card.vibe' + (W.vibe === k ? '.on' : ''), { onclick: () => { W.vibe = k; W.trackId = 'auto'; wizRender(); } }, h('i.swatch', { style: { background: `radial-gradient(circle at 30% 30%, ${th.acc}, transparent 38%), linear-gradient(135deg, ${th.bg}, ${th.bg2})` } }), h('b', v.label), h('small', v.note)); })));
+      const mus = h('div.trks.wtrks');
+      mus.append(h('div.trk' + (W.trackId === 'auto' ? '.use' : ''), h('div.ti', h('b', 'Choose for me'), h('small', 'A track that suits the feel')), h('button.btn.sm', { onclick: () => { W.trackId = 'auto'; wizRender(); } }, W.trackId === 'auto' ? 'Chosen' : 'Choose')));
+      A.catalog().then(cat => {
+        for (const tr of cat.tracks.filter(x => D.VIBES[W.vibe].moods.includes(x.mood))) {
+          const row = h('div.trk' + (W.trackId === tr.id ? '.use' : ''), h('button.ib.pv', { 'aria-label': 'Listen', html: ICON.play, onclick: () => previewTrack(tr.id, row) }), h('div.ti', h('b', tr.title), h('small', `${tr.artist} · ${tr.desc || ''}`)), h('button.btn.sm', { onclick: () => { W.trackId = tr.id; wizRender(); } }, W.trackId === tr.id ? 'Chosen' : 'Choose'));
+          mus.append(row);
+        }
+        mus.append(h('div.trk' + (W.trackId === 'none' ? '.use' : ''), h('div.ti', h('b', 'No music'), h('small', 'Sound effects only')), h('button.btn.sm', { onclick: () => { W.trackId = 'none'; wizRender(); } }, W.trackId === 'none' ? 'Chosen' : 'Choose')));
+      });
+      body.append(h('h3', 'Music'), mus, h('div.wnav', h('button.btn', { onclick: () => { W.step--; wizRender(); } }, 'Back'), h('button.btn.gold.make', { onclick: () => make() }, 'Make my video')));
     }
   }
-
-  /* photos */
-  let photoFor = null;
-  function pickPhoto(scene, id) { photoFor = [scene, id]; $('#file-photo').click(); }
-  $('#file-photo').addEventListener('change', async e => {
-    const f = e.target.files[0]; e.target.value = ''; if (!f || !photoFor) return;
-    const url = await shrink(f, 2200); const [s, id] = photoFor;
-    s.state.photos = { ...(s.state.photos || {}), [id]: url }; await SCL.preload([url]); changed(s); renderInsp();
-  });
-  function shrink(file, max) {
-    return new Promise((ok, no) => { const r = new FileReader(); r.onerror = no; r.onload = () => { const img = new Image(); img.onerror = no; img.onload = () => {
-      const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.88)); }; img.src = r.result; }; r.readAsDataURL(file); });
-  }
-  // photos dropped anywhere on the page become photo scenes
-  addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.items].some(i => i.kind === 'file')) e.preventDefault(); });
-  addEventListener('drop', async e => {
-    const files = [...(e.dataTransfer?.files || [])]; if (!files.length) return; e.preventDefault();
-    const imgs = files.filter(f => f.type.startsWith('image/')), aud = files.find(f => f.type.startsWith('audio/'));
-    for (const f of imgs) { const url = await shrink(f, 2200); await SCL.preload([url]); P.scenes.splice(sel + 1, 0, M.photoScene({ photo: url, dur: 2.6, trans: 'push', camera: 'push' })); sel++; }
-    if (imgs.length) { afterEdit(); toast(`${imgs.length} photo scene${imgs.length > 1 ? 's' : ''} added.`); }
-    if (aud) loadAudio(aud);
-  });
-
-  /* ---------- sound ---------- */
-  const LINKS = [
-    ['Pixabay Music', 'https://pixabay.com/music/', 'Free to use in videos without credit; download a track, then add it under Your music.'],
-    ['Free Music Archive', 'https://freemusicarchive.org/', 'Pick tracks marked CC BY or CC0, and copy the credit.'],
-    ['YouTube Audio Library', 'https://studio.youtube.com/', 'In YouTube Studio, under Audio library. Check each track: some ask for a credit line.']
-  ];
-  let libMood = 'all', libQ = '', preview = null, previewId = null;
-  function stopPreview() { if (preview) { preview.pause(); preview = null; } const was = previewId; previewId = null; if (was) document.querySelectorAll('.trk.playing').forEach(x => x.classList.remove('playing')); }
-  async function addAudioFile(f) {
+  function nav(next) { return h('div.wnav', h('button.btn', { onclick: () => { W.step--; wizRender(); } }, 'Back'), next ? h('button.btn.gold', { onclick: () => { W.step++; wizRender(); } }, 'Next') : null); }
+  function pickFiles(cb) { const i = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: e => { const fs = [...e.target.files]; i.remove(); if (fs.length) cb(fs); } }); document.body.append(i); i.click(); }
+  async function make() {
+    stopPreview();
+    const box = $('#wiz .wb'); box.innerHTML = '';
+    const steps = ['Writing the script', 'Choosing the music', 'Finding its beats and its climax', 'Cutting the music to the scenes', 'Lighting the scenes'];
+    const ul = h('ul.making', steps.map(s => h('li', s))); box.append(h('h1', 'Making your video'), ul);
+    const step = i => ul.querySelectorAll('li').forEach((li, k) => { li.className = k < i ? 'done' : k === i ? 'on' : ''; });
     try {
-      const data = await f.arrayBuffer(), tr = await SND.fromFile(data, f.name);
-      const rec = { id: IO.uid(), name: f.name.replace(/\.[^.]+$/, ''), type: f.type, data, added: Date.now(), meta: { title: f.name.replace(/\.[^.]+$/, ''), creator: '', licence: '', link: '' }, bpm: tr.bpm };
-      memMedia[rec.id] = rec;
-      await IO.saveMedia(rec).catch(() => toast('Added for now, but this browser would not keep it for next time.'));
-      sound = { ...sound, kind: 'file', mediaId: rec.id, offset: 0, autoStart: true }; trackKey = ''; renderSound(); refreshMusic(true); commit();
-      toast(tr.bpm ? `Added. Found the beat: about ${Math.round(tr.bpm)} a minute.` : 'Added. No steady beat found.');
-    } catch (err) { console.warn(err); toast('That file could not be read as audio.'); }
-  }
-  $('#file-audio').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) addAudioFile(f); });
-  const loadAudio = addAudioFile;
-  async function renderSound() {
-    const p = $('#sound'); p.innerHTML = '';
-    const set = (o, force) => { Object.assign(sound, o); trackKey = o.kind || o.trackId || o.mediaId ? '' : trackKey; renderSound(); refreshMusic(force); commit(); };
-    p.append(chips([['library', 'Music library'], ['file', 'Your music'], ['none', 'No music']], sound.kind, id => { stopPreview(); if (id === 'library' && !sound.trackId) set({ kind: id, trackId: 'inspiration', autoStart: true }); else set({ kind: id }); }));
-    p.append(h('p.hint', { id: 'sound-status' }, ''));
-    if (sound.kind === 'library') {
-      const cat = await SND.catalog();
-      p.append(h('div.lib-tools', h('input', { type: 'search', placeholder: 'Search the library', value: libQ, oninput: e => { libQ = e.target.value; list(); } })),
-        h('div.chips.moods', SND.MOODS.map(([id, l]) => h('button.chip', { 'aria-pressed': String(libMood === id), onclick: () => { libMood = id; renderSound(); } }, l))));
-      const box = h('div.trks'); p.append(box);
-      const list = () => { box.innerHTML = '';
-        for (const tr of cat.tracks.filter(x => (libMood === 'all' || x.mood === libMood) && (!libQ || (x.title + ' ' + x.composer + ' ' + x.desc).toLowerCase().includes(libQ.toLowerCase())))) {
-          const on = sound.trackId === tr.id, row = h('div.trk' + (on ? '.on' : '') + (previewId === tr.id ? '.playing' : ''),
-            h('button.pv', { 'aria-label': 'Listen to ' + tr.title, title: 'Listen', onclick: e => { e.stopPropagation(); if (previewId === tr.id) return stopPreview(); stopPreview(); preview = new Audio('music/' + tr.file); preview.volume = 0.8; preview.play().catch(() => { }); previewId = tr.id; row.classList.add('playing'); preview.onended = stopPreview; } }),
-            h('div.ti', h('b', tr.title), h('small', `${tr.composer} · ${tr.desc}${tr.bpm ? ' · ' + Math.round(tr.bpm) + ' bpm' : ''}`)),
-            h('button.btn.sm' + (on ? '.gold' : ''), { onclick: () => { stopPreview(); set({ kind: 'library', trackId: tr.id, offset: 0, autoStart: true }); } }, on ? 'In use' : 'Use'));
-          box.append(row);
-        }
-        if (!box.children.length) box.append(h('p.hint', 'No tracks match.'));
-      };
-      list();
-      p.append(h('p.hint', 'All library music is in the public domain (CC0, from FreePD.com): free to use in any post, no credit needed.'));
-    }
-    if (sound.kind === 'file') {
-      const mine = await IO.listMedia();
-      p.append(h('div.row', h('button.btn.sm', { onclick: () => $('#file-audio').click() }, 'Add a music file')));
-      const box = h('div.trks');
-      for (const m of mine) { const on = sound.mediaId === m.id;
-        box.append(h('div.trk' + (on ? '.on' : ''), h('div.ti', h('b', m.name), h('small', `${m.bpm ? Math.round(m.bpm) + ' bpm · ' : ''}${(m.data.byteLength / 1048576).toFixed(1)} MB`)),
-          h('button.btn.sm' + (on ? '.gold' : ''), { onclick: () => set({ kind: 'file', mediaId: m.id, offset: 0, autoStart: true }) }, on ? 'In use' : 'Use'),
-          h('button.ib', { 'aria-label': 'Remove ' + m.name, title: 'Remove from this browser', onclick: async () => { await IO.deleteMedia(m.id); if (on) set({ kind: 'none', mediaId: null }); else renderSound(); } }, '×'))); }
-      if (!mine.length) box.append(h('p.hint', 'Nothing yet. Add an MP3 or M4A, or drop one anywhere on the page. It stays in this browser for your next visit.'));
-      p.append(box);
-      const cur = mine.find(m => m.id === sound.mediaId);
-      if (cur) {
-        const meta = cur.meta || (cur.meta = {});
-        for (const [k, l] of [['title', 'Track title'], ['creator', 'By'], ['licence', 'Licence (for example CC BY 4.0)'], ['link', 'Where it came from']])
-          p.append(h('div.field', h('label', l), h('input', { value: meta[k] || '', oninput: e => { meta[k] = e.target.value; sound.source = { ...sound.source, [k]: e.target.value }; credit.textContent = creditLine(); clearTimeout(cur._t); cur._t = setTimeout(() => IO.saveMedia(cur), 500); } })));
-        const credit = h('div.credit', creditLine()); p.append(h('label', { style: { fontSize: '12px', color: 'var(--ink2)' } }, 'Credit line for your caption'), credit);
-      }
-      p.append(h('h3', 'Free music to download'), h('ul.links', LINKS.map(([n, u, d]) => h('li', h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, n), ': ', d))));
-      p.append(h('p.hint', 'Only use music you have the right to. Songs from the radio or Spotify get muted or removed by Instagram.'));
-    }
-    if (sound.kind !== 'none' && track) {
-      p.append(h('h3', 'Fit the music to the video'));
-      p.append(range('Start the music at', +(sound.offset || 0).toFixed(1), 0, Math.max(1, Math.floor(track.buffer.duration - 1)), 0.1, ' s', v => { sound.offset = v; refreshMusic(); commitSoon(false); }));
-      p.append(h('div.row', h('button.btn.sm', { onclick: () => { sound.offset = SND.bestStart(track, M.plan(P).total); renderSound(); refreshMusic(true); commit(); toast('Starting at the liveliest part that fits.'); } }, 'Start at the best part'),
-        track.beat ? h('button.btn.sm', { onclick: fitBeat, title: 'Change scene lengths so every cut lands on the beat' }, 'Cut on the beat') : null));
-      p.append(range('Music volume', Math.round((sound.volume ?? 0.9) * 100), 0, 100, 1, '%', v => { sound.volume = v / 100; refreshMusic(); commitSoon(false); }));
-    }
-    p.append(h('h3', 'Sound effects'));
-    p.append(h('label.toggle', h('input', { type: 'checkbox', checked: !!sound.sfx, onchange: e => set({ sfx: e.target.checked }) }), 'Whooshes on transitions, typing for Typewriter, pops and dings'));
-    if (sound.sfx) p.append(range('Effects volume', Math.round((sound.sfxVolume ?? 0.7) * 100), 0, 100, 1, '%', v => { sound.sfxVolume = v / 100; refreshMusic(); commitSoon(false); }));
-    if (sound.kind !== 'none') {
-      p.append(h('h3', 'Picture and music together'));
-      p.append(h('label.toggle', h('input', { type: 'checkbox', checked: !!sound.sync, onchange: e => set({ sync: e.target.checked }) }), 'Words arrive on the beat'));
-      p.append(range('The picture reacts to the music', Math.round((sound.react ?? 0.5) * 100), 0, 100, 1, '%', v => { sound.react = v / 100; if (music) music.react = sound.react; draw(); commitSoon(false); }));
-    }
-    p.append(h('p.hint', 'Sound effects: CC0, by Kenney and artisticdude (OpenGameArt). Drop an audio file anywhere on the page to use it.'));
-  }
-  const creditLine = () => { const s = sound.source || {}; if (!s.title && !s.creator) return 'Fill in the track and its licence to get a credit line.'; return `Music: “${s.title || 'Untitled'}”${s.creator ? ' by ' + s.creator : ''}${s.licence ? ' (' + s.licence + ')' : ''}${s.link ? ', ' + s.link : ''}`; };
-  function fitBeat() { if (!track || !track.beat) { toast('Choose some music first: the beat comes from it.'); return; } SND.fitScenes(P, track.beat); afterEdit(); toast('Every cut now lands on the beat.'); }
-
-  /* ---------- top bar ---------- */
-  function renderTop() {
-    const fs = $('#seg-fmt'); fs.innerHTML = '';
-    for (const [id, f] of Object.entries(M.FORMATS)) fs.append(h('button', { 'aria-pressed': P.fmt === id ? 'true' : 'false', title: f.label + ' ' + f.note, onclick: () => { P.fmt = id; renderAll(); commit(); } }, f.note));
-    const ls = $('#seg-lang'); ls.innerHTML = '';
-    for (const [id, l] of [['en', 'English'], ['ar', 'العربية'], ['bi', 'Both']]) ls.append(h('button', { 'aria-pressed': P.lang === id ? 'true' : 'false', onclick: () => { P.lang = id; renderAll(); commit(); } }, l));
-    const th = $('#sel-theme'); th.innerHTML = '';
-    th.append(h('option', { value: '' }, 'Each scene its own colours'), ...SCL.THEMES.map(x => h('option', { value: x.id, selected: P.theme === x.id }, 'All scenes: ' + x.name)));
-    th.onchange = e => { P.theme = e.target.value; renderAll(); commit(); };
-  }
-  function renderAll() { P.scenes.forEach(M.touch); renderTop(); sizeBoard(); renderTrack(); renderScenes(); renderInsp(); drawWave(); draw(); }
-
-  /* ---------- dialogs ---------- */
-  function openNew(first) {
-    const d = $('#dlg-new'); d.innerHTML = '';
-    const grid = h('div.cards');
-    d.append(h('header', h('h2', first ? 'What are you making?' : 'Start a new video'), first ? null : h('button.ib', { 'aria-label': 'Close', onclick: () => d.close() }, '×')),
-      h('div.body', h('p.muted', 'Pick a ready-made video. Every word, colour, scene and the music can be changed after.'), grid));
-    for (const r of REELS) {
-      const card = h('button.card', { onclick: async () => { pause(); startProject(fromReel(r), r.name); sound = { ...sound, ...soundForReel(r) };
-        d.close(); renderAll(); renderSound(); await M.prepare(P); draw(); commit(); refreshMusic(true); seek(0); setTimeout(() => play(), 60); } }, h('div.ph'), h('b', r.name), h('small', r.note));
-      grid.append(card);
-      setTimeout(() => { const p = fromReel(r), f = M.FORMATS[p.fmt], c = document.createElement('canvas'), s = 360 / Math.max(f.w, f.h);
-        c.width = Math.round(f.w * s); c.height = Math.round(f.h * s); M.renderFrame(c.getContext('2d'), p, Math.min(2.4, p.scenes[0].dur * 0.8), { scale: s, fast: true }); card.querySelector('.ph').replaceWith(c); }, 30);
-    }
-    d.showModal();
-  }
-  /* add a layout after the selected scene, or (replace = index) swap a scene's layout and keep its timing and words */
-  function openAdd(replace) {
-    const d = $('#dlg-add'); d.innerHTML = '';
-    const rep = typeof replace === 'number';
-    const body = h('div.body', h('p.muted', rep ? 'The scene keeps its words, length, motion and transition.' : 'Every layout from the still studio can move. It takes the video’s shape and language.'));
-    d.append(h('header', h('h2', rep ? 'Change the layout' : 'Add a layout'), h('button.ib', { 'aria-label': 'Close', onclick: () => d.close() }, '×')), body);
-    const jobs = [];
-    for (const c of SCL.CATEGORIES) {
-      const tpls = SCL.TEMPLATES.filter(x => x.cat === c.id); if (!tpls.length) continue;
-      const grid = h('div.cards'); body.append(h('div.cat', c.label), grid);
-      for (const tp of tpls) {
-        const card = h('button.card', { onclick: () => {
-          if (rep) { const old = P.scenes[replace], st = SCL.defaultState(tp.id, { ...old.state, keepStyle: false }); st.content = { ...(old.state.content || {}) }; st.photos = { ...(old.state.photos || {}) };
-            P.scenes[replace] = { ...old, kind: 'layout', state: st, _v: 0 }; sel = replace; }
-          else { P.scenes.splice(sel + 1, 0, M.sceneFrom(tp.id, { motion: 'calm', dur: 4 })); sel++; }
-          d.close(); afterEdit(); playScene(sel); } }, h('div.ph'), h('b', tp.name));
-        grid.append(card); jobs.push([card, tp]);
-      }
-    }
-    d.showModal();
-    const f = M.FORMATS[P.fmt]; let i = 0;
-    const step = () => { if (!d.open) return; for (let k = 0; k < 6 && i < jobs.length; k++, i++) { const [card, tp] = jobs[i]; const st = { ...SCL.defaultState(tp.id), fmt: f.sfmt, lang: P.lang };
-      const doc = SCL.build(st), c = SCL.toCanvas(doc, { width: 220 }); card.querySelector('.ph').replaceWith(c); } if (i < jobs.length) setTimeout(step, 16); };
-    step();
-  }
-  $('#btn-add').onclick = () => openAdd();
-  /* the photo picker: the shared Oman and SQU photos, or your own */
-  function openPhotoPick(scene, id) {
-    const d = $('#dlg-add'); d.innerHTML = '';
-    const body = h('div.body', h('p.muted', 'Real photographs from Wikimedia Commons, credited, or a photo of your own. Photo scenes add the credit themselves.'));
-    d.append(h('header', h('h2', scene ? 'Choose a photo' : 'Add a photo scene'), h('button.ib', { 'aria-label': 'Close', onclick: () => d.close() }, '×')), body);
-    const use = async src => {
-      d.close();
-      if (!scene) { const s = M.photoScene({ theme: 'navy', dur: 3, photo: src, camera: 'push', trans: 'push', content: SCL.photoInfo && SCL.photoInfo(src) ? { caption: SCL.photoInfo(src).title } : {} }); P.scenes.splice(sel + 1, 0, s); sel++; }
-      else { scene.state.photos = { ...(scene.state.photos || {}), [id]: src }; M.touch(scene); }
-      await SCL.preload([src]); afterEdit(); playScene(sel);
-    };
-    body.append(h('div.row', h('button.btn', { onclick: () => { d.close(); if (scene) pickPhoto(scene, id); else { const s = M.photoScene({ theme: 'navy', dur: 3 }); P.scenes.splice(sel + 1, 0, s); sel++; afterEdit(); pickPhoto(s, 'photo'); } } }, 'Use a photo of my own')));
-    const grid = h('div.cards.photos');
-    for (const ph of SCL.PHOTOS || []) grid.append(h('button.card', { title: ph.credit, onclick: () => use(ph.id) }, h('img', { src: ph.thumb, alt: ph.title, loading: 'lazy' }), h('b', ph.title), h('small', ph.licence)));
-    body.append(h('div.cat', 'Oman and SQU'), grid);
-    d.showModal();
-  }
-  $('#btn-photo').onclick = () => openPhotoPick(null);
-  $('#btn-new').onclick = () => openNew(false);
-
-  function openHelp() {
-    const d = $('#dlg-export'); d.innerHTML = '';
-    const K = [['Space', 'Play or pause'], ['P', 'Play the selected scene'], ['← →', 'One frame back or on (Shift: a second)'], ['Home / End', 'Start or end'], ['[  ]', 'Previous or next scene'],
-      ['Enter', 'Edit the words of the selected scene'], [MOD + '+D', 'Duplicate the scene'], ['Delete', 'Delete the scene'], ['Alt+↑ ↓', 'Move the scene earlier or later'], ['M', 'Sound on or off'], ['L', 'Loop on or off'],
-      [MOD + '+Z', 'Undo'], [MOD + '+Shift+Z', 'Redo'], [MOD + '+E', 'Make the video'], ['N', 'Start a new video'], ['?', 'This list']];
-    d.append(h('header', h('h2', 'Keys and tips'), h('button.ib', { 'aria-label': 'Close', onclick: () => d.close() }, '×')),
-      h('div.body', h('table.keys', K.map(([k, v]) => h('tr', h('td', h('kbd', k)), h('td', v)))),
-        h('h3', 'Tips'), h('ul.links', [
-          'Right-click a scene, in the list, on the timeline or on the picture, for everything you can do with it.',
-          'Drag a scene on the timeline or in the list to move it. Drag the right edge of a block to change its length; it snaps to the beat (hold Alt to stop it).',
-          'Drop photos anywhere on the page to add them as photo scenes; drop an audio file to use it as the music.',
-          'Click the label between two scenes in the list to change the transition.'].map(x => h('li', x)))));
-    d.showModal();
+      step(0); const seed = 1 + Math.floor(Math.random() * 99999);
+      step(1); const trackId = W.trackId === 'auto' ? await D.trackFor(W.vibe, seed) : W.trackId;
+      step(2); let bar = 2, tail = 0; if (trackId && trackId !== 'none') { const tr = await A.track(trackId); bar = A.barLen(tr.map); tail = A.ending(tr.map).tail; }
+      const project = D.script({ purpose: W.purpose, fmt: W.fmt, lang: W.lang, seconds: W.seconds, vibe: W.vibe, seed, trackId: trackId || 'none', texts: W.texts, rolePhotos: W.rolePhotos, photos: W.photos, lines: String(W.lines || '').split('\n'), drop: W.drop }, bar, tail);
+      startProject(project, D.PURPOSES[W.purpose].label);
+      step(3); await SCL.preload(K.photos(P)); const r = await D.music(P, getTrack); M = r; planDirty = false;
+      step(4); lastSnap = snap(); save();
+      $('#wiz').hidden = true; document.body.classList.remove('wizzing'); renderAll(); t = 0; play();
+      history.replaceState(null, '', location.pathname + '?id=' + encodeURIComponent(doc.id));
+    } catch (e) { console.error(e); box.append(h('p.note', 'Something went wrong: ' + (e.message || e)), h('button.btn', { onclick: () => { W.step = 3; wizRender(); } }, 'Back')); }
   }
 
   /* ---------- export ---------- */
   let cancel = false;
-  $('#dlg-export').addEventListener('cancel', e => { if (e.currentTarget.dataset.busy) e.preventDefault(); });
-  $('#dlg-export').addEventListener('close', e => { if (e.currentTarget.dataset.busy) cancel = true; });
+  const dlgX = () => $('#dlg-export');
   async function openExport() {
-    if ($('#dlg-export').dataset.busy) { $('#dlg-export').open || $('#dlg-export').showModal(); return; }
-    pause();
-    const d = $('#dlg-export'); d.innerHTML = '';
-    const f = M.FORMATS[P.fmt], total = M.plan(P).total;
+    const d = dlgX(); if (d.dataset.busy) { d.open || d.showModal(); return; }
+    if (!M) { toast('One moment: the music is still being cut.'); return; }
+    pause(); d.innerHTML = '';
+    const F = K.FORMATS[P.fmt], T = M.plan.total;
     const body = h('div.body'); d.append(h('header', h('h2', 'Make the video'), h('button.ib', { 'aria-label': 'Close', onclick: () => { cancel = true; d.close(); } }, '×')), body);
-    d.showModal();
-    body.append(h('p.muted', 'Checking what this browser can do…'));
-    const cap = await X.probe(f.w, f.h, 30);
-    body.innerHTML = '';
+    d.showModal(); body.append(h('p.muted', 'Checking what this browser can do…'));
+    const cap = await X.probe(F.w, F.h, 30); body.innerHTML = '';
     let q = 1, fps = 30;
-    body.append(h('p', `${f.label}, ${f.w} × ${f.h}, ${total.toFixed(1)} seconds${mixBuf ? ', with sound' : ', silent'}.`));
-    const qChips = chips([['1', 'Full (1080)'], ['0.6667', 'Lighter (720)']], '1', v => { q = +v; qChips.querySelectorAll('.chip').forEach((c, i) => c.setAttribute('aria-pressed', String(i === (v === '1' ? 0 : 1)))); });
-    const fChips = chips([['30', '30'], ['60', '60 (smoother, bigger file)']], '30', v => { fps = +v; fChips.querySelectorAll('.chip').forEach((c, i) => c.setAttribute('aria-pressed', String(i === (v === '30' ? 0 : 1)))); });
-    body.append(h('div.field', h('label', 'Quality'), qChips), h('div.field', h('label', 'Frames a second'), fChips));
+    body.append(h('p', `${F.label}, ${F.w} × ${F.h}, ${T.toFixed(1)} seconds, ${M.mix && P.music.kind !== 'none' ? 'with music' : 'with sound effects'}.`));
+    const qs = h('div.seg'), fs = h('div.seg');
+    const setQ = v => { q = v; seg(qs, [[1, 'Full (1080)'], [0.6667, 'Lighter (720)']], q, setQ); }; setQ(1);
+    const setF = v => { fps = v; seg(fs, [[30, '30'], [60, '60 (smoother)']], fps, setF); }; setF(30);
+    body.append(field('Quality', qs), field('Frames a second', fs));
     const bar = h('div.bar', h('i')), status = h('p.muted'), out = h('div.out');
     const go = async kind => {
       cancel = false; out.innerHTML = ''; bar.firstChild.style.width = '0'; status.textContent = 'Getting the fonts and pictures ready…'; d.dataset.busy = '1';
       body.querySelectorAll('.btn').forEach(b => b.disabled = true); stopBtn.disabled = false;
+      const cv = document.createElement('canvas'); let pl = null;
       try {
-        const o = { scale: q, fps, audio: mixBuf, music, cancelled: () => cancel, onProgress: v => { bar.firstChild.style.width = (v * 100).toFixed(1) + '%'; status.textContent = kind === 'mp4' ? `Making the frames: ${Math.round(v * 100)}%` : `Recording in real time: ${Math.round(v * 100)}%. Keep this tab in front.`; } };
+        await SCL.preload(K.photos(P)); if (document.fonts) await document.fonts.ready;
+        pl = RN.player(cv, { preserve: true });
+        const drawAt = tt => pl.frame(P, tt, frameOpts(q));
+        drawAt(0);
+        const o = { canvas: cv, draw: drawAt, total: T, fps, audio: M.mix, cancelled: () => cancel, onProgress: v => { bar.firstChild.style.width = (v * 100).toFixed(1) + '%'; status.textContent = kind === 'mp4' ? `Making the frames: ${Math.round(v * 100)}%` : `Recording in real time: ${Math.round(v * 100)}%. Keep this tab in front.`; } };
         let blob, ext;
-        if (kind === 'mp4') { o.codec = cap.codec; if (mixBuf && !cap.aac) o.audio = null; blob = await X.mp4(P, o); ext = 'mp4'; }
-        else { o.mime = cap.recorder; blob = await X.record(P, o); ext = /mp4/.test(cap.recorder) ? 'mp4' : 'webm'; }
-        const url = URL.createObjectURL(blob), name = `SCLLLT15-${P.reel || 'video'}-${f.w}x${f.h}.${ext}`;
-        status.textContent = `Done: ${(blob.size / 1048576).toFixed(1)} MB.` + (kind === 'mp4' && mixBuf && !cap.aac ? ' This browser cannot write sound into an MP4; use "Record" for a version with sound.' : '');
+        if (kind === 'mp4') { o.codec = cap.codec; if (!cap.aac) o.audio = null; blob = await X.mp4(o); ext = 'mp4'; }
+        else { o.mime = cap.recorder; blob = await X.record(o); ext = /mp4/.test(cap.recorder) ? 'mp4' : 'webm'; }
+        const url = URL.createObjectURL(blob), name = `SCLLLT15-${P.purpose || 'video'}-${cv.width}x${cv.height}.${ext}`;
+        status.textContent = `Done: ${(blob.size / 1048576).toFixed(1)} MB.` + (kind === 'mp4' && !cap.aac ? ' This browser cannot write sound into an MP4; use Record for a version with sound.' : '');
         out.append(h('video', { src: url, controls: true, playsInline: true, loop: true }), h('div.row', h('a.btn.gold', { href: url, download: name }, 'Download ' + ext.toUpperCase())));
-        if (sound.kind === 'file' && sound.source && sound.source.licence) out.append(h('div.credit', creditLine()));
-        const libs = [...new Set(P.scenes.flatMap(s => Object.values(s.state.photos || {})))].map(x => SCL.photoInfo && SCL.photoInfo(x)).filter(x => x && !/CC0/.test(x.licence));
-        if (libs.length) out.append(h('p.hint', 'Put these photo credits in your caption:'), h('div.credit', libs.map(x => x.credit).join(' · ')));
+        const credits = creditsList(); if (credits.length) out.append(h('p.hint', 'Put these credits in your caption:'), h('div.credit', credits.join('\n')));
       } catch (e) { status.textContent = e.message === 'cancelled' ? 'Stopped.' : 'Something went wrong: ' + (e.message || e); console.error(e); }
+      if (pl) pl.dispose();
       body.querySelectorAll('.btn').forEach(b => b.disabled = false); delete d.dataset.busy;
     };
     const row = h('div.row'), stopBtn = h('button.btn.ghost', { onclick: () => { cancel = true; } }, 'Stop');
     if (cap.webcodecs) row.append(h('button.btn.gold', { onclick: () => go('mp4') }, 'Make MP4'));
     if (cap.recorder) row.append(h('button.btn', { onclick: () => go('rec'), title: 'Plays the video once in real time and records it' }, `Record ${/mp4/.test(cap.recorder) ? 'MP4' : 'WebM'}`));
-    row.append(h('button.btn', { onclick: async () => { const b = await X.png(P, t, music); const a = h('a', { href: URL.createObjectURL(b), download: `SCLLLT15-frame-${t.toFixed(1)}s.png` }); a.click(); } }, 'Save this frame as PNG'), stopBtn);
+    row.append(h('button.btn', { onclick: async () => { const cv = document.createElement('canvas'), pl = RN.player(cv, { preserve: true }); const b = await X.png({ canvas: cv, draw: tt => pl.frame(P, tt, frameOpts(1)), t }); pl.dispose(); const a = h('a', { href: URL.createObjectURL(b), download: `SCLLLT15-frame-${t.toFixed(1)}s.png` }); a.click(); } }, 'Save this frame as PNG'), stopBtn);
     body.append(row, bar, status, out);
     if (!cap.webcodecs && !cap.recorder) body.append(h('div.note', 'This browser cannot make video files. Chrome, Edge or Safari on a laptop can.'));
-    else if (!cap.webcodecs) body.append(h('p.hint', 'This browser records the video while it plays, so it takes as long as the video.'));
-    else body.append(h('p.hint', 'MP4 is made frame by frame, usually faster than the video plays. It posts to Instagram, WhatsApp and X as it is.'));
+    else if (cap.webcodecs) body.append(h('p.hint', 'MP4 is made frame by frame, often faster than the video plays. It posts to Instagram, TikTok, WhatsApp and X as it is.'));
+    const credits = creditsList(); if (credits.length) body.append(h('p.hint', 'Credits for the caption:'), h('div.credit', credits.join('\n')));
   }
-  $('#btn-export').onclick = openExport;
+  function creditsList() {
+    const out = []; const mu = P.music;
+    if (mu.kind === 'library') { const i = A.info(mu.trackId); if (i && i.credit && !/CC0/.test(i.licence)) out.push(i.credit); }
+    for (const s of P.scenes) { const inf = s.photo && SCL.photoInfo && SCL.photoInfo(s.photo); if (inf && !/CC0/.test(inf.licence) && !out.includes(inf.credit)) out.push(inf.credit); }
+    return out;
+  }
+  dlgX().addEventListener('cancel', e => { if (e.currentTarget.dataset.busy) e.preventDefault(); });
+  dlgX().addEventListener('close', e => { if (e.currentTarget.dataset.busy) cancel = true; });
+
+  /* ---------- help ---------- */
+  function openHelp() {
+    const d = $('#dlg'); d.innerHTML = '';
+    const Kk = [['Space', 'Play or pause'], ['← →', 'A frame back or on (Shift: a second)'], ['Home / End', 'Start or end'], ['[  ]', 'Previous or next scene'], ['R', 'Remix: a new take from the same feel'], ['N', 'A new video (the wizard)'],
+      [MOD + '+D', 'Duplicate the scene'], ['Delete', 'Delete the scene'], ['Alt+↑ ↓', 'Move the scene earlier or later'], ['M', 'Sound on or off'], ['L', 'Loop on or off'], [MOD + '+Z', 'Undo'], [MOD + '+Shift+Z', 'Redo'], [MOD + '+E', 'Make the video'], ['?', 'This list']];
+    d.append(h('header', h('h2', 'Keys and tips'), h('button.ib', { 'aria-label': 'Close', onclick: () => d.close() }, '×')),
+      h('div.body', h('table.keys', Kk.map(([k, v]) => h('tr', h('td', h('kbd', k)), h('td', v)))),
+        h('h3', 'How the music works'), h('ul.links', ['Every scene lasts whole bars of the music, so cuts land on downbeats.', 'The track is remixed to the video’s length from its own bars: it starts at its start, rises to the scene marked as the climax, and ends on its real ending.', 'Another cut gives a different remix of the same track; Remix also changes the looks.', 'Right-click a scene for everything you can do with it. Drag its right edge on the timeline to change its length.'].map(x => h('li', x)))));
+    d.showModal();
+  }
+
+  /* ---------- toasts ---------- */
+  function toast(msg, undoFn) { document.querySelectorAll('.toast').forEach(x => x.remove()); const e = h('div.toast', { role: 'status' }, h('span', msg), undoFn ? h('button', { onclick: () => { undoFn(); e.remove(); } }, 'Undo') : null); document.body.append(e); setTimeout(() => e.remove(), 4200); }
 
   /* ---------- keys, buttons, boot ---------- */
   $('#btn-play').onclick = () => playing ? pause() : play();
   $('#btn-loop').onclick = () => { loop = !loop; $('#btn-loop').setAttribute('aria-pressed', String(loop)); };
-  $('#btn-mute').onclick = () => { muted = !muted; $('#btn-mute').setAttribute('aria-pressed', String(muted)); if (muted) stopAudio(); else if (playing) startAudio(t); };
-  $('#undo').onclick = () => { if (!undo.length) return; redo.push(lastSnap); restore(undo.pop()); };
-  $('#redo').onclick = () => { if (!redo.length) return; undo.push(lastSnap); restore(redo.pop()); };
-  $('#btn-help') && ($('#btn-help').onclick = openHelp);
+  $('#btn-mute').onclick = () => { muted = !muted; $('#btn-mute').setAttribute('aria-pressed', String(muted)); if (playing) startAudio(t); };
+  $('#btn-draft').onclick = () => { draft = !draft; $('#btn-draft').setAttribute('aria-pressed', String(draft)); fitStage(); };
+  $('#undo').onclick = () => { if (!undo.length) return; redo.push(lastSnap); restore(undo.pop()); renderUndo(); };
+  $('#redo').onclick = () => { if (!redo.length) return; undo.push(lastSnap); restore(redo.pop()); renderUndo(); };
+  $('#btn-help').onclick = openHelp;
+  $('#btn-new').onclick = () => openWizard();
+  $('#btn-remix').onclick = () => remix();
+  $('#btn-export').onclick = openExport;
+  $('#btn-add').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); addSceneMenu(r.left, r.bottom + 4); };
+  $('#doc-name').addEventListener('change', () => save());
+  function remix() { if (!P) return; D.remix(P); commit(); renderAll(); const b = $('#btn-remix'); b.classList.remove('spin'); void b.offsetWidth; b.classList.add('spin'); t = 0; if (!playing) play(); else startAudio(0); }
+  $('#track').addEventListener('pointerdown', e => { if (e.target.closest('.blk')) return; const r = $('#track').getBoundingClientRect(); seek((e.clientX - r.left) / r.width * total()); const mv = ev => seek((ev.clientX - r.left) / r.width * total()); const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); });
   document.addEventListener('keydown', e => {
-    if (openMenu) return;
+    if (openMenu) { if (e.key === 'Escape') closeMenu(); return; }
+    if (!$('#wiz').hidden) { if (e.key === 'Escape' && P) closeWizard(); return; }
     const mod = e.ctrlKey || e.metaKey, k = e.key;
     if (mod && k.toLowerCase() === 'e') { e.preventDefault(); openExport(); return; }
     if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.querySelector('dialog[open]')) return;
     if (k === ' ') { e.preventDefault(); playing ? pause() : play(); }
     else if (mod && k.toLowerCase() === 'z') { e.preventDefault(); (e.shiftKey ? $('#redo') : $('#undo')).click(); }
-    else if (mod && k.toLowerCase() === 'd') { e.preventDefault(); duplicate(sel); }
-    else if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); remove(sel); }
-    else if (e.altKey && (k === 'ArrowUp' || k === 'ArrowLeft')) { e.preventDefault(); moveTo(sel, sel - 1); }
-    else if (e.altKey && (k === 'ArrowDown' || k === 'ArrowRight')) { e.preventDefault(); moveTo(sel, sel + 1); }
-    else if (k === '[' || k === ']') { const i = Math.max(0, Math.min(P.scenes.length - 1, sel + (k === ']' ? 1 : -1))); select(i); const it = M.plan(P).items[i]; seek(it.start + Math.min(1.5, it.scene.dur / 2)); }
-    else if (k === 'Enter') focusWords();
-    else if (k === 'p' || k === 'P') playScene(sel);
-    else if (k === 'm' || k === 'M') $('#btn-mute').click();
-    else if (k === 'l' || k === 'L') $('#btn-loop').click();
-    else if (k === 'n' || k === 'N') openNew(false);
+    else if (mod && k.toLowerCase() === 'd') { e.preventDefault(); dup(sel); }
+    else if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); seek(t + (k === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 1 / 30)); }
+    else if (e.altKey && (k === 'ArrowUp' || k === 'ArrowDown')) { e.preventDefault(); const to = sel + (k === 'ArrowUp' ? -1 : 1); if (to >= 0 && to < P.scenes.length) move(sel, to); }
+    else if (k === 'Home') seek(0); else if (k === 'End') seek(total());
+    else if (k === '[' || k === ']') select(sel + (k === '[' ? -1 : 1), true);
+    else if (k === 'Delete' || k === 'Backspace') del(sel);
+    else if (k.toLowerCase() === 'r') remix();
+    else if (k.toLowerCase() === 'n') openWizard();
+    else if (k.toLowerCase() === 'm') $('#btn-mute').click();
+    else if (k.toLowerCase() === 'l') $('#btn-loop').click();
     else if (k === '?') openHelp();
-    else if (k === 'Home') seek(0);
-    else if (k === 'End') seek(plan.total);
-    else if (k === 'ArrowRight') seek(t + (e.shiftKey ? 1 : 1 / 30));
-    else if (k === 'ArrowLeft') seek(t - (e.shiftKey ? 1 : 1 / 30));
   });
-  addEventListener('resize', () => { sizeBoard(); drawWave(); draw(); });
-  function toast(msg, action, run) {
-    document.querySelectorAll('.toast').forEach(x => x.remove());
-    const e = h('div.toast', { role: 'status' }, h('span', msg), action ? h('button', { onclick: () => { run(); e.remove(); } }, action) : null);
-    document.body.append(e); setTimeout(() => e.remove(), action ? 6000 : 3200);
-  }
+  // drop photos to add photo scenes; drop audio to use it as the music
+  addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+  addEventListener('drop', async e => {
+    const fs = [...(e.dataTransfer.files || [])]; if (!fs.length || !P) return; e.preventDefault();
+    const au = fs.find(f => /^audio\//.test(f.type)); if (au) { addAudioFile(au); return; }
+    for (const f of fs.filter(f => /^image\//.test(f.type))) { const p = await shrinkPhoto(f); P.scenes.splice(sel + 1, 0, { id: IO.uid(), type: 'photo', text: { kicker: '', caption: '' }, photo: p, bars: 2, dur: +(2 * barSec()).toFixed(2), seed: 1 + Math.floor(Math.random() * 997), anim: 'rise', bg: { kind: 'photo', seed: 5 }, trans: { kind: (D.VIBES[P.vibe] || D.VIBES.epic).trans[0] } }); sel++; }
+    commit(); renderAll();
+  });
+  // narrow screens: one panel at a time
+  document.querySelectorAll('#panes button').forEach(b => b.onclick = () => { document.body.dataset.pane = b.dataset.pane; document.querySelectorAll('#panes button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); if (b.dataset.pane === 'music') { tab = 'music'; renderInspector(); } else if (b.dataset.pane === 'edit') { tab = tab === 'music' ? 'scene' : tab; renderInspector(); } });
+  new ResizeObserver(() => { fitStage(); drawLane(); }).observe($('#board'));
+  G.SCLUI && G.SCLUI.longPress(document.body);
+  SCL.onImageLoad && SCL.onImageLoad(() => { draw(); thumbsSoon(); });
 
-  (async function boot() {
+  async function boot() {
     try { await Promise.race([SCL.loadFonts('../shared/fonts/'), new Promise(r => setTimeout(r, 12000))]); } catch (e) { console.warn(e); }
-    SCL.onImageLoad && SCL.onImageLoad(() => { if (!playing) draw(); });
-    // the library opens a project with ?id=..., a new one with ?new; otherwise the last one comes back
-    const q = new URLSearchParams(location.search), wantNew = q.has('new');
-    let rec = null, id = q.get('id') || (wantNew ? null : localStorage.getItem(LAST));
-    // the first version kept one project in localStorage: bring it into the library once
-    try { const old = JSON.parse(localStorage.getItem(KEY) || 'null'); if (old && old.P && old.P.scenes && old.P.scenes.length) { const r0 = { id: IO.uid(), kind: 'animated', name: 'My first video', created: Date.now(), updated: Date.now(), project: old.P, sound: old.sound || {} }; await IO.saveDesign(r0); localStorage.removeItem(KEY); if (!id && !wantNew) id = r0.id; } } catch (e) { }
-    if (id) { try { rec = await IO.getDesign(id); if (rec && IO.kindOf(rec) !== 'animated') rec = null; } catch (e) { } }
-    if (rec) { doc = { id: rec.id, name: rec.name, created: rec.created }; P = rec.project; sound = { ...sound, ...(rec.sound || {}) }; if (sound.kind === 'file' && !sound.mediaId) sound.kind = 'none'; if (sound.kind === 'made') sound = { ...sound, kind: 'library', trackId: MOOD_TRACK[sound.mood] || 'inspiration', autoStart: true }; }
-    else { const r = REELS.find(x => x.id === q.get('reel')); startProject(fromReel(r || REELS[0]), r ? r.name : 'Untitled video');
-      if (r) sound = { ...sound, ...soundForReel(r) }; }
-    const pickedReel = !rec && !!REELS.find(x => x.id === q.get('reel'));
-    if (q.has('id') || wantNew) history.replaceState(null, '', location.pathname);
-    $('#doc-name') && ($('#doc-name').value = doc.name);
-    const saved = rec;
     $('#boot').hidden = true; $('#app').hidden = false;
-    lastSnap = snap(); renderAll(); renderSound();
-    await M.prepare(P); draw(); renderScenes();
-    refreshMusic(true);
-    if (!saved && !pickedReel) openNew(true); else if (pickedReel) { commit(); save(); }
-    $('#doc-name').addEventListener('input', () => save());
-    $('#doc-name').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-    IO.persist();
-    G.SCLUI && G.SCLUI.longPress(document.body);
-    // narrow screens: one panel at a time
-    const main = document.querySelector('.main'); main.dataset.pane = 'scenes';
-    document.querySelectorAll('#panes button').forEach(b => b.onclick = () => { main.dataset.pane = b.dataset.pane; document.querySelectorAll('#panes button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
-    G.MOTION_APP = { get project() { return P; }, set project(v) { P = v; renderAll(); refreshMusic(true); }, seek, play, pause, draw, get t() { return t; }, get music() { return music; }, get mix() { return mixBuf; }, get track() { return track; }, sound: () => sound, setSound: (o, force) => { Object.assign(sound, o); renderSound(); refreshMusic(force); }, sceneMenu, select, openHelp };
-  })();
+    if (!GLm.supported()) { $('#board').append(h('div.note', 'This browser cannot draw the moving backgrounds (it needs WebGL 2). Chrome, Edge, Firefox or Safari on a recent laptop, iPad or phone can.')); return; }
+    player = RN.player($('#cv')); thumbP = RN.player(document.createElement('canvas'), { preserve: true });
+    try { player.r.warm(GLm.BACKGROUNDS.map(b => b[0])); } catch (e) { console.warn(e); }
+    A.catalog();
+    const q = new URLSearchParams(location.search);
+    const REEL_TO = { cfp: 'cfp', countdown: 'countdown', deadline: 'deadline', speaker: 'speaker', presenter: 'presenter', recap: 'recap', thanks: 'thanks', welcome: 'welcome', heritage: 'welcome', hall: 'promo', word: 'custom', blank: 'custom' };
+    let rec = null;
+    const id = q.get('id') || (q.has('new') ? null : localStorage.getItem(LAST));
+    if (id) { try { rec = await IO.getDesign(id); if (rec && IO.kindOf(rec) !== 'animated') rec = null; } catch (e) { } }
+    if (rec) { loadRecord(rec); showHero = true; renderAll(); refresh(true); }
+    else { const pu = q.get('purpose') || REEL_TO[q.get('reel')] || null; openWizard({ purpose: pu && D.PURPOSES[pu] ? pu : null }); }
+    if (q.has('new') || q.has('reel') || q.has('purpose')) history.replaceState(null, '', location.pathname + (rec ? '?id=' + encodeURIComponent(rec.id) : ''));
+    G.SCLMotion = { get project() { return P; }, get music() { return M; }, seek, play, pause, remix, openWizard, frameURL, get t() { return t; } };
+  }
+  boot();
 })(window);

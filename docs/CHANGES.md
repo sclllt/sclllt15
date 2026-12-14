@@ -1,3 +1,21 @@
+# A new motion studio: a wizard, real music remixed to the picture, and the GPU (December 2026)
+
+- **Wizard:** what the video is for (ten purposes), shape and length, words and photos (already
+  written from the conference's facts), and a feel (Epic, Uplifting, Omani heritage, Energetic, Calm).
+  It writes the scenes and plays the finished video in a few seconds. **Remix** draws a new take.
+- **Music:** the FreePD edits are gone. 39 real tracks (Kevin MacLeod, Alexander Nakarada, OpenGameArt
+  composers; CC BY and CC0), each mapped offline for beats, bars, energy and seamless joins
+  (`tools/music/analyze.py`). Every scene lasts whole bars; the track is remixed bar by bar to the
+  video's length, rises to the scene marked as the climax, lands on it with a reversed swell and an
+  impact, and ends on its own ending. Your own music is mapped the same way in the browser.
+- **Picture:** WebGL2 backgrounds (swirl, gold galaxy, silk, light rays, ink, aurora, dunes, a tunnel of
+  eight-point stars, breathing photos), shader transitions (swirl, liquid, gold burn, zoom punch, whip
+  pan, ripple, star iris, kaleidoscope, glitch, flash), glow, grain and a punch on the beat. Kinetic
+  type: letters that swirl or assemble, words that punch in on the beat, one word at a time, trailer
+  titles, a gold sweep, a typewriter.
+- **Editor:** a dark editor with scene thumbnails, a timeline over the waveform with bars, joins and the
+  climax, and Scene / Look / Music panels; projects made with the first motion studio still open.
+
 # Studio from version 12, and a tidier repository (December 2026)
 
 Only the design studio was taken from version 12. The site stays on its own line, which already had
