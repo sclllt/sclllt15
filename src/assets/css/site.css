@@ -888,7 +888,7 @@ html.menu-open .hdr{color:#fff}
 .themes a:hover .nm,.themes a:focus-visible .nm{color:var(--mid-ink)}
 
 /* the venue, with the place around it */
-.place-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:clamp(14px,2vw,24px);align-items:end}
+.place-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(14px,2vw,24px);align-items:end}
 @media(max-width:900px){.place-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.place-grid .p-a{grid-column:1/-1}}
 .kind .glyph{font-family:var(--display);font-weight:300}
 .kind .glyph.ar{font-family:var(--ar-display)}

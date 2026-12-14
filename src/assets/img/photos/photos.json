@@ -1,22 +1,4 @@
 {
- "oman-dome": {
-  "w": 2000,
-  "h": 1333,
-  "small": 800,
-  "credit": "Photo: Francesco Bini, CC BY-SA 4.0, Wikimedia Commons",
-  "pos": "50% 45%",
-  "source": "https://commons.wikimedia.org/wiki/File:Muscat,_moschea_del_sultano_qaboos,_cortile_03_cupola.jpg",
-  "title": "Sultan Qaboos Grand Mosque, courtyard and dome"
- },
- "oman-door": {
-  "w": 1400,
-  "h": 1003,
-  "small": 800,
-  "credit": "Photo: Francesco Bini, CC BY-SA 4.0, Wikimedia Commons",
-  "pos": "50% 55%",
-  "source": "https://commons.wikimedia.org/wiki/File:Al-kamil,_museo_del_vecchio_forte,_portone_01.jpg",
-  "title": "Fort door, Al Kamil"
- },
  "past-courtyard": {
   "w": 1075,
   "h": 592,
