@@ -4,8 +4,8 @@ Everything in the studio is either written for SCLLLT15 or freely licensed for a
 
 ## Code
 
-- **Studio, renderer, layouts, artwork generators, PDF and ZIP writers**: written for SCLLLT15 (files in `tools/js/` except `vendor/`).
-- **QR codes**: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 by Kazuhiko Arase, MIT licence (`tools/js/vendor/qrcode.js`, licence notice kept at the top of the file). "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
+- **Studio, renderer, layouts, artwork generators, PDF and ZIP writers**: written for SCLLLT15 (files in `src/studio/js/` except `vendor/`).
+- **QR codes**: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 by Kazuhiko Arase, MIT licence (`src/studio/js/vendor/qrcode.js`, licence notice kept at the top of the file). "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
 
 ## Fonts
 

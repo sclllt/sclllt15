@@ -6,12 +6,11 @@ Everything runs in the browser on your computer. Photos you add are not uploaded
 
 ## Open it
 
-- **Windows**: double-click `run-dev.bat` in the website folder, then open `http://localhost:8080/tools/` (or use the "Design studio" link in the footer).
-- **Mac or Linux**: run `./run-dev.sh` in the website folder.
+- Run `npm run dev` in the website folder, then open `http://localhost:8080/studio/` (or use the "Design studio" link in the footer).
 - You need Node.js 18 or newer (the LTS version from nodejs.org). Nothing else to install.
-- Opening the file straight from the folder also works, but the browser then blocks the fonts, so use the run script.
+- Opening the file straight from the folder also works, but the browser then blocks the fonts, so use `npm run dev`.
 
-On the website it lives at `/tools/`, linked only from the footer, with a `noindex` tag. The source is `src/studio/`; see `AGENTS.md`.
+On the website it lives at `/studio/`, linked only from the footer, with a `noindex` tag. The source is `src/studio/`; see `AGENTS.md` in the root.
 
 ## What it makes
 
@@ -101,5 +100,5 @@ Every layout can be shown in **12 colour themes**, **12 type pairings** (each wi
 
 ## Files
 
-- `src/studio/` – the studio itself. The website build copies it to `dist/tools/` and fills in `js/site-data.js` from `site.json`.
-- `STUDIO-CREDITS.md` – fonts, code and licences. The font licence texts are in `src/studio/fonts/licences/`.
+- `src/studio/` – the studio itself. The website build copies it to `dist/studio/` and fills in `js/site-data.js` from `site.json`.
+- `docs/STUDIO-CREDITS.md` – fonts, code and licences. The font licence texts are in `src/studio/fonts/licences/`.

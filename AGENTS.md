@@ -15,7 +15,7 @@ small Node script, with no frameworks and no npm dependencies.
 | `npm test` | Loads every built page in jsdom, runs its scripts, reports script errors and leftover status markers. Needs `npm install --no-save jsdom@24` once. |
 | `python3 tools/check-links.py dist` | Broken links and anchors, images without alt text, classes missing from the CSS. |
 
-On Windows, double-click `run-dev.bat` (macOS/Linux: `./run-dev.sh`). Node 18 or newer.
+Node 18 or newer.
 After any change: `npm run build`, then `npm test` and the link check. All three must be clean
 (`issues: 0`, `problems: 0`; the empty `data-now` and programme `data-list` lines are expected
 until the programme is published; `gl-on` and `pin` are set by scripts and need no CSS rule).
@@ -33,8 +33,10 @@ src/assets/css/site.css    all styles, one file
 src/assets/js/*.js   page scripts (see below)
 src/assets/img/photos/   real photos go here, named as in PHOTOS.md (see "Photos" below)
 src/assets/fonts, img, downloads   copied as they are
+src/studio/          the design studio, served at /studio/ (see "Design studio" below)
 PHOTOS.md            written by every build: each photo spot, its file name, what it should show, whether it is in yet
-tools/               smoke test and link check (not part of the site)
+tools/               smoke test, link check and photo prep (not part of the site)
+docs/                changelog, studio guide and studio credits
 dist/                build output; never edit by hand, it is deleted on every build
 ```
 
@@ -135,16 +137,16 @@ used sparingly: rules, the diamond in the mark, small accents. Each inner page h
 mark (outline, then fill) over faint rings; section heads grow a short rule. Keep new motion in that
 family: slow, eased, drawn lines, no bouncing.
 
-## Design studio (/tools/)
+## Design studio (/studio/)
 
-- Source: `src/studio/` (static, no packages). `build.mjs` copies it to `dist/tools/` unwrapped and writes `dist/tools/js/site-data.js` from `site.json` and `programme.json`, so never edit `site-data.js` by hand.
+- Source: `src/studio/` (static, no packages). `build.mjs` copies it to `dist/studio/` unwrapped and writes `dist/studio/js/site-data.js` from `site.json` and `programme.json`, so `site-data.js` exists only in the build output.
 - Linked only from the footer ("Design studio", `rel=nofollow`, in `src/partials/layout.html`). Keep it out of the main menu, search and the sitemap, and never add it to robots.txt. `src/studio/index.html` carries the noindex meta.
 - The header logo (site.js) opens `index.html?splash=1`, which replays the opening; with `.reduced` the inline script adds `splash-calm` and home.js plays a fade-only version.
 - Scripts load in order: `vendor/qrcode.js`, `site-data.js`, `assets.js`, `engine.js`, `art.js`, `templates.js`, `io.js`, `ideas.js`, `studio.js`. Templates live in `templates.js`, artwork generators in `art.js`, the idea generator (colours, type, layouts, artwork, bold mixes, ideas near a pick, numbered sets) in `ideas.js`.
 - `src/studio/brand/` holds the brand drawer's files (SCLLLT mark in four colours and its three pieces as SVG, the SQU crest at 1024 and 2048 px). The drawer can download them all as one ZIP with a README of colours and fonts.
 - Touch: one finger on empty space pans, two fingers pinch (zoom wins once the distance changes by 24 px, pan once the midpoint moves 16 px), a long press opens the same menu as a right-click. The menu ignores the lifting finger's click so it does not close at once. Check phone, iPad and laptop after any change to `studio.js` pointer code.
 - It reads `name`, `fullName`, `department`, `university`, `college`, `email`, `siteUrl`, `hashtag` and `dates` from `site.json`; renaming one of these keys breaks the studio.
-- Font licences: `src/studio/fonts/licences/`; credits: `STUDIO-CREDITS.md`; how to use it: `STUDIO-README.md`.
+- Font licences: `src/studio/fonts/licences/`; credits: `docs/STUDIO-CREDITS.md`; how to use it: `docs/STUDIO-README.md`.
 
 ## Common changes
 

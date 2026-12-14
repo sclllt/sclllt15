@@ -205,11 +205,11 @@ writeFileSync(join(OUT, 'data/site.json'), JSON.stringify(publicSite, null, 2));
 writeFileSync(join(OUT, 'data/programme.json'), JSON.stringify(programme, null, 2));
 writeFileSync(join(OUT, 'assets/js/search-index.js'), `window.SEARCH_INDEX=${cleanLinks(scriptJson(searchIndex))};\n`);
 
-// the private design studio at /tools/: copied as it is (its scripts are not wrapped), with this build's conference facts.
+// the private design studio at /studio/: copied as it is (its scripts are not wrapped), with this build's conference facts.
 // It is not in the menus, the search index or the sitemap, and its page carries a noindex tag.
 if (existsSync(join(SRC, 'studio'))) {
-  copyDir(join(SRC, 'studio'), join(OUT, 'tools'));
-  writeFileSync(join(OUT, 'tools/js/site-data.js'), `window.SITE=${scriptJson(publicSite)};\nwindow.PROGRAMME=${scriptJson(programme)};\n`);
+  copyDir(join(SRC, 'studio'), join(OUT, 'studio'));
+  writeFileSync(join(OUT, 'studio/js/site-data.js'), `window.SITE=${scriptJson(publicSite)};\nwindow.PROGRAMME=${scriptJson(programme)};\n`);
 }
 for (const f of ['photos.json', 'README.txt']) rmSync(join(OUT, 'assets/img/photos', f), { force: true });
 

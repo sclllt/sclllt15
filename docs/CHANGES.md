@@ -1,3 +1,21 @@
+# Studio from version 12, and a tidier repository (December 2026)
+
+Only the design studio was taken from version 12. The site stays on its own line, which already had
+extensionless page links and the live `siteUrl`.
+
+- **Studio v12:** Ideas drawer (V; Shift+V for a new set; numbered sets; starred ideas), right-click
+  and long-press menus, a Brand drawer (the SCLLLT mark in four colours and its three pieces, the SQU
+  crest at 1024 and 2048 px, ZIP download), the hand tool (H), history and saved versions. See
+  `docs/STUDIO-README.md`.
+- **The studio moved from `/tools/` to `/studio/`.** The footer link follows it, and `/studio` without
+  the last slash still redirects.
+- **Repository:** the changelog and the studio guide and credits moved to `docs/`. `run-dev.bat`
+  and `run-dev.sh` were removed (use `npm run dev`), along with the stale hand-kept
+  `src/studio/js/site-data.js`, which the build writes. `tools/check-links.py` now reads files as
+  UTF-8, so it also runs on Windows.
+
+---
+
 # SCLLLT15 website, version 11
 
 Start with `README.md`. Unzip into a new, empty folder, not over an older copy.
