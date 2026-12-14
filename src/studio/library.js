@@ -89,7 +89,8 @@
     if (!el) return;
     const inp = h('input.rename', { value: r.name || '', maxLength: 80 });
     el.replaceWith(inp); inp.focus(); inp.select();
-    const done = async ok => { const v = inp.value.trim(); if (ok && v && v !== r.name) { r.name = v; r.updated = Date.now(); await IO.saveDesign(r); } load(); };
+    let fin = false;
+    const done = async ok => { if (fin) return; fin = true; const v = inp.value.trim(); if (ok && v && v !== r.name) { r.name = v; r.updated = Date.now(); await IO.saveDesign(r); } load(); };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); });
     inp.addEventListener('blur', () => done(true));
   }
@@ -101,15 +102,19 @@
         h('button.btn.bad', { onclick: async () => { await IO.deleteDesign(r.id); d.close(); toast('Deleted.'); load(); } }, 'Delete')));
     d.showModal();
   }
-  function backup(list, name) {
-    const data = JSON.stringify({ app: 'sclllt15-studio', version: 1, saved: new Date().toISOString(), projects: list });
+  async function backup(list, name) {
+    // music people added themselves lives in its own store: carry the files the projects use
+    const ids = new Set(list.map(r => r.sound && r.sound.kind === 'file' && r.sound.mediaId).filter(Boolean));
+    const media = ids.size ? (await IO.listMedia()).filter(m => ids.has(m.id)).map(m => ({ ...m, data: IO.bytesToB64(new Uint8Array(m.data)) })) : [];
+    const data = JSON.stringify({ app: 'sclllt15-studio', version: 1, saved: new Date().toISOString(), projects: list, media });
     const a = h('a', { href: URL.createObjectURL(new Blob([data], { type: 'application/json' })), download: `${IO.slug(name)}.sclllt.json` });
     document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
   }
   async function importFiles(files) {
     let n = 0;
     for (const f of files) {
-      try { const o = JSON.parse(await f.text()); const list = Array.isArray(o.projects) ? o.projects : o.id ? [o] : [];
+      try { const o = JSON.parse(await f.text()); const list = Array.isArray(o.projects) ? o.projects : Array.isArray(o.designs) ? o.designs : o.id ? [o] : [];
+        for (const m of Array.isArray(o.media) ? o.media : []) { if (m && m.id && typeof m.data === 'string') await IO.saveMedia({ ...m, data: IO.b64ToBytes(m.data).buffer }).catch(() => toast('A music file in the backup could not be stored.')); }
         for (const r of list) { if (!r || !r.id || !(r.state || r.project)) continue; const exists = all.some(x => x.id === r.id); const c = { ...r, id: exists ? IO.uid() : r.id, name: r.name + (exists ? ' (from backup)' : ''), updated: Date.now() }; await IO.saveDesign(c); n++; } }
       catch (e) { toast(`${f.name} is not a studio backup.`); }
     }

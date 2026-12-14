@@ -1376,7 +1376,7 @@
   }
   const restorePick = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    try { const j = JSON.parse(await f.text()); const ds = j.designs || (j.state ? [j] : []); for (const r of ds) if (r && r.state && r.id) await IO.saveDesign(r); say(`${ds.length} ${ds.length === 1 ? 'design' : 'designs'} added`); renderPanel(); }
+    try { const j = JSON.parse(await f.text()); const ds = (j.designs || j.projects || (j.state ? [j] : [])).filter(r => r && r.state && r.id); for (const r of ds) await IO.saveDesign(r); say(`${ds.length} ${ds.length === 1 ? 'design' : 'designs'} added`); renderPanel(); }
     catch (x) { say('That file is not a studio backup.'); }
   } });
   document.body.append(restorePick);
@@ -2219,7 +2219,7 @@
     const tplHash = (location.hash.match(/tpl=([\w-]+)/) || [])[1];
     if (id && !tplHash) { try { rec = await IO.getDesign(id); if (rec && IO.kindOf(rec) !== 'static') rec = null; } catch (e) { } }
     if (rec) loadRecord(rec); else newDesign(tplHash && SCL.TEMPLATES.some(t => t.id === tplHash) ? tplHash : 'poster-editorial');
-    if (q.has('id') || wantNew) history.replaceState(null, '', location.pathname + location.hash);
+    if (q.has('id') || wantNew || tplHash) history.replaceState(null, '', location.pathname);
     requestAnimationFrame(() => { fit(); renderInspector(); updateHint(); showGuide(); });
     setTimeout(updateCheckBadge, 900);
     // a new design: ask what they are making, instead of dropping them into a poster

@@ -16,6 +16,8 @@
     if (UI.isBusy(d)) { d.animate && d.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(0)' }], { duration: 260, easing: 'ease-out' }); return; }
     d.close();
   });
+  // the studio's storage is held open by an older studio tab
+  G.addEventListener('sclstudio:blocked', () => { if (document.querySelector('.idb-blocked')) return; const n = document.createElement('div'); n.className = 'toast idb-blocked'; n.setAttribute('role', 'alert'); n.textContent = 'Another studio tab is open in an older version. Close it, and your projects will appear here.'; document.body.append(n); setTimeout(() => n.remove(), 12000); });
   // typing in a dialog's text box makes it "dirty" until it closes
   document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('textarea, input[type=text], input:not([type])')) return; const d = t.closest('dialog'); if (d) d.dataset.dirty = '1'; }, true);
   document.addEventListener('close', e => { if (e.target && e.target.dataset) delete e.target.dataset.dirty; }, true);

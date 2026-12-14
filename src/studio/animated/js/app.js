@@ -24,7 +24,7 @@
   const strip = p => ({ ...p, scenes: p.scenes.map(s => { const { _v, _noFade, ...r } = s; return r; }) });
   const snap = () => JSON.stringify({ P: strip(P), sound: { ...sound } });
   let lastSnap = '';
-  function commit() { const s = snap(); if (s === lastSnap) return; undo.push(lastSnap); if (undo.length > 80) undo.shift(); redo.length = 0; lastSnap = s; save(); }
+  function commit() { const s = snap(); if (s === lastSnap) return; if (lastSnap) undo.push(lastSnap); if (undo.length > 80) undo.shift(); redo.length = 0; lastSnap = s; save(); }
   function restore(s) { const o = JSON.parse(s); P = o.P; sound = { ...sound, ...o.sound }; sel = Math.min(sel, P.scenes.length - 1); lastSnap = s; save(); renderAll(); renderSound(); refreshMusic(); }
   /* the project is saved as one record in the studio's shared library (IndexedDB), with a thumbnail */
   const IO = SCL.io, LAST = 'sclllt15-motion-last';
@@ -38,7 +38,7 @@
     try { await IO.saveDesign(rec); localStorage.setItem(LAST, doc.id); $('#saved-note') && ($('#saved-note').textContent = 'Saved'); }
     catch (e) { $('#saved-note') && ($('#saved-note').textContent = 'Not saved'); toast('This browser would not save the project. It may be out of space.'); }
   }
-  function startProject(p, name) { doc = { id: IO.uid(), name: name || 'Untitled video', created: Date.now() }; P = p; sel = 0; t = 0; undo.length = 0; redo.length = 0; $('#doc-name') && ($('#doc-name').value = doc.name); }
+  function startProject(p, name) { doc = { id: IO.uid(), name: name || 'Untitled video', created: Date.now() }; P = p; sel = 0; t = 0; undo.length = 0; redo.length = 0; lastSnap = ''; $('#doc-name') && ($('#doc-name').value = doc.name); }
   const fromReel = r => ({ reel: r.id, fmt: r.fmt, lang: P ? P.lang : 'en', theme: '', scenes: r.scenes.map(f => f()) });
   const cur = () => P.scenes[sel];
   const newId = () => 's' + Math.random().toString(36).slice(2, 9);
@@ -86,12 +86,17 @@
   const MOOD_TRACK = { calm: 'lovely-piano-song', bright: 'inspiration', pulse: 'beat-one', cinematic: 'heroic-adventure', lofi: '3-am-west-end', maqam: 'desert-fox', ticks: 'meditating-beat' };
   const soundForReel = r => r.mood === 'none' ? { kind: 'none' } : { kind: 'library', trackId: r.track || MOOD_TRACK[r.mood] || 'inspiration', offset: 0, autoStart: true };
   let musicJob = 0, trackKey = '';
+  const memMedia = {}; // music added this session, so it still plays when the browser would not store it
   async function loadTrack() {
     const key = sound.kind + '|' + (sound.trackId || '') + '|' + (sound.mediaId || '');
     if (key === trackKey && (track || sound.kind === 'none')) return;
     trackKey = key; track = null;
-    if (sound.kind === 'library' && sound.trackId) { track = await SND.library(sound.trackId); sound.source = { ...track.source }; }
-    else if (sound.kind === 'file' && sound.mediaId) { const m = (await IO.listMedia()).find(x => x.id === sound.mediaId); if (m) { track = await SND.fromFile(m.data, m.name); if (m.meta) sound.source = { ...track.source, ...m.meta }; } else { sound.kind = 'none'; } }
+    let tr = null, src = null, missing = false;
+    if (sound.kind === 'library' && sound.trackId) { tr = await SND.library(sound.trackId); src = { ...tr.source }; }
+    else if (sound.kind === 'file' && sound.mediaId) { const m = memMedia[sound.mediaId] || (await IO.listMedia()).find(x => x.id === sound.mediaId); if (m) { tr = await SND.fromFile(m.data, m.name); if (m.meta) src = { ...tr.source, ...m.meta }; } else missing = true; }
+    if (key !== trackKey) return; // a newer pick took over while this one loaded
+    if (missing) { sound.kind = 'none'; toast('The music for this video is not in this browser, so it plays silent. Add the file again under Sound.'); return; }
+    track = tr; if (src) sound.source = src;
   }
   function refreshMusic(force) {
     const job = ++musicJob;
@@ -381,6 +386,7 @@
     try {
       const data = await f.arrayBuffer(), tr = await SND.fromFile(data, f.name);
       const rec = { id: IO.uid(), name: f.name.replace(/\.[^.]+$/, ''), type: f.type, data, added: Date.now(), meta: { title: f.name.replace(/\.[^.]+$/, ''), creator: '', licence: '', link: '' }, bpm: tr.bpm };
+      memMedia[rec.id] = rec;
       await IO.saveMedia(rec).catch(() => toast('Added for now, but this browser would not keep it for next time.'));
       sound = { ...sound, kind: 'file', mediaId: rec.id, offset: 0, autoStart: true }; trackKey = ''; renderSound(); refreshMusic(true); commit();
       toast(tr.bpm ? `Added. Found the beat: about ${Math.round(tr.bpm)} a minute.` : 'Added. No steady beat found.');
@@ -541,7 +547,10 @@
 
   /* ---------- export ---------- */
   let cancel = false;
+  $('#dlg-export').addEventListener('cancel', e => { if (e.currentTarget.dataset.busy) e.preventDefault(); });
+  $('#dlg-export').addEventListener('close', e => { if (e.currentTarget.dataset.busy) cancel = true; });
   async function openExport() {
+    if ($('#dlg-export').dataset.busy) { $('#dlg-export').open || $('#dlg-export').showModal(); return; }
     pause();
     const d = $('#dlg-export'); d.innerHTML = '';
     const f = M.FORMATS[P.fmt], total = M.plan(P).total;

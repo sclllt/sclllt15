@@ -96,11 +96,13 @@
     if (dbp) return dbp;
     dbp = new Promise((res, rej) => { if (!G.indexedDB) return rej(new Error('no idb')); const r = G.indexedDB.open(DB, 2);
       r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id' }); if (!d.objectStoreNames.contains(MEDIA)) d.createObjectStore(MEDIA, { keyPath: 'id' }); };
-      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked')); });
+      r.onsuccess = () => { const d = r.result; d.onversionchange = () => { d.close(); dbp = null; }; res(d); }; r.onerror = () => rej(r.error);
+      // an older studio tab holds the old version open: wait for it, and ask the person to close it
+      r.onblocked = () => { try { G.dispatchEvent(new G.CustomEvent('sclstudio:blocked')); } catch (e) { } }; });
     dbp.catch(() => { dbp = null; });
     return dbp;
   }
-  function tx(mode, f, store = STORE) { return db().then(d => new Promise((res, rej) => { const t = d.transaction(store, mode), s = t.objectStore(store), r = f(s); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); })); }
+  function tx(mode, f, store = STORE) { return db().then(d => new Promise((res, rej) => { const t = d.transaction(store, mode), s = t.objectStore(store), r = f(s); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('aborted')); })); }
   const lsAll = () => JSON.parse(localStorage.getItem(DB) || '{}');
   const kindOf = r => r.kind || 'static';
   IO.saveDesign = rec => tx('readwrite', s => s.put(rec)).catch(() => { const all = lsAll(); all[rec.id] = rec; localStorage.setItem(DB, JSON.stringify(all)); });
@@ -112,6 +114,7 @@
   IO.uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   /* people's own media (music): { id, name, type, data: ArrayBuffer, meta } */
   IO.saveMedia = rec => tx('readwrite', s => s.put(rec), MEDIA);
+  IO.bytesToB64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return G.btoa(s); };
   IO.listMedia = () => tx('readonly', s => s.getAll(), MEDIA).then(r => (r || []).sort((a, b) => (b.added || 0) - (a.added || 0))).catch(() => []);
   IO.deleteMedia = id => tx('readwrite', s => s.delete(id), MEDIA);
   /* ask the browser not to clear these when space runs short, and say how much is used */
