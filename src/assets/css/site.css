@@ -980,3 +980,6 @@ html.menu-open .hdr{color:#fff}
 .hero-photos i{animation-duration:40s!important}
 @keyframes hp{0%{opacity:0;transform:scale(1.02)}5%{opacity:1}25%{opacity:1}30%{opacity:0;transform:scale(1.08)}100%{opacity:0;transform:scale(1.08)}}
 .hero-photos i:nth-child(2){background-position:50% 55%}
+
+/* Rakkas (OFL, Google Fonts), Arabic only: the word لغة in the home page scene */
+@font-face{font-family:'Rakkas';src:url(../fonts/rakkas-arabic.woff2) format('woff2');font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFC}
