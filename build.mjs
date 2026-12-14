@@ -205,14 +205,16 @@ writeFileSync(join(OUT, 'data/site.json'), JSON.stringify(publicSite, null, 2));
 writeFileSync(join(OUT, 'data/programme.json'), JSON.stringify(programme, null, 2));
 writeFileSync(join(OUT, 'assets/js/search-index.js'), `window.SEARCH_INDEX=${cleanLinks(scriptJson(searchIndex))};\n`);
 
-// the private design studio at /studio/: copied as it is (its scripts are not wrapped), with this build's conference facts.
+// the private design studio at /studio/ (library), /studio/static/ (stills) and /studio/animated/ (videos), sharing
+// /studio/shared/: copied as it is (its scripts are not wrapped), with this build's conference facts.
 // It is not in the menus, the search index or the sitemap, and its page carries a noindex tag.
 if (existsSync(join(SRC, 'studio'))) {
   copyDir(join(SRC, 'studio'), join(OUT, 'studio'));
-  writeFileSync(join(OUT, 'studio/js/site-data.js'), `window.SITE=${scriptJson(publicSite)};\nwindow.PROGRAMME=${scriptJson(programme)};\n`);
+  writeFileSync(join(OUT, 'studio/shared/js/site-data.js'), `window.SITE=${scriptJson(publicSite)};\nwindow.PROGRAMME=${scriptJson(programme)};\n`);
+  // the animation studio used to live at /animation-studio/: keep that address working
+  mkdirSync(join(OUT, 'animation-studio'), { recursive: true });
+  writeFileSync(join(OUT, 'animation-studio/index.html'), redirectPage('../studio/animated/', 'SCLLLT15 Motion').replace('<meta name="robots" content="noindex">', '<meta name="robots" content="noindex, nofollow">'));
 }
-// the motion studio at /animation-studio/ makes videos from the same layouts; it loads the studio's engine from ../studio/
-if (existsSync(join(SRC, 'animation-studio'))) copyDir(join(SRC, 'animation-studio'), join(OUT, 'animation-studio'));
 for (const f of ['photos.json', 'README.txt']) rmSync(join(OUT, 'assets/img/photos', f), { force: true });
 
 if (siteUrl) {
