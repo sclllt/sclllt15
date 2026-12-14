@@ -1,4 +1,7 @@
 /* SCLLLT15 Studio — editor chrome. Calm, dark, gold for what is chosen. */
+@font-face { font-family: 'UI Sans'; src: url(../../shared/fonts/gsans-400.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'UI Sans'; src: url(../../shared/fonts/gsans-500.woff2) format('woff2'); font-weight: 500 600; font-display: swap; }
+@font-face { font-family: 'UI Sans'; src: url(../../shared/fonts/gsans-700.woff2) format('woff2'); font-weight: 700 800; font-display: swap; }
 @font-face { font-family: 'UI Readex'; src: url(../../shared/fonts/readex.woff2) format('woff2'); font-weight: 200 700; font-display: swap; }
 
 :root {
@@ -7,7 +10,7 @@
   --ink: #EAF2F8; --ink2: #A9C3D6; --ink3: #6F8CA2;
   --gold: #C9A227; --gold2: #E0B83A; --gold-ink: #0B2232; --blue: #3E7EAA; --sky: #90BEDF;
   --r: 10px; --r2: 6px;
-  --ui: 'UI Readex', 'Readex Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ui: 'UI Sans', 'Google Sans', 'Noto Sans', 'UI Readex', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ease: cubic-bezier(.2, .7, .2, 1);
   --hov: rgba(255,255,255,.05); --hov2: rgba(255,255,255,.09); --line3: rgba(169,195,214,.42);
   --bar: rgba(7,25,42,.85); --scrim: rgba(3,10,18,.62); --sel: #90BEDF; --sel-ink: #0B2232; --acc-ink: #E0B83A;

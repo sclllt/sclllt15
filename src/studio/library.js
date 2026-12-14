@@ -30,8 +30,8 @@
     list.sort((a, b) => sort === 'name' ? (a.name || '').localeCompare(b.name || '') : (b[sort] || 0) - (a[sort] || 0));
     const g = $('#grid'); g.innerHTML = '';
     const hello = $('#hello'); hello.innerHTML = '';
-    hello.append(h('h1', kind === 'static' ? 'Designs that print and post.' : 'Videos that move.'),
-      h('p', kind === 'static' ? 'Posters, Instagram posts, badges, certificates and signs, drawn with the conference’s own words, colours and artwork.' : 'Reels, Stories and landscape videos. Pick what it is for and a feel: the studio writes the scenes, remixes real music to them and lands the big moment on the beat.'));
+    hello.append(h('h1', kind === 'static' ? 'Static Studio' : 'Motion Studio'),
+      h('p', kind === 'static' ? 'Posters, posts, badges, certificates and signs. Your designs are saved in this browser.' : 'Reels, Stories and landscape videos. Your videos are saved in this browser.'));
     if (!list.length && !q) g.append(h('div.empty', h('b', kind === 'static' ? 'No designs yet.' : 'No videos yet.'), h('span', 'Start from one of the ideas below. Everything you make is kept in this browser.')));
     else if (!list.length) g.append(h('div.empty', h('b', 'Nothing matches.'), h('span', 'Try fewer letters.')));
     // the new card always comes first
@@ -72,7 +72,7 @@
   function renderStarts() {
     const box = $('#starts'); box.innerHTML = '';
     const items = kind === 'static' ? STATIC_STARTS : ANIM_STARTS;
-    box.append(h('h2', kind === 'static' ? 'Start from a layout' : 'Start a video: the wizard writes it and cuts the music'));
+    box.append(h('h2', kind === 'static' ? 'Start from a layout' : 'Quick start'));
     const row = h('div.starts');
     for (const [id, label, vibe] of items) {
       const href = kind === 'static' ? `static/?new#tpl=${id}` : `animated/?new&purpose=${id}&vibe=${vibe}&go=1`;

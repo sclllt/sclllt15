@@ -1902,7 +1902,7 @@
   async function openStart(first) {
     const dlg = $('#start'); dlg.innerHTML = '';
     const body = h('div.body');
-    dlg.append(h('header', h('div', h('h2', first ? 'What are you making today?' : 'Start something new'), h('p.start-hello', 'Pick a kind. You can change the layout, size and colours at any time.')),
+    dlg.append(h('header', h('div', h('h2', 'New design'), h('p.start-hello', 'Pick a kind. You can change the layout, size and colours at any time.')),
       h('button.ib', { 'aria-label': 'Close', onclick: () => dlg.close() }, '×')), body);
     let recs = []; try { recs = (await IO.listDesigns('static')).slice(0, 4); } catch (e) { }
     if (recs.length) {

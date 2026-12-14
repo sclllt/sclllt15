@@ -397,7 +397,7 @@
       P ? h('button.btn.ghost', { onclick: closeWizard }, 'Back to the editor') : h('a.btn.ghost', { href: '../' }, 'All projects'));
     const body = h('div.wb'); box.append(head, body);
     if (W.step === 0) {
-      body.append(h('h1', 'What are you making?'), h('p.lead', 'Pick one. The studio writes the scenes, cuts real music to them and lands the big moment on the beat. You can change everything after.'));
+      body.append(h('h1', 'What are you making?'), h('p.lead', 'Choose a type. The wizard writes the scenes and adds music; you can edit everything afterwards.'));
       body.append(h('div.cards', Object.entries(D.PURPOSES).map(([k, p]) => h('button.card' + (W.purpose === k ? '.on' : ''), { onclick: () => { W.purpose = k; W.texts = {}; W.rolePhotos = {}; W.drop = []; W.step = 1; wizRender(); } }, h('span.ic', p.icon), h('b', p.label), h('small', p.note)))));
     } else if (W.step === 1) {
       body.append(h('h1', 'What shape, and how long?'));
@@ -408,7 +408,7 @@
       body.append(nav(true));
     } else if (W.step === 2) {
       const Pu = D.PURPOSES[W.purpose];
-      body.append(h('h1', 'The words'), h('p.lead', 'Already written for you. Change anything; put *stars* around words to make them gold.'));
+      body.append(h('h1', 'The words'), h('p.lead', 'Edit the words. Put *stars* around a word to make it gold.'));
       if (Pu.custom) {
         body.append(h('textarea.biglines', { rows: 7, dir: 'auto', placeholder: W.lang === 'ar' ? 'سطر لكل مشهد' : 'One line per scene\nLike this\nAnd *this*', value: W.lines, oninput: e => { W.lines = e.target.value; } }));
       } else {
@@ -431,7 +431,7 @@
       }
       body.append(nav(true));
     } else {
-      body.append(h('h1', 'The feel'), h('p.lead', 'This chooses the music, the moving backgrounds, how words arrive and the transitions.'));
+      body.append(h('h1', 'The feel'), h('p.lead', 'Sets the music, backgrounds, word animations and transitions.'));
       body.append(h('div.cards.vibes', Object.entries(D.VIBES).map(([k, v]) => { const th = SCL.themeById(v.themes[0]);
         return h('button.card.vibe' + (W.vibe === k ? '.on' : ''), { onclick: () => { W.vibe = k; W.trackId = 'auto'; wizRender(); } }, h('i.swatch', { style: { background: `radial-gradient(circle at 30% 30%, ${th.acc}, transparent 38%), linear-gradient(135deg, ${th.bg}, ${th.bg2})` } }), h('b', v.label), h('small', v.note)); })));
       const mus = h('div.trks.wtrks');

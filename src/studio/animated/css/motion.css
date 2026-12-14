@@ -1,9 +1,12 @@
 /* SCLLLT15 Motion: a dark editor, so the picture glows; gold for what matters. */
+@font-face { font-family: 'UI Sans'; src: url(../../shared/fonts/gsans-400.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'UI Sans'; src: url(../../shared/fonts/gsans-500.woff2) format('woff2'); font-weight: 500 600; font-display: swap; }
+@font-face { font-family: 'UI Sans'; src: url(../../shared/fonts/gsans-700.woff2) format('woff2'); font-weight: 700 800; font-display: swap; }
 @font-face { font-family: 'UI Readex'; src: url(../../shared/fonts/readex.woff2) format('woff2'); font-weight: 200 700; font-display: swap; }
 :root {
   --bg: #08131D; --panel: #0D1B27; --panel2: #132535; --panel3: #1A3044; --line: rgba(255,255,255,.08); --line2: rgba(255,255,255,.16);
   --ink: #EAF2F8; --ink2: #B2C6D5; --ink3: #7A93A6; --gold: #E0B83A; --gold2: #F0CB55; --gold-ink: #0B1B26; --sel: #5DB0EE; --bad: #FF8A7A;
-  --r: 12px; --r2: 8px; --ui: 'UI Readex', 'Readex Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --r: 12px; --r2: 8px; --ui: 'UI Sans', 'Google Sans', 'Noto Sans', 'UI Readex', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ease: cubic-bezier(.2, .7, .2, 1);
   color-scheme: dark;
 }

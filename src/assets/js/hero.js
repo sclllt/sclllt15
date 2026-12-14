@@ -4,7 +4,8 @@
 // few seconds: the SQU clock tower turning in the light, a lecture hall with its rows of listeners facing
 // the screen, an open book turning a page, "language" becoming لغة, an eight-point khatam medallion, the
 // fifteen of SCLLLT15, and the mark again. The pointer pushes letters aside; a tap sends a ring through them.
-// Plain WebGL 1, no library. Each particle carries its place in every shape as an attribute, and the
+// Version 5.1: the tower is modelled in 3D and lit; a syntax tree and the schwa /ə/ join the story;
+// shapes have depth; between shapes the letters swirl round the vertical axis. Plain WebGL 1, no library. Each particle carries its place in every shape as an attribute, and the
 // vertex shader morphs between two shapes, so the CPU sends only a handful of numbers per frame.
 
 const root = document.documentElement;
@@ -14,13 +15,16 @@ const hero = document.querySelector('.hero');
 // the chapters: a shape (see stagePos) and how long it holds, in seconds
 const CHAPTERS = [
   { s: 0, hold: 3.6 },   // the mark
-  { s: 1, hold: 6.5 },   // the clock tower
-  { s: 2, hold: 6 },     // the lecture hall
-  { s: 3, hold: 6 },     // the book
-  { s: 4, hold: 3.4 },   // language
-  { s: 5, hold: 3.8 },   // لغة
-  { s: 6, hold: 5.5 },   // the khatam medallion
-  { s: 7, hold: 3.6 }    // 15
+  { s: 10, hold: 8 },    // SCLLLT15 as a star, the five fields orbiting it
+  { s: 1, hold: 7 },     // the clock tower: the place
+  { s: 2, hold: 5.5 },   // the lecture hall: the conference
+  { s: 3, hold: 4.6 },   // a syntax tree: linguistics
+  { s: 4, hold: 3.6 },   // /ə/, the schwa: the sounds of language
+  { s: 5, hold: 5.5 },   // the book: literature
+  { s: 6, hold: 3.2 },   // language
+  { s: 7, hold: 3.8 },   // لغة: translation
+  { s: 8, hold: 5 },     // the khatam medallion
+  { s: 9, hold: 3.4 }    // 15
 ];
 
 function noGL() {
@@ -54,11 +58,12 @@ precision highp float;
 uniform mat4 uMV, uP;
 uniform float uTime, uFrom, uTo, uMix, uDpr, uSize, uIntro, uShow, uDim;
 uniform vec2 uView;
-uniform vec3 uMouse, uRipple, uLogo, uTower, uBook, uEn, uAr, uStar, uNum, uBox;
+uniform vec3 uMouse, uRipple, uLogo, uTower, uBook, uEn, uAr, uStar, uNum, uBox, uTree, uIPA, uOrb;
 attribute vec4 aLogo, aRand, aTower;
-attribute vec3 aBook, aEn, aAr, aStar, aNum, aNeb;
+attribute vec3 aBook, aEn, aAr, aStar, aNum, aNeb, aTowerN, aTree, aIPA, aOrb;
 attribute float aGlyph;
 varying vec3 vColor; varying float vAlpha, vGlyph, vBig;
+float towerLight = 1.;
 vec3 place(vec3 p, vec3 t){ return vec3(p.xy * t.z + t.xy, p.z * t.z); }
 vec3 rotY(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
 vec3 rotX(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
@@ -101,24 +106,49 @@ vec3 book(){
   p = rotX(rotY(p, sin(uTime * .3) * .25), -.22);
   return place(p, uBook);
 }
+// the fields' solar system: SCLLLT15 the star, five planets on tilted orbits (slower further out), each with its name
+float orbR(float i){ return .44 + i * .16; }
+vec3 planetAt(float i){ float r = orbR(i), a = uTime * .2 + i * 1.2566 + .5; return rotX(vec3(cos(a) * r, 0., sin(a) * r), .78); }
+vec3 orbit(){
+  float role = aRand.x; vec3 q;
+  if (role < .2) q = aNeb * .15 + aNeb * .04 * sin(uTime * 2. + aRand.y * 30.);             // the star, breathing
+  else if (role < .38) { float i = floor(fract(role * 13.) * 5.), a = aRand.y * 6.2832; q = rotX(vec3(cos(a), 0., sin(a)) * orbR(i), .78); }   // the orbits
+  else if (role < .58) { float i = floor(fract(role * 17.) * 5.); q = planetAt(i) + aNeb * (.04 + i * .006); }                                 // the planets
+  else { float k = aOrb.z; vec3 c = k > 4.5 ? vec3(0., .26, .3) : planetAt(k) + vec3(0., .09, .05); q = c + vec3(aOrb.xy * (k > 4.5 ? .11 : .075), 0.); } // their names
+  return place(q, uOrb);
+}
+vec3 sway(vec3 p, float k, float amt){ return rotX(rotY(p, sin(uTime * .45 + k) * .38 * amt), sin(uTime * .3 + k) * .12 * amt); }
 vec3 stagePos(int s){
   float t = uTime;
-  if (s == 1) return place(rotY(aTower.xyz, t * .42), uTower);
+  if (s == 1) {
+    // the tower turns; light from the upper left gives it form (front faces bright, the far side dim)
+    float a = t * .38 - .6; vec3 n = rotY(aTowerN, a);
+    towerLight = .32 + .78 * max(dot(n, normalize(vec3(-.55, .45, .7))), 0.) + .25 * pow(1. - abs(n.z), 3.);
+    return place(rotX(rotY(aTower.xyz, a), .1), uTower);
+  }
+  if (s == 10) return orbit();
   if (s == 2) return hall();
-  if (s == 3) return book();
-  if (s == 4) return place(aEn, uEn);
-  if (s == 5) return place(aAr, uAr);
-  if (s == 6) return place(rotX(rotY(aStar, t * .55), .35 + sin(t * .4) * .2), uStar);
-  if (s == 7) return place(rotY(aNum, sin(t * .5) * .35), uNum);
-  return place(aLogo.xyz, uLogo);
+  if (s == 3) return place(sway(aTree, 0., .35), uTree);
+  if (s == 4) return place(sway(aIPA, 1., .35), uIPA);
+  if (s == 5) return book();
+  if (s == 6) return place(sway(aEn, 2., 1.), uEn);
+  if (s == 7) return place(sway(aAr, 3., 1.), uAr);
+  if (s == 8) return place(rotX(rotY(aStar, t * .55), .35 + sin(t * .4) * .2), uStar);
+  if (s == 9) return place(sway(aNum, 4., 1.), uNum);
+  return place(sway(aLogo.xyz, 5., .6) , uLogo);
 }
 float W(int s, int s0, int s1, float w0, float w1){ return (s0 == s ? w0 : 0.) + (s1 == s ? w1 : 0.); }
 void main(){
   int s0 = int(uFrom + .5), s1 = int(uTo + .5);
   float e = clamp((uMix - aRand.w * .45) / .55, 0., 1.);
   e = e * e * (3. - 2. * e);
-  vec3 p = mix(stagePos(s0), stagePos(s1), e);
-  p += aNeb * sin(e * 3.14159) * vec3(1.2, 1.2, 2.4);                   // arc out and back between shapes
+  vec3 pa = stagePos(s0); float la = towerLight; towerLight = 1.;
+  vec3 pb = stagePos(s1); float lb = towerLight;
+  vec3 p = mix(pa, pb, e);
+  // between two shapes the letters swirl round the shapes' vertical axis, rising a little, then settle
+  float sw = sin(e * 3.14159);
+  vec3 c = vec3(uBox.x, uBox.y, 0.), d = p - c;
+  p = c + rotY(d, sw * (1.4 + aRand.z * 1.6)) + vec3(0., sw * (aRand.y - .4) * .9, 0.) + aNeb * sw * .35;
   float w0 = 1. - e, w1 = e;
   p += vec3(sin(uTime * .6 + aRand.x * 40.), cos(uTime * .5 + aRand.y * 40.), sin(uTime * .4 + aRand.z * 40.)) * .016;
   vec2 dm = p.xy - uMouse.xy; float rm = length(dm);
@@ -130,7 +160,8 @@ void main(){
   p = mix(galaxy(), p, eI) + aNeb * sin(eI * 3.14159) * vec3(.9, .9, 1.6);
   vec4 mv = uMV * vec4(p, 1.);
   gl_Position = uP * mv;
-  vBig = step(.9, aRand.w);
+  float wo = W(10, s0, s1, w0, w1);
+  vBig = step(.9, aRand.w) * (1. - wo * step(.38, aRand.x));
   float size = uSize * (.55 + aRand.y * .8) * mix(1., 3.4, vBig);
   gl_PointSize = size * uDpr * (12. / max(.5, -mv.z));
   vGlyph = aGlyph;
@@ -141,14 +172,19 @@ void main(){
   float wl = W(0, s0, s1, w0, w1);
   vec3 lc = aLogo.w < .5 ? white : aLogo.w < 1.5 ? sky : mid * 1.15;
   col = mix(col, lc, wl);
-  col = mix(col, gold, W(1, s0, s1, w0, w1) * aTower.w * .9);
+  float wt = W(1, s0, s1, w0, w1);
+  vec3 glass = mix(vec3(.25, .62, .78), vec3(.95, .74, .3), fract(aRand.x * 7.));
+  col = mix(col, aTower.w > 2.5 ? vec3(1., .97, .9) : aTower.w > 1.5 ? glass : aTower.w > .5 ? gold : vec3(.92, .86, .78), wt * .92);
+  col *= mix(1., mix(la, lb, e), wt);
   col = mix(col, mix(white, gold, .55), W(2, s0, s1, w0, w1) * step(.9, aRand.w));
-  col = mix(col, gold, W(5, s0, s1, w0, w1) * .6 + W(6, s0, s1, w0, w1) * .55);
-  col = mix(col, mix(sky, gold, clamp(aNum.y + .5, 0., 1.)), W(7, s0, s1, w0, w1) * .7);
+  col = mix(col, gold, W(7, s0, s1, w0, w1) * .6 + W(8, s0, s1, w0, w1) * .55 + W(4, s0, s1, w0, w1) * step(.7, aRand.x) * .5);
+  col = mix(col, mix(sky, gold, clamp(aNum.y + .5, 0., 1.)), W(9, s0, s1, w0, w1) * .7);
+  vec3 pc = aRand.x < .2 ? mix(gold, vec3(1., .95, .8), aRand.y) : aRand.x < .38 ? sky * .8 : aRand.x < .58 ? (fract(aRand.x * 17.) < .2 ? sky : fract(aRand.x * 17.) < .4 ? gold : fract(aRand.x * 17.) < .6 ? vec3(.45, .8, .78) : fract(aRand.x * 17.) < .8 ? white : mid * 1.3) : white;
+  col = mix(col, pc, wo);
   vColor = col;
   // shapes seen from the side: the far half dims, which makes them read as solid
   float depthDim = 1. - .45 * clamp(-mv.z - 12., -1., 1.) * .5;
-  vAlpha = .8 * mix(.5 * uShow, 1., eI) * mix(1., .9, vBig) * mix(1., uDim, wl) * depthDim;
+  vAlpha = .8 * mix(1., aRand.x < .38 && aRand.x >= .2 ? .45 : aRand.x < .2 ? 1.25 : 1., wo) * mix(.5 * uShow, 1., eI) * mix(1., .9, vBig) * mix(1., uDim, wl) * depthDim;
 }`;
 
 const FRAG = `
@@ -168,7 +204,7 @@ void main(){
 async function start() {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: /[?&]shot/.test(location.search) });
   if (!gl) throw new Error('no webgl');
-  if (gl.getParameter(gl.MAX_VERTEX_ATTRIBS) < 10) throw new Error('too few vertex attributes');
+  if (gl.getParameter(gl.MAX_VERTEX_ATTRIBS) < 14) throw new Error('too few vertex attributes');
   const small = innerWidth < 760;
   const cores = navigator.hardwareConcurrency || 4;
   const N = small ? 7000 : cores >= 8 ? 16000 : 11000;
@@ -176,6 +212,7 @@ async function start() {
 
   await Promise.all([
     document.fonts.load('700 100px "Noto Sans"', 'Sabc15'),
+    document.fonts.load('500 100px "Noto Sans"', '/ə/'),
     document.fonts.load('italic 600 100px "Noto Sans"', 'language'),
     document.fonts.load('700 100px "Noto Sans Arabic"', 'لغة')
   ]).catch(() => {});
@@ -209,24 +246,49 @@ async function start() {
       const j = (Math.random() * n | 0) * 4;
       a[i * size] = (pts[j] - cx) / H + (Math.random() - .5) * .004;
       a[i * size + 1] = -(pts[j + 1] - cy) / H + (Math.random() - .5) * .004;
-      a[i * size + 2] = (Math.random() - .5) * depth;
+      // a solid with a face: most letters on the front and back faces, the rest along the depth
+      const r = Math.random(); a[i * size + 2] = (r < .45 ? .5 : r < .7 ? -.5 : Math.random() - .5) * depth;
       if (part) a[i * size + 3] = part(pts[j + 2], pts[j + 3]);
     }
     return a;
   }
-  // a solid of revolution from a silhouette: each row's width is the radius; points sit on the surface
-  function revolve(shape) {
-    const a = new Float32Array(N * 4), { pts, cx, cy, H } = shape, n = pts.length / 4, rows = new Map();
-    for (let j = 0; j < pts.length; j += 4) { const y = pts[j + 1], r = rows.get(y) || [1e9, -1e9]; r[0] = Math.min(r[0], pts[j]); r[1] = Math.max(r[1], pts[j]); rows.set(y, r); }
+  // the SQU clock tower, modelled: a stepped plinth, four flared fins round a square shaft with tall
+  // stained-glass windows, the clock stage with a face on every side, the cornice, an octagonal drum, the
+  // latticed gold dome and its finial. Points sit on the surfaces, each with its normal for the light.
+  function towerModel() {
+    const P = new Float32Array(N * 4), Nn = new Float32Array(N * 3), R = Math.random;
+    const parts = [];
+    const add = (w, f) => parts.push([w, f]);
+    const box = (hw, y0, y1, flag) => () => { const f = R() * 4 | 0, u = (R() * 2 - 1) * hw, y = y0 + R() * (y1 - y0); const n = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]][f]; const x = n[0] ? n[0] * hw : u, z = n[2] ? n[2] * hw : u; return [x, y, z, n, flag]; };
+    // the plinth: two round steps
+    add(1.2, () => { const st = R() < .5 ? 0 : 1, r = st ? .17 : .23, y = -.5 + st * .025; const a = R() * 6.283; if (R() < .55) { const rr = r * Math.sqrt(R()); return [Math.cos(a) * rr, y + .03, Math.sin(a) * rr, [0, 1, 0], 0]; } return [Math.cos(a) * r, y + R() * .03, Math.sin(a) * r, [Math.cos(a), 0, Math.sin(a)], 0]; });
+    // four fins, on the diagonals, flaring out towards the ground
+    add(3.2, () => { const k = R() * 4 | 0, ang = Math.PI / 4 + k * Math.PI / 2, u = R(), y = -.44 + u * .52, out = .06 + .15 * Math.pow(1 - u, 1.8), r = .06 + R() * (out - .06), side = R() < .5 ? 1 : -1, th = .018;
+      const dx = Math.cos(ang), dz = Math.sin(ang), px = -dz, pz = dx; const edge = R() < .2;
+      if (edge) return [dx * out, y, dz * out, [dx, .3, dz], 0];
+      return [dx * r + px * th * side, y, dz * r + pz * th * side, [px * side, 0, pz * side], 0]; });
+    // the shaft, with a tall pointed window on each face (stained glass)
+    add(2.2, () => { const q = box(.075, -.44, .18, 0)(); const n = q[3], u = n[0] ? q[2] : q[0], y = q[1];
+      const inWin = Math.abs(u) < .036 && y > -.3 && (y < .02 || (y < .08 && Math.abs(u) < .036 * (1 - (y - .02) / .06))); if (inWin) q[4] = 2; return q; });
+    // the clock stage: a face on each side (a gold ring and hands)
+    add(1.2, () => { const q = box(.088, .18, .31, 0)(); const n = q[3], u = n[0] ? q[2] : q[0], v = q[1] - .245, r = Math.hypot(u, v);
+      if (r < .055 && (r > .042 || Math.abs(u) < .005 && v > 0 && v < .035 || Math.abs(v) < .005 && u > 0 && u < .028)) q[4] = 1; return q; });
+    add(.7, () => { const q = box(.108, .31, .332, 0)(); if (R() < .45) { q[1] = .332; q[3] = [0, 1, 0]; } return q; });       // the cornice
+    add(.55, () => { const a = (R() * 8 | 0) * Math.PI / 4 + Math.PI / 8, b = a + Math.PI / 4, f = R(), r = .062; const x = Math.cos(a) * r * (1 - f) + Math.cos(b) * r * f, z = Math.sin(a) * r * (1 - f) + Math.sin(b) * r * f, m = (a + b) / 2; return [x, .332 + R() * .05, z, [Math.cos(m), 0, Math.sin(m)], 0]; });  // the drum
+    add(.9, () => { // the dome: a lattice of gold on a ribbed hemisphere
+      for (let tries = 0; tries < 6; tries++) { const u = R() * 6.283, v = Math.acos(R()) , x = Math.sin(v) * Math.cos(u), y = Math.cos(v), z = Math.sin(v) * Math.sin(u);
+        const lat = Math.abs(Math.sin(u * 8)) < .3 || Math.abs(Math.sin(v * 9)) < .28;
+        if (lat || tries === 5) return [x * .07, .382 + y * .085, z * .07, [x, y, z], lat ? 3 : 0]; } });
+    add(.25, () => { if (R() < .35) { const u = R() * 6.283, v = Math.acos(R() * 2 - 1); return [Math.sin(v) * Math.cos(u) * .011, .488 + Math.cos(v) * .011, Math.sin(v) * Math.sin(u) * .011, [Math.sin(v) * Math.cos(u), Math.cos(v), Math.sin(v) * Math.sin(u)], 1]; }
+      const f = R(), y = .465 + f * .085, r = .005 * (1 - f), a = R() * 6.283; return [Math.cos(a) * r, y, Math.sin(a) * r, [Math.cos(a), 0, Math.sin(a)], 1]; });  // the finial: a slim spire with a ball
+    const tot = parts.reduce((a, b) => a + b[0], 0);
     for (let i = 0; i < N; i++) {
-      const j = (Math.random() * n | 0) * 4, x = pts[j], y = pts[j + 1], r = rows.get(y), mid = (r[0] + r[1]) / 2, hw = Math.max(1, (r[1] - r[0]) / 2);
-      const dx = x - mid, surf = Math.random() < .82, zz = Math.sqrt(Math.max(0, hw * hw - dx * dx)) * (surf ? 1 : Math.random());
-      const gold = pts[j + 3] < 200;
-      a[i * 4] = (x - cx) / H; a[i * 4 + 1] = -(y - cy) / H;
-      a[i * 4 + 2] = (gold ? 1 : Math.random() < .5 ? 1 : -1) * zz / H;   // the clock faces look out to the front
-      a[i * 4 + 3] = gold ? 1 : 0;
+      let r = R() * tot, k = 0; while (r > parts[k][0] && k < parts.length - 1) { r -= parts[k][0]; k++; }
+      const [x, y, z, n, flag] = parts[k][1](); const l = Math.hypot(...n) || 1;
+      P[i * 4] = x; P[i * 4 + 1] = y; P[i * 4 + 2] = z; P[i * 4 + 3] = flag;
+      Nn[i * 3] = n[0] / l; Nn[i * 3 + 1] = n[1] / l; Nn[i * 3 + 2] = n[2] / l;
     }
-    return a;
+    return { P, Nn };
   }
 
   const logo = raster(568, 688, g => {
@@ -235,25 +297,26 @@ async function start() {
     g.fillStyle = 'rgb(85,85,85)'; g.fill(new Path2D('M100,257 L182,257 A82,83 0 0 1 100,340 Z'));
     g.fillStyle = 'rgb(255,255,255)'; g.fill(new Path2D('M108,90 L189,16 L268,90 Q204,149 180,212 Q168,139 108,90 Z'));
   });
-  // the SQU clock tower: a flared base on its plinth, the shaft with its tall pointed window, the clock
-  // stage, the cornice, the drum and the latticed dome with its finial. Gold parts are drawn orange.
-  const tower = raster(600, 1200, g => {
-    const W2 = 300, body = '#fff', gold = 'rgb(255,150,0)';
-    g.fillStyle = body;
-    g.beginPath(); g.ellipse(W2, 1150, 230, 26, 0, 0, Math.PI * 2); g.fill();                     // the plinth
-    g.beginPath(); g.moveTo(W2 - 200, 1135); g.bezierCurveTo(W2 - 120, 1040, W2 - 80, 820, W2 - 70, 560); // the flared legs
-    g.lineTo(W2 + 70, 560); g.bezierCurveTo(W2 + 80, 820, W2 + 120, 1040, W2 + 200, 1135); g.closePath(); g.fill();
-    g.fillRect(W2 - 72, 330, 144, 240);                                                         // the clock stage
-    g.fillRect(W2 - 92, 310, 184, 26);                                                          // the cornice
-    g.fillRect(W2 - 46, 260, 92, 52);                                                           // the drum
-    g.fillStyle = gold;
-    g.beginPath(); g.ellipse(W2, 262, 58, 70, 0, Math.PI, 0); g.fill();                          // the dome
-    g.fillRect(W2 - 3, 150, 6, 50); g.beginPath(); g.arc(W2, 150, 7, 0, Math.PI * 2); g.fill();  // the finial
-    g.beginPath(); g.arc(W2, 420, 44, 0, Math.PI * 2); g.fill();                                 // the clock face
-    g.fillStyle = body; g.beginPath(); g.arc(W2, 420, 33, 0, Math.PI * 2); g.fill();
-    g.fillStyle = gold; g.fillRect(W2 - 3, 392, 6, 30); g.fillRect(W2, 417, 24, 6);             // its hands
-    g.beginPath(); g.moveTo(W2 - 30, 960); g.lineTo(W2 - 30, 680); g.quadraticCurveTo(W2, 600, W2 + 30, 680); g.lineTo(W2 + 30, 960); g.closePath(); g.fill(); // the window
-  }, 2);
+  // a syntax tree: an idea finds language
+  const tree = raster(1100, 620, g => {
+    const S = [550, 60], NP = [270, 200], VP = [830, 200], D = [140, 350], Nn = [400, 350], V = [700, 350], NP2 = [960, 350];
+    g.lineWidth = 6; const ln = (a, b) => { g.beginPath(); g.moveTo(a[0], a[1] + 34); g.lineTo(b[0], b[1] - 34); g.stroke(); };
+    [[S, NP], [S, VP], [NP, D], [NP, Nn], [VP, V], [VP, NP2]].forEach(([a, b]) => ln(a, b));
+    g.setLineDash([4, 12]); [[D, [140, 500]], [Nn, [400, 500]], [V, [700, 500]], [NP2, [960, 500]]].forEach(([a, b]) => ln(a, b)); g.setLineDash([]);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 56px "Noto Sans", sans-serif';
+    [['S', S], ['NP', NP], ['VP', VP], ['Det', D], ['N', Nn], ['V', V], ['NP', NP2]].forEach(([t, p]) => g.fillText(t, p[0], p[1]));
+    g.font = 'italic 600 52px "Noto Sans", sans-serif'; [['an', 140], ['idea', 400], ['finds', 700], ['language', 960]].forEach(([t, x]) => g.fillText(t, x, 555));
+  });
+  // the schwa, the commonest vowel in English and the sign of phonetics, between its slashes
+  const ipa = raster(1200, 640, g => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '500 470px "Noto Sans", sans-serif'; g.fillText('/ə/', 600, 300); });
+  const NAMES = ['Language', 'Linguistics', 'Literature', 'Translation', 'Education', 'SCLLLT15'];
+  const names = NAMES.map((w, k) => raster(k === 5 ? 1400 : 1100, 220, g => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = (k === 5 ? '700 ' : '600 ') + '150px "Noto Sans", sans-serif'; g.fillText(w, k === 5 ? 700 : 550, 110); }, 2));
+  function orbAttr() {
+    const a = new Float32Array(N * 3), wts = names.map((n, k) => n.pts.length * (k === 5 ? 1.3 : 1)), tot = wts.reduce((x, y) => x + y, 0);
+    for (let i = 0; i < N; i++) { let r = Math.random() * tot, k = 0; while (r > wts[k] && k < 5) { r -= wts[k]; k++; }
+      const sh = names[k], j = (Math.random() * (sh.pts.length / 4) | 0) * 4; a[i * 3] = (sh.pts[j] - sh.cx) / sh.H; a[i * 3 + 1] = -(sh.pts[j + 1] - sh.cy) / sh.H; a[i * 3 + 2] = k; }
+    return a;
+  }
   const book = raster(1100, 640, g => {
     const page = s => {
       g.lineWidth = 7; g.beginPath();
@@ -296,12 +359,15 @@ async function start() {
     gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
   }
   attr('aLogo', fillAttr(logo, 4, .12, r => r > 200 ? 0 : r > 130 ? 1 : 2), 4);
-  attr('aTower', revolve(tower), 4);
+  const TW = towerModel(); attr('aTower', TW.P, 4); attr('aTowerN', TW.Nn, 3);
+  attr('aTree', fillAttr(tree, 3, .1), 3);
+  attr('aOrb', orbAttr(), 3);
+  attr('aIPA', fillAttr(ipa, 3, .1), 3);
   attr('aBook', fillAttr(book, 3, .05), 3);
-  attr('aEn', fillAttr(en, 3), 3);
-  attr('aAr', fillAttr(ar, 3), 3);
-  attr('aStar', fillAttr(star, 3, .06), 3);
-  attr('aNum', fillAttr(num, 3, .3), 3);
+  attr('aEn', fillAttr(en, 3, .2), 3);
+  attr('aAr', fillAttr(ar, 3, .2), 3);
+  attr('aStar', fillAttr(star, 3, .08), 3);
+  attr('aNum', fillAttr(num, 3, .28), 3);
   attr('aNeb', neb, 3);
   attr('aRand', rand, 4);
   attr('aGlyph', glyph, 1);
@@ -313,7 +379,7 @@ async function start() {
 
   const loc = {};
   ['uMV', 'uP', 'uTime', 'uFrom', 'uTo', 'uMix', 'uDpr', 'uSize', 'uIntro', 'uShow', 'uDim', 'uView', 'uMouse', 'uRipple',
-   'uLogo', 'uTower', 'uBook', 'uEn', 'uAr', 'uStar', 'uNum', 'uBox', 'uAtlas'].forEach(n => { loc[n] = gl.getUniformLocation(prog, n); });
+   'uLogo', 'uTower', 'uBook', 'uEn', 'uAr', 'uStar', 'uNum', 'uBox', 'uTree', 'uIPA', 'uOrb', 'uAtlas'].forEach(n => { loc[n] = gl.getUniformLocation(prog, n); });
   gl.uniform1i(loc.uAtlas, 0); gl.uniform1f(loc.uDpr, dpr); gl.uniform1f(loc.uSize, small ? 2.3 : 2.6);
   gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.clearColor(0, 0, 0, 0);
 
@@ -335,7 +401,10 @@ async function start() {
     const bw = portrait ? visW * .66 : Math.min(visW * .3, 8.5), bh = visH * (portrait ? .19 : .38);
     v3('uLogo', portrait ? [0, visH * .3, Math.min(visH * .18, visW * .4)] : [bx, by, Math.min(visH * .5, visW * .28)]);
     gl.uniform1f(loc.uDim, portrait ? .6 : 1);
-    v3('uTower', [bx, by - (portrait ? 0 : visH * .02), bh * (portrait ? 1.15 : 1.25)]);
+    v3('uTower', [bx, by - (portrait ? 0 : visH * .03), bh * (portrait ? 1.2 : 1.35)]);
+    v3('uTree', fit(tree, bw, bh * .85, bx, by));
+    v3('uOrb', portrait ? [0, visH * .3, Math.min(visW * .92 / 2.5, visH * .22 / 1.45)] : [visW * .25, by, Math.min(visW * .44 / 2.5, bh / 1.45)]);
+    v3('uIPA', fit(ipa, bw * .85, bh * .7, bx, by));
     v3('uBook', fit(book, bw, bh, bx, by));
     v3('uEn', fit(en, bw, bh * .5, bx, by));
     v3('uAr', fit(ar, bw * .8, bh * .75, bx, by));
