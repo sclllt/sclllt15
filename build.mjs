@@ -211,6 +211,8 @@ if (existsSync(join(SRC, 'studio'))) {
   copyDir(join(SRC, 'studio'), join(OUT, 'studio'));
   writeFileSync(join(OUT, 'studio/js/site-data.js'), `window.SITE=${scriptJson(publicSite)};\nwindow.PROGRAMME=${scriptJson(programme)};\n`);
 }
+// the motion studio at /animation-studio/ makes videos from the same layouts; it loads the studio's engine from ../studio/
+if (existsSync(join(SRC, 'animation-studio'))) copyDir(join(SRC, 'animation-studio'), join(OUT, 'animation-studio'));
 for (const f of ['photos.json', 'README.txt']) rmSync(join(OUT, 'assets/img/photos', f), { force: true });
 
 if (siteUrl) {
