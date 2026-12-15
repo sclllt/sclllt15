@@ -422,6 +422,9 @@ async function start() {
     if (e.pointerType === 'touch') return;          // on phones a finger scrolls; it shouldn't shove letters
     [mx, my] = toStage(e); lastMove = performance.now();
   }, sig);
+  // while the page is being scrolled the scene draws every other frame, leaving the GPU to the scroll
+  let lastScroll = -1e9, odd = false;
+  addEventListener('scroll', () => { lastScroll = performance.now(); }, sig);
   addEventListener('pointerdown', e => {
     if (e.target.closest('a,button,input,textarea,select,label,summary')) return;
     const [x, y] = toStage(e);
@@ -450,7 +453,7 @@ async function start() {
   relayout();
   // nothing to draw while the hero is off screen
   let onScreen = true;
-  const vis = typeof IntersectionObserver === 'function' ? new IntersectionObserver(es => { onScreen = es[0].isIntersecting; }) : null;
+  const vis = typeof IntersectionObserver === 'function' ? new IntersectionObserver(es => { onScreen = es[0].isIntersecting; root.classList.toggle('hero-off', !onScreen); }) : null;
   vis?.observe(stageEl);
   root.classList.add('gl-on');
   if (/[?&]debug/.test(location.search)) window.__hero = { gl, N, go, get at() { return at; } };
@@ -468,6 +471,7 @@ async function start() {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(.05, (now - prev) / 1000); prev = now;
     if (lost || document.hidden || !onScreen) return;
+    if (now - lastScroll < 180 && (odd = !odd)) { prev -= dt * 1000; return; }   // skip this frame; its time carries over
     if (!root.classList.contains('splashing')) showOn = gatherOn = true;
     if (showOn) show = Math.min(1, show + dt * .7);
     if (gatherOn) intro = Math.min(1, intro + dt * .62);

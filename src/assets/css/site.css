@@ -561,7 +561,7 @@ select.inp{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns=
 @media(max-width:760px){.pa-mark{display:none}.pa{bottom:auto;top:30%;right:0}}
 
 /* photo spots: a photo once its file is in src/assets/img/photos, a marked panel until then */
-.photo{margin:0;position:relative}
+.photo{margin:0;position:relative;overflow:hidden;border-radius:var(--r2)}
 .photo>img,.photo-ph{display:block;width:100%;height:auto;aspect-ratio:var(--ar,3/2);object-fit:cover;object-position:var(--pos,50% 50%);border-radius:var(--r2);background:var(--deep)}
 .photo-credit{position:absolute;right:12px;bottom:12px;padding:5px 9px;border-radius:999px;font:500 11px/1.2 var(--sans);color:#fff;background:rgba(7,25,42,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);max-width:calc(100% - 24px)}
 .photo-by{color:var(--ink2);opacity:.8}
@@ -570,10 +570,8 @@ select.inp{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns=
 
 .dark .photo figcaption{color:var(--on-dark2)}
 .photo.arch>img,.photo.arch .photo-ph{border-radius:0}
-.js .photo.rv>img,.js .photo.rv .photo-ph{clip-path:inset(4% 4% 4% 4% round var(--r2));scale:1.04;transition:clip-path 1.2s var(--ease),scale 1.5s var(--ease);transition-delay:var(--rd,0s)}
-.js .photo.rv.in>img,.js .photo.rv.in .photo-ph{clip-path:inset(0 0 0 0 round var(--r2));scale:1}
-.js .photo.arch.rv>img,.js .photo.arch.rv .photo-ph{clip-path:inset(6% 5% 6% 5%)}
-.js .photo.arch.rv.in>img,.js .photo.arch.rv.in .photo-ph{clip-path:inset(0)}
+.js .photo.rv>img,.js .photo.rv .photo-ph{opacity:0;scale:1.04;transition:opacity 1s var(--ease),scale 1.5s var(--ease);transition-delay:var(--rd,0s)}
+.js .photo.rv.in>img,.js .photo.rv.in .photo-ph{opacity:1;scale:1}
 .photo-ph{position:relative;overflow:hidden;isolation:isolate;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:8px;padding:clamp(16px,2.4vw,30px)}
 .tone-a .photo-ph{background:linear-gradient(150deg,#215A7C,#0B2232 78%)}
 .tone-b .photo-ph{background:linear-gradient(150deg,#2E6E98,#19435B 70%)}
@@ -765,7 +763,7 @@ p,li,dd{overflow-wrap:break-word}
 .reduced *,.reduced *::before,.reduced *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;animation-delay:0s!important}
 .reduced .rv{opacity:1!important;transform:none!important;transition:none!important;animation:none!important}
 .reduced .phero-art,.reduced .digit b.roll{animation:none!important}
-.reduced .photo.rv>img,.reduced .photo.rv .photo-ph{clip-path:none!important;scale:1!important;transition:none!important}
+.reduced .photo.rv>img,.reduced .photo.rv .photo-ph{opacity:1!important;scale:1!important;transition:none!important}
 .reduced .head.rv::before{width:52px!important;transition:none!important}
 .reduced .drawer,.reduced .drawer a{transition:none}
 .reduced .story-lines li,.reduced .story-lines .sw,.reduced .story-lines li small,.reduced .story-lines li .btns{transition:none}
@@ -959,3 +957,13 @@ html.menu-open .hdr{color:#fff}
 /* The English and Arabic words in the translation chapter. */
 @font-face{font-family:'Rakkas';src:url(../fonts/rakkas-latin.woff2) format('woff2');font-weight:400;font-display:swap;unicode-range:U+0000-00FF}
 @font-face{font-family:'Rakkas';src:url(../fonts/rakkas-arabic.woff2) format('woff2');font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC}
+
+/* ---------- smooth scrolling ----------
+   The scrolled header blurs what passes under it only where the GPU has room (fine pointers, desktops);
+   on phones it is a solid colour, so a scroll frame never has to re-blur a strip of the page.
+   Off-screen sections skip layout and paint until they come near (the browser remembers their size, so
+   the scrollbar never jumps). The hero's photos and scene stop compositing once the hero has scrolled away. */
+@media (pointer:coarse),(max-width:900px){.hdr.solid{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:rgba(245,241,232,.985)}}
+main>section.band:not(.hero),.ftr{content-visibility:auto;contain-intrinsic-size:auto 900px}
+.hero-off .hero-photos,.hero-off .hero .stage canvas{visibility:hidden}
+.hdr{will-change:background-color}
