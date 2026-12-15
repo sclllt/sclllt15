@@ -12,7 +12,7 @@ const CHAPTERS = [
   ['voice', 1.15, 1.65, 2],
   ['sound', 1.1, 1.3, 2],
   ['syntax', 1.45, 2.8, 2],
-  ['book', 1.55, 2.65, 3],
+  ['book', 1.55, 3.4, 3],
   ['language', 1.25, 1.65, 3],
   ['translation', 2.7, 1.65, 3],
   ['khatam', 1.45, 1.7, 0],
@@ -58,7 +58,34 @@ vec3 pose(float id, vec4 point, float age, inout vec4 ink){
     ink.rgb *= light + .38*exp(-65.*pow(abs(p.y+1.-age*.62),2.));
     ink.a *= mix(.14,1.,smoothstep(-.1,.4,n.y));
   } else if(id == 3.){
-    if(k < 0.){
+    if(k >= 10.){
+      if(k < 10.5){
+        // the head: a small nod and turn while speaking
+        p.y += .008*sin(age*3.1);
+        p.x += .007*sin(age*1.3);
+      } else if(k < 11.5){
+        // the hand: rises and turns about the elbow, slowly
+        vec2 elbow = vec2(.46,.33);
+        p.xy = elbow+turn(p.xy-elbow,-.25-.45*(.5+.5*sin(age*1.4-1.)));
+      } else if(k < 12.95){
+        // the voice: each arc widens from the speaker and fades
+        vec2 mouth = vec2(.48,.42);
+        float f = fract(age*.42+(k-12.)*1.11);
+        vec2 d = p.xy-mouth;
+        p.xy = mouth+d/max(length(d),.001)*(.07+.36*f);
+        ink.a *= .9*sin(PI*f)*ease((age-.6)/.6);
+      } else if(k < 13.95){
+        // the slide fills in, line by line, left to right
+        float line = floor((k-13.)*10.+.5);
+        float grow = ease((age-.9-line*.45)/.55);
+        ink.a *= step(p.x,-.63+.66*grow)*grow;
+      } else {
+        // dust drifts in the light
+        p.x += .02*sin(age*.7+p.y*9.);
+        p.y += .015*sin(age*.5+p.x*7.);
+        ink.a *= .6+.4*sin(age*1.7+p.y*13.);
+      }
+    } else if(k < 0.){
       // The arch recedes behind the speaker as the room opens up.
       p.z -= .42*ease((age-.5)/1.65);
       ink.a *= 1.-.54*ease((age-1.)/1.6);
@@ -77,27 +104,39 @@ vec3 pose(float id, vec4 point, float age, inout vec4 ink){
   } else if(id == 5.){
     p.y += .004*sin(p.x*17.-age*4.);
   } else if(id == 6.){
-    // Unfold each level from the ends of the previous branches.
-    float growth = ease((age-1.52-k*.34)/.48);
-    p.y = mix(-.54,p.y,ease((age-1.42)/1.12));
-    ink.a *= growth;
+    // Each piece of the tree carries the moment it appears (k, in scene time): the root first, then each
+    // branch drawn downwards from its parent, the node rings as the branches reach them, the words last.
+    float grow = ease((age-k)/.22);
+    ink.a *= grow;
+    p.y += .03*(1.-grow);
+    p.z += .02*sin(age*1.2+p.x*3.);
+    // the grains never sit quite still
+    p.xy += .005*vec2(sin(age*2.3+aRand.y*40.),cos(age*1.9+aRand.z*40.));
   } else if(id == 7.){
+    // The scribe writes six lines of the left-hand page, unhurried, left to right; the rest stays ruled.
+    // The pen is part of the book: it is moved with the page, so its nib stays on the line it writes.
+    float pen = clamp((age-.85)/.55,0.,5.999);
+    float L = floor(pen), f = fract(pen);
+    float q = min(1.,f/.82), back = L < 4.5 ? ease((f-.82)/.18) : 0.;
+    float len = L > 7.5 ? .4 : .67-.045*mod(L,3.);
+    float nlen = L > 6.5 ? .4 : .67-.045*mod(L+1.,3.);
+    float xw = -(.1+len)+q*len;
+    vec2 nib = mix(vec2(xw,.47-L*.117),vec2(-(.1+nlen),.47-(L+1.)*.117),back);
+    float done = ease((age-4.25)/.7);
     if(k >= 4.){
-      // The nib follows the top line. Release the drop before the page lifts.
-      float write = ease((age-1.4)/2.35);
-      p.x += .44*write;
-      p.y += .018*sin(write*18.);
-      if(k == 5.){
-        float drop = ease((age-3.25)/.68);
-        p.y -= .16*drop;
-        p.x += .1*drop*cos(aRand.x*PI*2.);
-      }
-      return p;
+      vec2 tip = vec2(.15,.37);
+      p.xy = (p.xy-tip)*.8;
+      p.z = .012+.3*max(0.,p.y)+.07*sin(PI*back)+.22*done;
+      p.xy += nib+vec2(.1,.08)*done;
+      p.y += .008*abs(sin(q*len*48.))*(1.-back)*(1.-done);
+    } else if(abs(p.y) < .5 && abs(p.x) > .09 && abs(p.x) < .8 && abs(fract((.47-p.y)/.117+.5)-.5) < .03){
+      float line = floor((.47-p.y)/.117+.5);
+      float wrote = p.x > 0. ? 0. : line < L ? 1. : line > L ? 0. : step(p.x,xw);
+      float fresh = line == L && p.x < 0. ? exp(-30.*max(0.,xw-p.x)) : 0.;
+      ink.a *= mix(.07,1.,wrote);
+      ink.rgb = mix(mix(ink.rgb,vec3(1.,.95,.86),.5*wrote),gold,.6*fresh*wrote);
     }
     float u = abs(p.x);
-    float phase = k == 1. ? ease((age-1.48-u*.24)/1.62) : k == 2. ? ease((age-3.85-u*.2)/1.32) : 0.;
-    float a = PI*phase + .64*sin(PI*phase)*(u-.38);
-    p.xz = turn(p.xz,a);
     p.z += .13*sqrt(u);
     p.xz = turn(p.xz,.17*sin(age*1.25));
     p.yz = turn(p.yz,-.42);
@@ -184,25 +223,33 @@ void main(){
     p.x += side*sweep*.14*cos(PI*e);
     ca.a *= smoothstep(0.,.22,1.-abs(p.x*uScale.x));
   }
+  float lit = 1.;
   if(id == 9.){
-    // One unbroken curve per particle: it leaves "language" in reading order (left to right), swings
-    // through the brass ring and lands in the Arabic word right to left; the dots come last.
-    float u = clamp(.5+a.x*.55,0.,1.), v = clamp(.5-b.x*.85,0.,1.);
-    float go = aTo.w > .5 ? .52+.08*r : .2*u+.24*v+.05*r;
-    float k = smoothstep(0.,1.,clamp((t-go)/(1.-go),0.,1.));
-    k = k*k*(3.-2.*k);
-    vec2 mid = .5*(a.xy+b.xy);
-    // the ring turns as they pass, and draws them towards the viewer through it
-    vec3 c = vec3(.62*circle(atan(mid.y,mid.x+.001)+1.15+.9*t+(s-.5)*.5),.34+.2*(h-.5));
-    p = (1.-k)*(1.-k)*a + 2.*(1.-k)*k*c + k*k*b;
-    e = k;
-    fly = sin(PI*k);
+    // The word turns like a card about its centre: "language" swings edge-on, its letters slide into
+    // their new order along the thin edge, and the card opens again as the Arabic. It never grows wider
+    // than the word, so nothing leaves the frame. The top leads a little, a gentle twist.
+    float u = clamp((t-.1*(.5-clamp(a.y,-.5,.5))-.04*r)/.86,0.,1.);
+    float za = a.z+.6*a.x, zb = b.z-.6*b.x;
+    if(u < .42){
+      float th = 1.5708*pow(u/.42,2.);
+      p = vec3(a.x*cos(th)+.03*(h-.5)*sin(th),a.y,a.z+.6*a.x*sin(th));
+      lit = .5+.5*cos(th);
+    } else if(u < .58){
+      float m = ease((u-.42)/.16);
+      p = vec3(.06*(h-.5)*sin(PI*m+.5),mix(a.y,b.y,m),mix(za,zb,m));   // the card's edge has a little thickness
+      lit = 1.35;
+    } else {
+      float th = 1.5708*pow(1.-(u-.58)/.42,2.);
+      p = vec3(b.x*cos(th)+.03*(h-.5)*sin(th),b.y,b.z-.6*b.x*sin(th));
+      lit = .5+.5*cos(th);
+    }
+    e = smoothstep(.42,.58,u);
+    fly = .2*sin(PI*u);
   }
   // Small eddies stay local to each stream.
   p += fly*.016*vec3(sin(7.*p.y+5.*t),cos(9.*p.x+6.*t),h-.5);
   vec4 ink = mix(ca,cb,e);
-  // each letter catches the light as it lands, so the Arabic is written from right to left
-  if(id == 9.) ink.rgb = mix(ink.rgb,vec3(1.,.94,.78),.55*exp(-55.*(e-.94)*(e-.94))*step(.5,e));
+  if(id == 9.) ink.rgb *= lit;
   if(id == 6. && t < 1.) ink.a = max(ink.a,.55*fly);
   if(id == 11. && r > .955){
     float burst = ease((uAge-1.35)/.8);
@@ -230,7 +277,6 @@ void main(){
   vColor = ink.rgb;
   vAlpha = ink.a*mix(1.,.42,motion)*mix(1.,.48,glyph)/depth;
   if(uIntro > .5) vAlpha *= .32+.68*e;
-  if(id == 9.) vAlpha *= 1.-.35*fly;
 }`;
 
 const FRAG = `
@@ -410,27 +456,57 @@ async function start() {
       const y = up ? .04+u*1.55 : .474+.39*sin(t*Math.PI/2)+.085*t**6;
       return point(side*x,y,-.14,-1,cream,.67);
     }
-    if (r < .13) {
+    if (r < .11) {
       const p = mark(.235,.475); p[0] -= .19; p[2] -= .24; p[3] = 0;
       return p;
     }
-    if (r < .22) {
+    if (r < .17) {
+      // the screen's frame
       const x = u < .5 ? v-.69 : u < .75 ? -.69 : .31;
       const y = u < .5 ? u < .25 ? .72 : .23 : .23+v*.49;
       return point(x,y,-.24,0,blue);
     }
-    if (r < .29) {
-      // Head, shoulders and sleeves behind the lectern.
-      if (u < .29) return point(.48+.052*cos(TAU*v),.434+.066*sin(TAU*v),0,0,cream);
-      const x = (v-.5)*.255;
-      return point(.48+x,.36-.1*random()-3.8*x*x,0,0,white);
+    if (r < .21) {
+      // the slide: a title and three lines, written onto the screen one after another (k 13.0 to 13.3)
+      const line = Math.floor(u*4), w = line ? .62-.12*(line%2) : .5;
+      return point(-.62+v*w,.63-line*.11-(line ? .04 : 0),-.235,13+line*.1,line ? blue : cream,line ? .5 : .75);
     }
-    if (r < .36) {
-      const x = u < .25 ? .48+(v-.5)*.32 : .48+(u<.5 ? -1 : 1)*(.085+.022*v);
-      return point(x,u<.25 ? .278 : .065+v*.21,.02,0,gold);
+    if (r < .235) {
+      // the speaker's head (k 10: it nods as they speak)
+      const a = TAU*v, d = Math.sqrt(u);
+      return point(.48+.05*d*cos(a),.436+.062*d*sin(a),0,10,cream,.4+.4*d);
     }
-    if (r < .43) return point(.48+(v-.5)*(.045+.4*u),.83-.8*u,-.07,0,gold,.12);
-    if (r < .52) return point((u-.5)*1.78,.01+.12*(u-.5)**2,-.05,0,gold,.72);
+    if (r < .27) {
+      // shoulders and gown behind the lectern
+      const x = (v-.5)*.27;
+      return point(.48+x,.36-.12*random()-3.6*x*x,0,0,white,.7);
+    }
+    if (r < .285) {
+      // the right forearm and hand (k 11: it rises and turns in a slow gesture about the elbow)
+      if (u < .6) { const t = v; return point(.4+.06*t+(random()-.5)*.016,.3+.03*t+(random()-.5)*.016,.02,11,white,.75); }
+      const a = TAU*v, d = Math.sqrt(random());
+      return point(.39+.02*d*cos(a),.3+.022*d*sin(a),.02,11,cream,.85);
+    }
+    if (r < .35) {
+      // the lectern: a slanted top, a tapering front with a dithered face, a microphone
+      if (u < .2) return point(.35+v*.26,.285+.02*v,.03,0,gold,.9);
+      if (u < .55) { const side = u < .375 ? -1 : 1, t = v; return point(.48+side*(.13-.035*t),.28-.27*t,.03,0,gold,.8); }
+      if (u < .62) return point(.44+.04*v,.27+.12*v,.04,0,cream,.8);
+      const t = Math.sqrt(random()), half = .13-.035*v;
+      return point(.48+(t*2-1)*half*random(),.28-.27*v,.03,0,gold,.14);
+    }
+    if (r < .41) {
+      // the spotlight's cone; some of it is dust drifting in the light (k 14)
+      const p = point(.48+(v-.5)*(.045+.4*u),.83-.8*u,-.07,0,gold,.12);
+      if (random() < .3) { p[3] = 14; p[7] = .35*random(); }
+      return p;
+    }
+    if (r < .48) return point((u-.5)*1.78,.01+.12*(u-.5)**2,-.05,0,gold,.72);
+    if (r < .52) {
+      // the voice: arcs that leave the speaker on both sides and fade as they widen (k 12 + phase)
+      const side = u < .5 ? -1 : 1, a = (v-.5)*1.05;
+      return point(.48+side*.07*cos(a),.42+.07*sin(a),0,12+Math.floor(random()*3)*.3,side < 0 ? cream : blue,.6);
+    }
     const row = Math.floor(u*5), seats = 8+row*2;
     const seat = Math.floor(v*seats), left = seat < seats/2;
     const angle = ((seat+.5)/seats-.5)*1.68+(left ? -.07 : .07);
@@ -440,6 +516,7 @@ async function start() {
     return point(x+(head ? .024 : .046)*cos(a),y+(head ? .027*sin(a) : -.062+.027*Math.abs(sin(a))),
       .08*row,row+1,head ? cream : blue, .76);
   }
+
   // Draw the faces separately, with a fine second weight for contours in shadow.
   function portrait(left) {
     return raster(480,800,g => {
@@ -480,21 +557,49 @@ async function start() {
     return point(x,y,z,0,Math.abs(x)>.44 ? gold : white);
   }
 
-  // Bottom-up edges, leaving room for live type at the nodes.
-  const levels = [
-    [[-.75,-.25,.25,.75],-.58,['an','idea','finds','language']],
-    [[-.75,-.25,.25,.75],-.16,['Det','N','V','NP']],
-    [[-.5,.5],.24,['NP','VP']],
-    [[0],.64,['S']]
+  // "an idea finds language", drawn the way a linguist draws it: from S down to the words.
+  // [label, x, y, parent, kind]: kind 0 the sentence, 1 a phrase, 2 a word class, 3 a word
+  const TREE = [
+    ['S',0,.68,-1,0],
+    ['NP',-.5,.32,0,1], ['VP',.42,.32,0,1],
+    ['Det',-.74,-.04,1,2], ['N',-.27,-.04,1,2], ['V',.13,-.04,2,2], ['NP',.7,-.04,2,1],
+    ['N',.7,-.33,6,2],
+    ['an',-.74,-.66,3,3], ['idea',-.27,-.66,4,3], ['finds',.13,-.66,5,3], ['language',.7,-.66,7,3]
   ];
-  const branches = levels.slice(0,-1).flatMap(([xs,y],k) => xs.map((x,i) =>
-    [x,y,levels[k+1][0][k ? i>>1 : i],levels[k+1][1],k]));
+  const depth = n => n[3] < 0 ? 0 : 1 + depth(TREE[n[3]]);
+  // when each node appears (scene time): one level every .42, the words together at the end, left to right
+  const when = TREE.map((n,i) => n[4] === 3 ? 2.15 + (i-8)*.12 : .5 + depth(n)*.42);
+  const RING = [.085,.072,.062,0];
+  const edges = TREE.map((n,i) => [n[3],i]).filter(([a]) => a >= 0).map(([a,b]) => {
+    const A = TREE[a], B = TREE[b], dx = B[1]-A[1], dy = B[2]-A[2], len = Math.hypot(dx,dy);
+    const r0 = RING[A[4]]+.012, r1 = B[4] === 3 ? .07 : RING[B[4]]+.012;
+    return { x0: A[1]+dx/len*r0, y0: A[2]+dy/len*r0, x1: B[1]-dx/len*r1, y1: B[2]-dy/len*r1,
+      len: len-r0-r1, start: B[4] === 3 ? when[b]-.3 : when[a]+.06, dur: B[4] === 3 ? .28 : when[b]-when[a]-.08, leaf: B[4] === 3 };
+  });
+  const edgeTotal = edges.reduce((a,e) => a+e.len,0);
   function syntax(){
-    const [x,y,X,Y,k] = branches[Math.floor(random()*branches.length)];
-    const t = .24+.52*random();
-    return point(x+(X-x)*t+(random()-.5)*.008,y+(Y-y)*t,0,k,
-      k===2 ? gold : blue, .32);
+    const v = random(), g = () => (random()+random()+random()-1.5)/1.5;   // a soft, roughly normal spread
+    if (v < .62) {
+      // a branch, drawn from the parent down: grainy, with gaps, each point appears as the line reaches it
+      let pick = random()*edgeTotal, e = edges[edges.length-1];
+      for (const x of edges) { if ((pick -= x.len) <= 0) { e = x; break; } }
+      const t = random(), spread = random() < .12 ? .05 : .016;
+      if (e.leaf && Math.floor(t*14)%2) return syntax();   // the lines down to the words are dotted
+      return point(e.x0+(e.x1-e.x0)*t+g()*spread,e.y0+(e.y1-e.y0)*t+g()*spread,(random()-.5)*.04,e.start+e.dur*t,
+        e.leaf ? blue : random() < .2 ? blue : white,(e.leaf ? .22 : .34)+.3*random());
+    }
+    if (v < .92) {
+      // each node: a dithered halo of grains round its label, denser at the rim, never a clean circle
+      const i = Math.floor(random()*8), [, x, y, , kind] = TREE[i], a = random()*TAU, R = RING[kind];
+      const rim = random() < .62, d = rim ? R*(1+g()*.22) : R*Math.sqrt(random())*.95;
+      return point(x+cos(a)*d,y+sin(a)*d*.94,(random()-.5)*.03,when[i]+(rim ? 0 : .08),kind ? (rim ? blue : white) : gold,
+        rim ? .3+.35*random() : .08+.1*random());
+    }
+    // a grainy hairline under the sentence, drawn left to right with the words
+    const x = -.92+random()*1.84;
+    return point(x,-.79+g()*.012,0,2.15+(x+.92)*.25,gold,.15+.25*random());
   }
+
   function quill(){
     // A curved feather tapering to a cylindrical gold ferrule and split nib.
     const t = random(), side = random()<.5 ? 1 : -1;
@@ -528,18 +633,17 @@ async function start() {
     return point(side*x,.47-line*.117,0,role || (random()<.027 ? 3 : 0),line ? blue : cream,.62);
   }
 
-  const en = raster(1500,470,g => {
+  const en = raster(2000,800,g => {
     g.textAlign='center'; g.textBaseline='middle'; g.font='400 275px "Rakkas"';
-    g.fillText('language',750,210);
+    g.fillText('language',1000,400);
   });
-  const ar = raster(1100,780,g => {
+  const ar = raster(1600,1300,g => {
     g.textAlign='center'; g.textBaseline='middle'; g.direction='rtl';
-    g.font='400 435px "Rakkas", "Noto Sans Arabic"'; g.fillText('لغة',550,390);
+    g.font='400 435px "Rakkas", "Noto Sans Arabic"'; g.fillText('لغة',800,650);
   });
   function word(arabic) {
-    const [x,y,z] = sample(arabic ? ar : en,arabic ? 1.18 : 1.82,.89);
-    const dot = arabic && (x<-.22 && y>.22 || x>-.22 && x<.18 && y>.075);
-    return point(x,y,z,dot ? 1 : 0,arabic ? gold : white,.83);
+    const [x,y,z] = sample(arabic ? ar : en,arabic ? 1.05 : 1.6,arabic ? .92 : .8);
+    return point(x,y,z,0,arabic ? gold : white,.83);
   }
   function khatam(){
     const u = random(), v = random(), k = Math.floor(8*random());
@@ -662,32 +766,8 @@ async function start() {
           opacity*ease((age-.56-i*.09)/.4),i===3 ? brass : '#fff');
       });
     } else if (id===6){
-      levels.forEach(([xs,y,words],k) => xs.forEach((x,i) => {
-        const open = ease((age-1.34)/1.2);
-        const alpha = ease((age-(k ? 1.52+k*.35 : .62+i*.11))/.44);
-        label(words[i],x*(.9+.1*open),k ? y : -.58*open,
-          k ? size : Math.min(size*1.08,w*.033),opacity*alpha,k ? brass : '#fff');
-      }));
-    } else if (id===9){
-      // the ring opens while the letters cross it and closes as لغة settles
-      const aperture = ease((age-.15)/.75)*(1-ease((age-1.95)/.85));
-      if (aperture<=0) return;
-      ctx.save();
-      ctx.globalAlpha=.7*aperture*opacity;
-      ctx.scale(unit*(.86+.14*aperture),unit*(.86+.14*aperture));
-      ctx.rotate(-age*.3);
-      ctx.lineWidth=1.1/unit;
-      ctx.strokeStyle=brass;
-      for (let i=0;i<8;i++){
-        ctx.rotate(TAU/8);
-        ctx.beginPath();
-        ctx.moveTo(.74,0); ctx.lineTo(.5,.21); ctx.lineTo(.32,0); ctx.lineTo(.5,-.21);
-        ctx.closePath(); ctx.stroke();
-      }
-      for (const radius of [.3,.75,.78]){
-        ctx.beginPath(); ctx.arc(0,0,radius,0,TAU); ctx.stroke();
-      }
-      ctx.restore();
+      const colour = ['#ffda86','#d7eaf8','#a9cbe6','#fff'], scale = [1.12,1,.86,1.08];
+      TREE.forEach(([text,x,y,,kind],i) => label(text,x,y,size*scale[kind],opacity*ease((age-when[i]-.05)/.3),colour[kind]));
     }
   }
 
