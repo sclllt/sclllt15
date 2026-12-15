@@ -473,58 +473,54 @@ async function start() {
     return point(x*1.69,(y-.025)*1.69,z*1.69,Math.atan2(nz,nx || .0001),
       [white,gold,teal,cream][flag],flag ? .98 : .75);
   }
-  // The lecture hall, from the seats: a speaker at the lectern under a spotlight, the slide behind them inside
-  // a campus arch, the audience's heads in the foreground. The speaker and lectern are drawn once on a canvas,
-  // each part in its own grey, so every particle knows what it belongs to.
+  // The lecture hall, from the seats: an empty lectern waiting under its light, the slide lit behind it,
+  // the audience's heads in the foreground. The lectern is drawn once on a canvas, each part in its own grey,
+  // so every particle knows what it belongs to.
   const podium = raster(620,820,g => {
     const fill = (c,f) => { g.fillStyle = `rgb(${c},${c},${c})`; g.beginPath(); f(); g.fill(); };
     const line = (c,w,f) => { g.strokeStyle = `rgb(${c},${c},${c})`; g.lineWidth = w; g.beginPath(); f(); g.stroke(); };
-    // the speaker: gown, an open collar, neck, face, hair
-    fill(210,() => { g.moveTo(175,560); g.bezierCurveTo(178,402,222,330,310,320); g.bezierCurveTo(398,330,442,402,445,560); g.closePath(); });
-    fill(225,() => { g.moveTo(284,324); g.lineTo(310,378); g.lineTo(336,324); g.closePath(); });
-    fill(250,() => g.rect(293,250,34,76));
-    fill(250,() => g.ellipse(310,206,42,52,0,0,TAU));
-    fill(235,() => { g.ellipse(310,196,46,44,0,Math.PI*1.04,Math.PI*1.96); g.closePath(); });
-    // the gesturing forearm and open hand
-    line(170,30,() => { g.moveTo(430,452); g.lineTo(492,368); });
-    fill(170,() => g.ellipse(500,348,19,26,.45,0,TAU));
-    // the lectern: tapering front, its edges, a slanted top, a ring emblem
-    fill(120,() => { g.moveTo(178,470); g.lineTo(442,454); g.lineTo(410,800); g.lineTo(210,800); g.closePath(); });
-    line(80,7,() => { g.moveTo(178,470); g.lineTo(210,800); g.lineTo(410,800); g.lineTo(442,454); });
-    fill(80,() => { g.moveTo(150,454); g.lineTo(468,434); g.lineTo(476,462); g.lineTo(142,482); g.closePath(); });
-    line(40,8,() => g.arc(310,612,32,0,TAU));
-    // the other hand rests on the lectern's edge
-    fill(160,() => g.ellipse(224,452,25,13,-.08,0,TAU));
-    // the microphone: a base on the lectern, a gooseneck, the head just below the chin
-    fill(40,() => g.rect(254,440,30,10));
-    line(40,6,() => { g.moveTo(268,442); g.bezierCurveTo(250,400,256,340,282,316); });
-    fill(40,() => g.ellipse(288,304,12,18,.4,0,TAU));
+    // the body, tapering to the floor, and its plinth
+    fill(120,() => { g.moveTo(160,292); g.lineTo(460,272); g.lineTo(426,742); g.lineTo(194,742); g.closePath(); });
+    fill(100,() => { g.moveTo(168,742); g.lineTo(452,742); g.lineTo(462,790); g.lineTo(158,790); g.closePath(); });
+    line(80,7,() => { g.moveTo(160,292); g.lineTo(194,742); g.lineTo(426,742); g.lineTo(460,272); });
+    // a pointed Omani arch set into the front, with a fine inner line
+    line(60,7,() => { g.moveTo(232,700); g.lineTo(232,470); g.bezierCurveTo(232,420,270,392,310,362); g.bezierCurveTo(350,392,388,420,388,470); g.lineTo(388,700); });
+    line(60,3,() => { g.moveTo(252,700); g.lineTo(252,474); g.bezierCurveTo(252,434,282,410,310,388); g.bezierCurveTo(338,410,368,434,368,474); g.lineTo(368,700); });
+    // the slanted reading top, overhanging, and a few pages left on it
+    fill(80,() => { g.moveTo(128,276); g.lineTo(492,250); g.lineTo(500,286); g.lineTo(120,312); g.closePath(); });
+    fill(225,() => { g.moveTo(318,250); g.lineTo(436,242); g.lineTo(440,260); g.lineTo(322,268); g.closePath(); });
+    // the microphone: a base on the top, a gooseneck, its head
+    fill(40,() => g.rect(232,258,30,10));
+    line(40,6,() => { g.moveTo(246,262); g.bezierCurveTo(226,210,236,150,268,122); });
+    fill(40,() => g.ellipse(276,110,12,18,.6,0,TAU));
   });
-  const PARTS = [250,235,225,210,170,160,120,80,40];
-  const POD = { w: .44, h: .58, x: .36, y: .13 };
+  const PARTS = [225,120,100,80,60,40];
+  const POD = { w: .36, h: .52, x: .36, y: .07 };
   const podScale = Math.min(POD.w/podium.aspect,POD.h)/podium.H;
   const podAt = (px,py) => [(px-podium.cx)*podScale+POD.x,(podium.cy-py)*podScale+POD.y];
-  const ELBOW = podAt(420,432), MOUTH = podAt(310,236);
+  const ELBOW = podAt(310,200), MOUTH = podAt(276,110), EMBLEM = podAt(310,560);
   const SPOT = [POD.x,.74];
   function hall() {
     // A compact vignette, kept well inside the frame: a student presents at the lectern beside their slide,
     // under one light, to two rows of listeners seen from behind.
     const r = random(), u = random(), v = random();
-    if (r < .3) {
-      // the speaker and the lectern (its broad face is thinned out, so the figure keeps most of the grains)
+    if (r < .27) {
+      // the lectern (its broad face is thinned out, so the edges, the arch and the microphone keep the grains)
       let x, y, z, c, part;
       do { [x,y,z,c] = sample(podium,POD.w,POD.h,.02); part = PARTS.find(k => Math.abs(k-c) <= 6); }
-      while (part === undefined || (part === 120 && random() < .6) || (part === 210 && random() < .3));
+      while (part === undefined || (part === 120 && random() < .62));
       x += POD.x; y += POD.y;
-      if (part === 250) return point(x,y,z+.01,10,cream,.82);           // face and neck (they nod together)
-      if (part === 235) return point(x,y,z+.012,10,blue,.75);           // hair
-      if (part === 225) return point(x,y,z+.005,0,white,.7);            // the open collar
-      if (part === 210) return point(x,y,z,0,random() < .2 ? cream : blue,.5);   // the gown
-      if (part === 170) return point(x,y,z+.02,11,cream,.8);            // the gesturing hand
-      if (part === 160) return point(x,y,z+.035,0,cream,.8);            // the resting hand
-      if (part === 120) return point(x,y,z+.03,0,gold,.2);              // the lectern's face, dithered
-      if (part === 80) return point(x,y,z+.03,0,gold,.82);              // its edges and top
-      return point(x,y,z+.045,0,white,.9);                              // the emblem and the microphone
+      if (part === 225) return point(x,y,z+.035,0,cream,.6);           // pages on the reading top
+      if (part === 120) return point(x,y,z+.03,0,gold,.17);            // the face, dithered
+      if (part === 100) return point(x,y,z+.03,0,gold,.42);            // the plinth
+      if (part === 80) return point(x,y,z+.03,0,gold,.85);             // edges and the reading top
+      if (part === 60) return point(x,y,z+.032,0,cream,.72);           // the arch set into the front
+      return point(x,y,z+.045,0,white,.9);                             // the microphone
+    }
+    if (r < .3) {
+      // the conference mark inside the arch
+      const p = mark(.055,0); p[0] += EMBLEM[0]; p[1] += EMBLEM[1]; p[2] += .034; p[3] = 0;
+      return p;
     }
     if (r < .345) {
       // the screen: its frame, the roller bar above it, and the two cords it hangs from
@@ -574,11 +570,6 @@ async function start() {
       // the stage's front edge, curving a little towards the seats, and a faint line where it meets the wall
       if (u < .7) { const x = (v-.5)*1.56; return point(x,-.19-.04*x*x,-.03,0,gold,.7); }
       return point((v-.5)*1.5,.05,-.2,0,cream,.22);
-    }
-    if (r < .665) {
-      // the voice: arcs that leave the speaker on both sides (k 12 + phase)
-      const side = u < .5 ? -1 : 1, a = (v-.5)*1.1;
-      return point(MOUTH[0]+side*.06*cos(a),MOUTH[1]+.06*sin(a),.01,12+Math.floor(random()*3)*.3,side < 0 ? cream : blue,.55);
     }
     // two rows of listeners, seen from behind, heads rimmed by the stage light (k 1 and 2)
     const row = random() < .45 ? 0 : 1, sc = row ? .78 : .62, seats = row ? 6 : 7;
@@ -893,7 +884,11 @@ async function start() {
     bind('aTo',b,32); bind('bInk',b,32,16);
     gl.uniform1f(loc.uPrev,previous);
     gl.uniform1f(loc.uScene,current);
-    photos.forEach((el,i)=>el.classList.toggle('hero-current',i===CHAPTERS[current].photo));
+    const want=[CHAPTERS[current].photo,CHAPTERS[(current+1)%CHAPTERS.length].photo];
+    photos.forEach((el,i)=>{
+      if(want.includes(i) && el.dataset.bg){ el.style.backgroundImage=`url(${el.dataset.bg})`; delete el.dataset.bg; }
+      el.classList.toggle('hero-current',i===CHAPTERS[current].photo);
+    });
     // Prepare the next shape between frames, away from the actual cut.
     const next=(current+1)%CHAPTERS.length;
     if(!cache[next]){

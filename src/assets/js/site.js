@@ -73,6 +73,11 @@
   });
   matchMedia('(min-width: 1081px)').addEventListener?.('change', e => { if (e.matches && root.classList.contains('menu-open')) setMenu(false); });
 
+  /* ---------- background photos load as they come near the screen (data-bg) ---------- */
+  const bgIn = el => { el.style.backgroundImage = (el.style.backgroundImage ? el.style.backgroundImage + ',' : '') + `url(${el.dataset.bg})`; delete el.dataset.bg; };
+  const bgo = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { bgIn(e.target); bgo.unobserve(e.target); } }), { rootMargin: '600px 0px' }) : null;
+  $$('section[data-bg]').forEach(el => bgo ? bgo.observe(el) : bgIn(el));
+
   /* ---------- reveal on scroll ---------- */
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
     es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });

@@ -174,7 +174,8 @@ for (const file of pages) {
   // campus photos behind the home hero, faint and tinted, cross-fading (see .hero-photos in site.css)
   body = body.replace(/<x-hero-photos names="([a-z0-9,-]+)"><\/x-hero-photos>/g, (_, names) => `<div class="hero-photos" aria-hidden="true">${names.split(',').map((n, i) => {
     if (!existsSync(join(SRC, 'assets/img/photos', n + '.webp'))) throw new Error(`${file}: hero photo ${n} is missing`);
-    return `<i style="background-image:url(assets/img/photos/${n}.webp);--i:${i}"></i>`; }).join('')}</div>`);
+    // only the first photo loads with the page; hero.js fetches each of the others just before its chapter
+    return i ? `<i data-bg="assets/img/photos/${n}.webp" style="--i:${i}"></i>` : `<i style="background-image:url(assets/img/photos/${n}.webp);--i:${i}"></i>`; }).join('')}</div>`);
   body = body.replace(/<x-skyline(?: class="([a-z-]+)")?><\/x-skyline>/g, (_, cls, i) => `<div class="${cls || 'hero-sky'}" aria-hidden="true">${skyline(file + ':' + (cls || 'hero') + i, cls ? { height: 110, scale: 1.1, width: 1400 } : { height: 140, scale: 1.3 })}</div>`);
   // Classic deferred scripts (not modules), so the site also works when dist/index.html is opened straight from disk.
   const scripts = (meta.scripts || []).map(s => `<script src="assets/js/${s}.js?v=${v}" defer></script>\n`).join('');
@@ -209,6 +210,8 @@ function copyDir(from, to) {
   }
 }
 copyDir(join(SRC, 'assets'), join(OUT, 'assets'));
+// the stylesheet ships without its comments (src/ keeps them for people)
+{ const css = join(OUT, 'assets/css/site.css'); writeFileSync(css, readFileSync(css, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n\s*\n+/g, '\n')); }
 mkdirSync(join(OUT, 'data'), { recursive: true });
 writeFileSync(join(OUT, 'data/site.json'), JSON.stringify(publicSite, null, 2));
 writeFileSync(join(OUT, 'data/programme.json'), JSON.stringify(programme, null, 2));
