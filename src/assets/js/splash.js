@@ -1,4 +1,4 @@
-/* Home page: the opening splash (version 10).
+/* Home page: the opening splash (the first site's, brought back).
    Beat 1 (first visit only): the SQU crest inside a drawn gold ring, with the university's name.
    Beat 2: S C L L L T rise one by one; on a first visit each opens into its word (Student, Conference,
            Language, Linguistics, Literature, Translation) while the home scene's letters swirl in three
@@ -20,7 +20,7 @@
 
   if (sp && root.classList.contains('splashing')) {
     const fontsIn = document.fonts && document.fonts.load
-      ? Promise.race([document.fonts.load('500 60px "Readex Pro"', 'SCLLLT'), new Promise(r => setTimeout(r, 700))]).catch(() => {})
+      ? Promise.race([document.fonts.load('500 60px "Open Sans"', 'SCLLLT'), new Promise(r => setTimeout(r, 700))]).catch(() => {})
       : Promise.resolve();
     fontsIn.then(run);
   }
@@ -136,27 +136,4 @@
       Promise.all(flights.map(f => f.finished)).then(() => end(false), () => end(true));
     });
   }
-}
-
-/* Home story: each line's words rise one after another when the line comes in (the timing is in site.css,
-   .story-lines .sw). Only the big line is split; its small note and buttons follow as one piece. */
-{
-  let k;
-  const wrap = (node, into) => {
-    node.textContent.split(/(\s+)/).forEach(part => {
-      if (!part) return;
-      if (/^\s+$/.test(part)) { into.appendChild(document.createTextNode(part)); return; }
-      const w = document.createElement('span');
-      w.className = 'sw'; w.style.setProperty('--k', k++); w.textContent = part;
-      into.appendChild(w);
-    });
-  };
-  document.querySelectorAll('.story-lines > li').forEach(li => {
-    k = 0;
-    [...li.childNodes].forEach(n => {
-      if (n.nodeType === 3) { const f = document.createDocumentFragment(); wrap(n, f); li.replaceChild(f, n); }
-      else if (n.nodeType === 1 && n.classList.contains('em')) { const t = n.textContent; n.textContent = ''; wrap(document.createTextNode(t), n); }
-    });
-    li.style.setProperty('--words', k);
-  });
 }

@@ -1,3 +1,54 @@
+# Open Sans, calmer type, a smoother translation scene, and a still-only studio (December 2026)
+
+- **Type:** Open Sans for all Latin text, Noto Sans Arabic for Arabic (subset, 135 KB instead of 166 KB),
+  Rakkas only in the home animation. Fraunces, Amiri, Google Sans, Readex and the Latin Noto files are gone.
+- **No italics, no accent-coloured words** inside headings or sentences; only SCLLLT / 15 keeps two colours.
+- **Home animation, language → لغة:** each letter follows one smooth curve through the brass ring (English leaves
+  left to right, Arabic lands right to left, with a glint as each letter lands); no more blink or ring pop.
+- **Motion:** the page title glides between pages (View Transitions), reveals are scroll-driven in CSS where
+  supported, countdown digits roll, the battlements build in from the left. All of it stops for reduced motion.
+- **Lighter pages:** the skyline SVG is written with H/V runs (home page HTML 81 KB → 59 KB); the hero and closing
+  photos are recompressed at 1600 px (a 184 KB tower photo now loads as 71 KB) and shown more strongly.
+- **Studio:** the motion studio is retired (kept outside the repository as `SCLLLT15-motion-studio.zip`); the
+  library is still-only, with a layout picker by category. Old addresses redirect to it.
+- **Launch:** `docs/TODO-LAUNCH-SEO.md` lists what to do for the live address, sitemap and Search Console.
+
+# A new motion studio: a wizard, real music remixed to the picture, and the GPU (December 2026)
+
+- **Wizard:** what the video is for (ten purposes), shape and length, words and photos (already
+  written from the conference's facts), and a feel (Epic, Uplifting, Omani heritage, Energetic, Calm).
+  It writes the scenes and plays the finished video in a few seconds. **Remix** draws a new take.
+- **Music:** the FreePD edits are gone. 39 real tracks (Kevin MacLeod, Alexander Nakarada, OpenGameArt
+  composers; CC BY and CC0), each mapped offline for beats, bars, energy and seamless joins
+  (`tools/music/analyze.py`). Every scene lasts whole bars; the track is remixed bar by bar to the
+  video's length, rises to the scene marked as the climax, lands on it with a reversed swell and an
+  impact, and ends on its own ending. Your own music is mapped the same way in the browser.
+- **Picture:** WebGL2 backgrounds (swirl, gold galaxy, silk, light rays, ink, aurora, dunes, a tunnel of
+  eight-point stars, breathing photos), shader transitions (swirl, liquid, gold burn, zoom punch, whip
+  pan, ripple, star iris, kaleidoscope, glitch, flash), glow, grain and a punch on the beat. Kinetic
+  type: letters that swirl or assemble, words that punch in on the beat, one word at a time, trailer
+  titles, a gold sweep, a typewriter.
+- **Editor:** a dark editor with scene thumbnails, a timeline over the waveform with bars, joins and the
+  climax, and Scene / Look / Music panels; projects made with the first motion studio still open.
+
+# Studio from version 12, and a tidier repository (December 2026)
+
+Only the design studio was taken from version 12. The site stays on its own line, which already had
+extensionless page links and the live `siteUrl`.
+
+- **Studio v12:** Ideas drawer (V; Shift+V for a new set; numbered sets; starred ideas), right-click
+  and long-press menus, a Brand drawer (the SCLLLT mark in four colours and its three pieces, the SQU
+  crest at 1024 and 2048 px, ZIP download), the hand tool (H), history and saved versions. See
+  `docs/STUDIO-README.md`.
+- **The studio moved from `/tools/` to `/studio/`.** The footer link follows it, and `/studio` without
+  the last slash still redirects.
+- **Repository:** the changelog and the studio guide and credits moved to `docs/`. `run-dev.bat`
+  and `run-dev.sh` were removed (use `npm run dev`), along with the stale hand-kept
+  `src/studio/js/site-data.js`, which the build writes. `tools/check-links.py` now reads files as
+  UTF-8, so it also runs on Windows.
+
+---
+
 # SCLLLT15 website, version 11
 
 Start with `README.md`. Unzip into a new, empty folder, not over an older copy.

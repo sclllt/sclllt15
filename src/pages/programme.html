@@ -1,4 +1,4 @@
-<!--meta {"title": "Programme and speakers · SCLLLT15", "description": "The SCLLLT15 programme for {{site.conferenceDate}}: sessions, rooms, speakers and your own agenda.", "scripts": ["programme"], "programme": true}-->
+<!--meta {"title": "Programme and speakers | SCLLLT15", "description": "The SCLLLT15 programme for {{site.conferenceDate}}: sessions, rooms, speakers and your own agenda.", "scripts": ["programme"], "programme": true}-->
 <section class="phero">
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span aria-hidden="true">/</span><span aria-current="page">Programme</span></nav>
@@ -67,14 +67,14 @@
 <section class="band" id="speakers" aria-labelledby="h-key">
   <div class="wrap">
     <div class="head rv"><div><h2 id="h-key">Speakers</h2></div><p class="muted">Keynote and invited speakers are announced closer to the day. Follow <a href="https://www.instagram.com/{{site.instagram}}/" target="_blank" rel="noopener">@{{site.instagram}}</a> to hear first.</p></div>
-    <div class="grid g3">
-      <article class="person rv"><x-photo name="speaker-1" ratio="4/5" class="arch" want="Portrait of the first keynote speaker, head and shoulders, plain background"></x-photo><b>Keynote speaker</b><span>Name and role to be announced</span><span class="tbc">Coming soon</span></article>
-      <article class="person rv" style="--rd:.06s"><x-photo name="speaker-2" ratio="4/5" class="arch" want="Portrait of the second keynote speaker, head and shoulders, plain background"></x-photo><b>Keynote speaker</b><span>Name and role to be announced</span><span class="tbc">Coming soon</span></article>
-      <article class="person rv" style="--rd:.12s"><x-photo name="speaker-invited" ratio="4/5" class="arch" want="Invited speakers or a guest panel, together or one portrait"></x-photo><b>Invited speakers</b><span>Names to be announced</span><span class="tbc">Coming soon</span></article>
-    </div>
+    <!-- When the speakers are confirmed: put their portraits in src/assets/img/photos (names below), and replace the note with one <article class="person"> each. -->
+    <x-photo name="speaker-1" ratio="4/5" class="arch" quiet want="Portrait of the first keynote speaker, head and shoulders, plain background"></x-photo>
+    <x-photo name="speaker-2" ratio="4/5" class="arch" quiet want="Portrait of the second keynote speaker, head and shoulders, plain background"></x-photo>
+    <x-photo name="speaker-invited" ratio="4/5" class="arch" quiet want="Invited speakers or a guest panel, together or one portrait"></x-photo>
+    <p class="quiet-note rv">The keynote and invited speakers will be announced here, and first on Instagram, in the weeks before the day.</p>
     <div class="aside-row rv mt-4">
       <div><h3>Student presenters</h3><p class="muted mt-1">Most of the day belongs to students presenting their own work. Accepted talks and posters are listed in the programme above.</p></div>
-      <div class="btns"><a class="btn" href="presenters.html">For presenters</a><a class="btn ghost" href="submit.html#how">Submit an abstract</a></div>
+      <div class="btns"><a class="btn" href="submit.html#how">Submit an abstract</a></div>
     </div>
   </div>
 </section>

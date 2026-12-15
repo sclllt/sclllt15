@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, copyFileSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { skyline } from './tools/skyline.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SRC = join(here, 'src'), OUT = join(here, 'dist');
@@ -35,10 +36,10 @@ const escText = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').repl
 const scriptJson = o => JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 const siteUrl = (site.siteUrl || '').replace(/\/+$/, '');
 
-// The menu. Five pages in the header; the full-screen menu adds Home and the page for presenters.
-// A page can light up a menu item that isn't its own with "nav" in its meta (presenters.html lights "Call for papers").
-const NAV = [['about.html', 'About'], ['submit.html', 'Call for papers'], ['programme.html', 'Programme'], ['venue.html', 'Venue'], ['faq.html', 'FAQ']];
-const DRAWER = [['index.html', 'Home'], ...NAV, ['presenters.html', 'For presenters']];
+// The menu: the same pages in the header and in the full-screen menu on phones.
+// A page can light up a menu item that isn't its own with "nav" in its meta.
+const NAV = [['index.html', 'Home'], ['about.html', 'About'], ['submit.html', 'Call for papers'], ['programme.html', 'Programme'], ['venue.html', 'Venue'], ['faq.html', 'FAQ']];
+const DRAWER = NAV;
 const cur = (href, page, section) => href === page ? ' aria-current="page"' : href === section ? ' class="sec"' : '';
 
 // ---------- photo spots ----------
@@ -58,6 +59,7 @@ function photos(html, file) {
   return html.replace(/<x-photo\b([^>]*)>\s*<\/x-photo>/g, (_, attrs) => {
     const a = Object.fromEntries([...attrs.matchAll(/([a-z-]+)="([^"]*)"/g)].map(m => [m[1], m[2]]));
     if (/\snocredit\b/.test(attrs) && a.nocredit === undefined) a.nocredit = '';
+    if (/\squiet\b/.test(attrs) && a.quiet === undefined) a.quiet = '';
     if (!/^[a-z0-9-]+$/.test(a.name || '')) throw new Error(`${file}: <x-photo> needs a name made of a-z, 0-9 and -`);
     if (!a.want) throw new Error(`${file}: <x-photo name="${a.name}"> needs want="..." (what the photo should show)`);
     const ratio = a.ratio || '3/2';
@@ -76,28 +78,30 @@ function photos(html, file) {
       const dims = pm.w && pm.h ? ` width="${pm.w}" height="${pm.h}"` : '';
       const pos = pm.pos ? `;--pos:${pm.pos}` : '';
       // the credit joins the caption, or sits on the photo when there is none; nocredit="" leaves it to the page
-      const showCredit = pm.credit && a.nocredit === undefined;
-      const capC = a.caption ? `<figcaption>${a.caption}${showCredit ? ` <span class="photo-by">${pm.credit}</span>` : ''}</figcaption>` : '';
-      const credit = showCredit && !a.caption ? `<small class="photo-credit">${pm.credit}</small>` : '';
+      // credits are kept in docs/CREDITS.md, not printed on the pages
+      const showCredit = false;
+      const capC = a.caption ? `<figcaption>${a.caption}${showCredit ? ` <span class="photo-by">${pm.source ? `<a href="${escAttr(pm.source)}" target="_blank" rel="noopener">${pm.credit}</a>` : pm.credit}</span>` : ''}</figcaption>` : '';
+      const by = pm.source ? `<a href="${escAttr(pm.source)}" target="_blank" rel="noopener">${pm.credit}</a>` : pm.credit;
+      const credit = showCredit && !a.caption ? `<small class="photo-credit">${by}</small>` : '';
       return `<figure class="${cls}" style="--ar:${ratio}${pos}"><img src="${src}"${set}${dims} alt="${a.alt || ''}" loading="lazy" decoding="async">${credit}${capC}</figure>`;
     }
-    const notes = site._photoNotes === false ? '' :
-      `<span class="photo-label">Photo to come</span><span class="photo-want">${a.want}</span><span class="photo-file">photos/${a.name}.jpg</span>`;
-    return `<figure class="${cls}" style="--ar:${ratio}" data-photo="${a.name}"><div class="photo-ph" role="img" aria-label="Photo to come: ${a.want}">` +
-      `<svg class="photo-rings" aria-hidden="true"><use href="#i-rings"/></svg><svg class="photo-mark" aria-hidden="true"><use href="#i-mark"/></svg>${notes}</div>${cap}</figure>`;
+    // no photo yet: a quiet="" spot shows nothing; others show a calm panel. What is wanted, and the file
+    // name, go to PHOTOS.md for the committee, never onto the public page.
+    if (a.quiet !== undefined) return '';
+    const notes = site._photoNotes === false ? '' : `<span class="photo-label">Photo to come</span>`;
+    return `<figure class="${cls}" style="--ar:${ratio}" data-photo="${a.name}"><div class="photo-ph" role="img" aria-label="Photo to come">${notes}</div>${cap}</figure>`;
   });
 }
 
-// Every inner page hero (<section class="phero">) gets the same quiet artwork: ripples and the SCLLLT mark,
-// drawn as lines and then filled (see .phero-art in site.css). Added here so the pages stay plain.
-const PHERO_ART = '<div class="phero-art" aria-hidden="true"><div class="pa"><svg class="pa-rings"><use href="#i-rings"/></svg>' +
-  '<svg class="pa-mark" viewBox="0 0 284 344"><path class="p1" pathLength="1" d="M16,91 A166,166 0 0 1 182,257 L16,257 Z"/>' +
-  '<path class="p2" pathLength="1" d="M100,257 L182,257 A82,83 0 0 1 100,340 Z"/><path class="p3" pathLength="1" d="M108,90 L189,16 L268,90 Q204,149 180,212 Q168,139 108,90 Z"/></svg></div></div>';
+// Every inner page heading (<section class="phero">) ends on a line of stepped battlements, the shurfa
+// of Omani forts (drawn in site.css). One quiet motif, once per page.
+// the Omani skyline under each page's hero: drawn by rule (tools/skyline.mjs), a different one per page
+const PHERO_ART = seed => `<div class="phero-art" aria-hidden="true">${skyline(seed)}</div>`;
 
 // A page whose meta has "redirect" is an old address kept working: a tiny page that sends visitors on.
 const redirectPage = (to, title) => `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escText(title)} · SCLLLT15</title><meta name="robots" content="noindex">
+<title>${escText(title)} | SCLLLT15</title><meta name="robots" content="noindex">
 <meta http-equiv="refresh" content="0; url=${escAttr(to)}">
 <script>var t=${scriptJson(to)},h=t.indexOf('#');location.replace(h<0?t+location.search+location.hash:t.slice(0,h)+location.search+t.slice(h));</script>
 <style>body{font:17px/1.6 system-ui,sans-serif;background:#0B2232;color:#E6F0F7;display:grid;place-items:center;min-height:100vh;margin:0}a{color:#90BEDF}</style>
@@ -146,7 +150,7 @@ const plain = h => h.replace(/<figure class="photo photo-empty[\s\S]*?<\/figure>
   .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 function collect(file, meta, body) {
   if (file === '404.html') return;
-  const page = fillSite(meta.title).split(' · ')[0];
+  const page = fillSite(meta.title).split(' | ')[0];
   searchIndex.push({ t: page, u: file, s: fillSite(meta.description), x: plain(body).slice(0, 1200) });
   for (const m of body.matchAll(/<section\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)) {
     const h = m[2].match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/);
@@ -166,7 +170,13 @@ for (const file of pages) {
   if (meta.redirect) { writeFileSync(join(OUT, file), cleanLinks(redirectPage(meta.redirect, meta.title || file))); continue; }
   body = squLock(photos(fillSite(body.slice(m[0].length)), file));
   collect(file, meta, body);
-  body = body.replace(/<section class="phero"([^>]*)>/, m => m + PHERO_ART);
+  body = body.replace(/<section class="phero"([^>]*)>/, m => m + PHERO_ART(file));
+  // campus photos behind the home hero, faint and tinted, cross-fading (see .hero-photos in site.css)
+  body = body.replace(/<x-hero-photos names="([a-z0-9,-]+)"><\/x-hero-photos>/g, (_, names) => `<div class="hero-photos" aria-hidden="true">${names.split(',').map((n, i) => {
+    if (!existsSync(join(SRC, 'assets/img/photos', n + '.webp'))) throw new Error(`${file}: hero photo ${n} is missing`);
+    // only the first photo loads with the page; hero.js fetches each of the others just before its chapter
+    return i ? `<i data-bg="assets/img/photos/${n}.webp" style="--i:${i}"></i>` : `<i style="background-image:url(assets/img/photos/${n}.webp);--i:${i}"></i>`; }).join('')}</div>`);
+  body = body.replace(/<x-skyline(?: class="([a-z-]+)")?><\/x-skyline>/g, (_, cls, i) => `<div class="${cls || 'hero-sky'}" aria-hidden="true">${skyline(file + ':' + (cls || 'hero') + i, cls ? { height: 110, scale: 1.1, width: 1400 } : { height: 140, scale: 1.3 })}</div>`);
   // Classic deferred scripts (not modules), so the site also works when dist/index.html is opened straight from disk.
   const scripts = (meta.scripts || []).map(s => `<script src="assets/js/${s}.js?v=${v}" defer></script>\n`).join('');
   const path = pagePath(file);
@@ -200,25 +210,28 @@ function copyDir(from, to) {
   }
 }
 copyDir(join(SRC, 'assets'), join(OUT, 'assets'));
+// the stylesheet ships without its comments (src/ keeps them for people)
+{ const css = join(OUT, 'assets/css/site.css'); writeFileSync(css, readFileSync(css, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n\s*\n+/g, '\n')); }
 mkdirSync(join(OUT, 'data'), { recursive: true });
 writeFileSync(join(OUT, 'data/site.json'), JSON.stringify(publicSite, null, 2));
 writeFileSync(join(OUT, 'data/programme.json'), JSON.stringify(programme, null, 2));
 writeFileSync(join(OUT, 'assets/js/search-index.js'), `window.SEARCH_INDEX=${cleanLinks(scriptJson(searchIndex))};\n`);
 
-// the private design studio at /studio/ (library) and /studio/static/ (the studio), sharing /studio/shared/:
-// copied as it is (its scripts are not wrapped), with this build's conference facts.
+// the private design studio at /studio/ (library) and /studio/static/ (the studio), sharing
+// /studio/shared/: copied as it is (its scripts are not wrapped), with this build's conference facts.
 // It is not in the menus, the search index or the sitemap, and its page carries a noindex tag.
 if (existsSync(join(SRC, 'studio'))) {
   copyDir(join(SRC, 'studio'), join(OUT, 'studio'));
   writeFileSync(join(OUT, 'studio/shared/js/site-data.js'), `window.SITE=${scriptJson(publicSite)};\nwindow.PROGRAMME=${scriptJson(programme)};\n`);
-  // the shared photo library (Wikimedia Commons, credited): each photo is an asset 'photo:<name>'
+  // the shared photo library (Wikimedia Commons, credited): each photo is an asset 'photo:<name>', so saved
+  // designs keep working wherever the studio is served from
   const photoMeta = join(SRC, 'studio/shared/photos/photos.json');
   if (existsSync(photoMeta)) {
     const list = Object.entries(JSON.parse(readFileSync(photoMeta, 'utf8'))).map(([id, m]) => ({ id: 'photo:' + id, name: id, ...m }));
     writeFileSync(join(OUT, 'studio/shared/js/photos.js'), `/* written by build.mjs from shared/photos/photos.json */\n(function (G) { const SCL = G.SCL = G.SCL || {}; SCL.ASSETS = SCL.ASSETS || {};\n  const base = new URL('../photos/', document.currentScript.src).href;\n  SCL.PHOTOS = ${scriptJson(list)}.map(p => ({ ...p, src: base + p.name + '.webp', thumb: base + p.name + '-600.webp' }));\n  for (const p of SCL.PHOTOS) SCL.ASSETS[p.id] = p.src;\n  SCL.photoInfo = id => SCL.PHOTOS.find(p => p.id === id);\n})(window);\n`);
   }
-  // the studio's older addresses lead to the library
-  for (const [dir, to] of [['tools', '../studio/'], ['studio/animated', '../'], ['animation-studio', '../studio/']]) {
+  // the motion studio is retired (kept outside the site as a zip): its old addresses lead to the library
+  for (const [dir, to] of [['studio/animated', '../'], ['animation-studio', '../studio/']]) {
     mkdirSync(join(OUT, dir), { recursive: true });
     writeFileSync(join(OUT, dir, 'index.html'), redirectPage(to, 'SCLLLT15 Studio').replace('<meta name="robots" content="noindex">', '<meta name="robots" content="noindex, nofollow">'));
   }

@@ -1,24 +1,33 @@
-// SCLLLT15 home page scene, version 3.
-// A field of Latin, Arabic and IPA letters. During the splash it circles the screen in three arms, one
-// for each piece of the SCLLLT mark, then gathers into the mark; after that it follows the story as you
-// scroll: unspoken -> voice -> pattern -> story -> meaning / معنى -> many fields -> SCLLLT15.
-// Plain WebGL 1 with no library (version 1 shipped three.js, about 490 KB; this file is about 21 KB unminified).
-// Each particle carries its place in every shape as an attribute; the vertex shader morphs
-// between two neighbouring shapes, so the CPU only sends a handful of numbers per frame.
+// Home hero: the scene from the first site, now playing by itself instead of following the scroll.
+// A field of Latin, Arabic and IPA letters. During the splash it circles the stage in three arms, one for each
+// piece of the SCLLLT mark, then gathers into the mark; after that it moves on its own through the old story:
+// the mark -> unspoken -> voice -> pattern -> story -> meaning / معنى -> many fields -> the mark again,
+// with the story's line for each shape as a caption.
+// Plain WebGL 1 with no library. Each particle carries its place in every shape as an attribute; the vertex
+// shader morphs between two shapes, so the CPU only sends a handful of numbers per frame.
 
 const root = document.documentElement;
-const stageEl = document.querySelector('.stage');
+const stageEl = document.querySelector('.hero .stage');
 const canvas = stageEl && stageEl.querySelector('canvas');
-const story = document.getElementById('story');
-const lines = story ? [...story.querySelectorAll('.story-lines li')] : [];
-const STEPS = 8; // story screens
-const STEP = .55; // scroll for each story line, as a share of the screen height (matches .story in site.css)
+const capEl = stageEl && stageEl.querySelector('.stage-cap');
+
+// [shape, caption, seconds at rest, campus photo behind the hero]
+const STORY = [
+  [0, 'SCLLLT15: where ideas become language.', 3.6, 0],
+  [1, 'Every idea begins as a quiet thought.', 1.6, 0],
+  [2, 'Give it your voice, and let it be heard.', 3.2, 1],
+  [3, 'Find the structure that makes it strong.', 3.4, 1],
+  [4, 'Shape it into a story worth telling.', 3.6, 2],
+  [5, 'Let its meaning travel further than you.', 2.4, 2],
+  [6, 'Carry it across languages and cultures.', 3, 2],
+  [7, 'Five fields, one conversation. Join it.', 4, 3]
+].map(([shape, caption, hold, photo]) => ({ shape, caption, hold, photo }));
+const MORPH = 2.4;   // seconds from one shape to the next
 
 function noGL() {
   root.classList.add('no-gl');
   root.classList.remove('gl-on');
-  lines.forEach(l => l.classList.add('on'));
-  if (canvas) canvas.style.display = 'none';
+  if (canvas) canvas.hidden = true;
 }
 
 if (!canvas || root.classList.contains('reduced')) noGL();
@@ -38,7 +47,6 @@ function mul(a, b) {
   }
   return o;
 }
-// view (camera 12 units back) x rotateX x rotateY, the same order three.js used for the points
 function modelView(rx, ry, camZ) {
   const cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry);
   const R = mul(new Float32Array([1, 0, 0, 0, 0, cx, sx, 0, 0, -sx, cx, 0, 0, 0, 0, 1]),
@@ -50,16 +58,17 @@ function modelView(rx, ry, camZ) {
 const VERT = `
 precision highp float;
 uniform mat4 uMV, uP;
-uniform float uTime, uStage, uDpr, uSize, uIntro, uShow, uDim;
+uniform float uTime, uA, uB, uMix, uDpr, uSize, uIntro, uShow;
 uniform vec2 uView;
-uniform vec3 uMouse, uRipple, uLogoA, uLogoB, uTree, uBook, uEn, uAr;
+uniform vec3 uMouse, uRipple, uLogo, uTree, uBook, uEn, uAr;
 attribute vec4 aLogo, aRand;
 attribute vec3 aTree, aBook, aEn, aAr, aNeb;
 attribute float aGlyph;
 varying vec3 vColor; varying float vAlpha, vGlyph, vBig;
 vec3 place(vec3 p, vec3 t){ return vec3(p.xy * t.z + t.xy, p.z * t.z); }
-// the opening: three arms circling the edges of the screen, one for each piece of the mark
-// (aLogo.w says which piece a letter belongs to), leaving the middle clear for the words
+// how much of shape k is showing: the shape being left fades as the next one comes
+float wt(float k){ return (abs(uA - k) < .5 ? 1. - uMix : 0.) + (abs(uB - k) < .5 ? uMix : 0.); }
+// the opening: three arms circling the edges of the stage, one for each piece of the mark
 vec3 galaxy(){
   float arm = aLogo.w;
   float rn = .62 + .55 * pow(aRand.y, .8);
@@ -68,54 +77,48 @@ vec3 galaxy(){
   xy += (vec2(aRand.z, aRand.w) - .5) * .5 * rn;
   return vec3(xy, (aRand.x - .5) * 2.);
 }
-vec3 stagePos(int s){
+vec3 stagePos(float s){
   float t = uTime;
-  if (s <= 0) return place(aLogo.xyz, uLogoA);
-  if (s == 1) {                                     // unspoken: a slow cloud
+  if (s < .5) return place(aLogo.xyz, uLogo);       // the SCLLLT mark
+  if (s < 1.5) {                                    // unspoken: a slow cloud
     vec3 q = aNeb; float c = cos(t*.05), n = sin(t*.05);
     q.xz = mat2(c, -n, n, c) * q.xz;
-    return q * vec3(uView.x * .6, uView.y * .62, 4.);
+    return q * vec3(uView.x * .5, uView.y * .52, 4.);
   }
-  if (s == 2) {                                     // voice: thirty strands of a sound wave
-    float x = (aRand.x * 2. - 1.) * uView.x * .62;
+  if (s < 2.5) {                                    // voice: thirty strands of a sound wave
+    float x = (aRand.x * 2. - 1.) * uView.x * .46;
     float ln = floor(aRand.y * 30.);
-    float xq = x / (uView.x * .3); float env = exp(-xq * xq);   // squared by hand: pow() of a negative is undefined in GLSL
-    float y = sin(x * 1.05 - t * 1.3 + ln * .1) * uView.y * .13 * env
-            + sin(x * 2.6 + t * .9 + ln * .05) * .07 * env
+    float xq = x / (uView.x * .24); float env = exp(-xq * xq);
+    float y = sin(x * 1.3 - t * 1.3 + ln * .1) * uView.y * .14 * env
+            + sin(x * 3.2 + t * .9 + ln * .05) * .07 * env
             + (ln - 15.) * .011 * (1. + env * 2.5);
-    return vec3(x, y + uView.y * .1, (aRand.z - .5) * .5);
+    return vec3(x, y, (aRand.z - .5) * .5);
   }
-  if (s == 3) return place(aTree, uTree);           // structure: a syntax tree
-  if (s == 4) return place(aBook, uBook);           // story: an open book
-  if (s == 5) return place(aEn, uEn);               // meaning
-  if (s == 6) return place(aAr, uAr);               // معنى
-  if (s == 7) {                                     // five fields, circling
-    float c = floor(aRand.z * 5.);
-    float R = min(uView.x * .3, uView.y * .3);
-    float ang = c * 1.2566 + t * .12;
-    vec2 ctr = vec2(cos(ang), sin(ang)) * R;
-    float a2 = aRand.x * 6.2832 + t * (.35 + aRand.y * .5);
-    float r2 = R * .36 * sqrt(aRand.y);
-    return vec3(ctr + vec2(cos(a2), sin(a2)) * r2 + vec2(0., uView.y * .1), (aRand.w - .5) * .8);
-  }
-  return place(aLogo.xyz, uLogoB);                  // SCLLLT15
+  if (s < 3.5) return place(aTree, uTree);          // pattern: a syntax tree
+  if (s < 4.5) return place(aBook, uBook);          // story: an open book
+  if (s < 5.5) return place(aEn, uEn);              // meaning
+  if (s < 6.5) return place(aAr, uAr);              // the Arabic for it
+  float c = floor(aRand.z * 5.);                    // five fields, circling
+  float R = min(uView.x * .27, uView.y * .27);
+  float ang = c * 1.2566 + t * .12;
+  vec2 ctr = vec2(cos(ang), sin(ang)) * R;
+  float a2 = aRand.x * 6.2832 + t * (.35 + aRand.y * .5);
+  float r2 = R * .38 * sqrt(aRand.y);
+  return vec3(ctr + vec2(cos(a2), sin(a2)) * r2, (aRand.w - .5) * .8);
 }
 void main(){
-  float st = clamp(uStage, 0., 8.);
-  int s0 = int(floor(st));
-  float f = st - float(s0);
-  float e = clamp((f - aRand.w * .45) / .55, 0., 1.);   // each particle leaves at its own moment
+  float e = clamp((uMix - aRand.w * .45) / .55, 0., 1.);   // each particle leaves at its own moment
   e = e * e * (3. - 2. * e);
-  vec3 p = mix(stagePos(s0), stagePos(s0 + 1 > 8 ? 8 : s0 + 1), e);
-  p += aNeb * sin(e * 3.14159) * vec3(1.1, 1.1, 2.2);    // arc out and back between shapes
-  float nebW = 1. - clamp(abs(st - 1.), 0., 1.);
+  vec3 p = mix(stagePos(uA), stagePos(uB), e);
+  p += aNeb * sin(e * 3.14159) * vec3(1.1, 1.1, 2.2);       // arc out and back between shapes
+  float nebW = wt(1.);
   p += vec3(sin(uTime * .6 + aRand.x * 40.), cos(uTime * .5 + aRand.y * 40.), sin(uTime * .4 + aRand.z * 40.)) * (.018 + nebW * .09);
-  vec2 dm = p.xy - uMouse.xy; float rm = length(dm);    // the pointer pushes letters aside
+  vec2 dm = p.xy - uMouse.xy; float rm = length(dm);       // the pointer pushes letters aside
   p.xy += normalize(dm + 1e-4) * exp(-rm * rm / .5) * .75 * uMouse.z;
   float age = uTime - uRipple.z; vec2 dr = p.xy - uRipple.xy; float rr = length(dr);
   float rq = rr - age * 3.2; float band = exp(-rq * rq * 6.) * exp(-age * 1.1);   // a tap sends a ring
   p.xy += normalize(dr + 1e-4) * band * .35; p.z += band * .9;
-  float eI = clamp((uIntro - aRand.w * .4) / .6, 0., 1.);            // gather from the arms, each letter at its own moment
+  float eI = clamp((uIntro - aRand.w * .4) / .6, 0., 1.);   // gather from the arms, each letter at its own moment
   eI = eI * eI * (3. - 2. * eI);
   p = mix(galaxy(), p, eI) + aNeb * sin(eI * 3.14159) * vec3(.9, .9, 1.6);
   vec4 mv = uMV * vec4(p, 1.);
@@ -128,11 +131,9 @@ void main(){
   vec3 col = mix(sky, white, aRand.y * aRand.y);
   col = mix(col, mid, step(.82, aRand.x) * .6);
   vec3 lc = aLogo.w < .5 ? white : aLogo.w < 1.5 ? sky : mid * 1.15;
-  float logoW = max(1. - clamp(st, 0., 1.), 1. - clamp(abs(st - 8.), 0., 1.));
-  vColor = mix(col, lc, logoW);
-  float arW = 1. - clamp(abs(st - 6.), 0., 1.);
-  vColor = mix(vColor, sky * 1.1, arW * .6);
-  vAlpha = (.78 - nebW * .38) * mix(.5 * uShow, 1., eI) * mix(1., .9, vBig) * mix(1., uDim, 1. - clamp(st, 0., 1.));
+  vColor = mix(col, lc, wt(0.));
+  vColor = mix(vColor, sky * 1.1, wt(6.) * .6);
+  vAlpha = (.78 - nebW * .38) * mix(.5 * uShow, 1., eI) * mix(1., .9, vBig);
 }`;
 
 const FRAG = `
@@ -151,29 +152,30 @@ void main(){
 
 async function start() {
   // ---------- context ----------
-  const gl = canvas.getContext('webgl', { antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: /[?&]shot/.test(location.search) });
+  const gl = canvas.getContext('webgl', { antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
   if (!gl) throw new Error('no webgl');
   const small = innerWidth < 760;
   const cores = navigator.hardwareConcurrency || 4;
   const N = small ? 6000 : cores >= 8 ? 15000 : 10000;
   const dpr = Math.min(devicePixelRatio || 1, small ? 2 : 1.75);
 
-  // ---------- fonts for the canvas samplers (faces come from site.css) ----------
+  // ---------- fonts for the canvas samplers ----------
   await Promise.all([
-    document.fonts.load('600 100px "Google Sans"', 'Sabcəŋ'),
-    document.fonts.load('italic 600 100px "Google Sans"', 'meaning'),
-    document.fonts.load('600 100px "Readex Pro"', 'معنى')
+    document.fonts.load('600 100px "Open Sans"', 'Sabcəŋ'),
+    document.fonts.load('400 100px "Rakkas"', 'meaning'),
+    document.fonts.load('400 100px "Rakkas"', 'معنى')
   ]).catch(() => {});
+  if (root.classList.contains('reduced')) return noGL();
 
   // ---------- glyph atlas: 8 x 8 cells of 64 px ----------
-  const GLYPHS = [...'abcdefghiklmnoprstuwy', ...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي', ...'əðŋæɔɛ&']; // IPA letters that Google Sans draws
+  const GLYPHS = [...'abcdefghiklmnoprstuwy', ...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي', ...'əðŋæɔɛ&ʃ'];
   const atlas = document.createElement('canvas');
   atlas.width = atlas.height = 512;
   const ag = atlas.getContext('2d');
   ag.fillStyle = '#fff'; ag.textAlign = 'center'; ag.textBaseline = 'middle';
   GLYPHS.forEach((ch, i) => {
     const x = (i % 8) * 64 + 32, y = Math.floor(i / 8) * 64 + 34;
-    ag.font = /[؀-ۿ]/.test(ch) ? '600 44px "Readex Pro", "Noto Sans Arabic", sans-serif' : '600 44px "Google Sans", sans-serif';
+    ag.font = /[؀-ۿ]/.test(ch) ? '600 44px "Noto Sans Arabic", sans-serif' : '600 44px "Open Sans", sans-serif';
     ag.fillText(ch, x, y);
   });
 
@@ -222,34 +224,77 @@ async function start() {
     [[D, [140, 500]], [Nn, [400, 500]], [V, [700, 500]], [NP2, [960, 500]]].forEach(([a, b]) => ln(a, b));
     g.setLineDash([]);
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '700 54px "Google Sans", sans-serif';
+    g.font = '700 54px "Open Sans", sans-serif';
     [['S', S], ['NP', NP], ['VP', VP], ['Det', D], ['N', Nn], ['V', V], ['NP', NP2]].forEach(([t, p]) => g.fillText(t, p[0], p[1]));
-    g.font = 'italic 600 50px "Google Sans", sans-serif';
+    g.font = '600 50px "Open Sans", sans-serif';
     [['an', 140], ['idea', 400], ['finds', 700], ['language', 960]].forEach(([t, x]) => g.fillText(t, x, 548));
   });
-  const book = raster(1100, 640, g => {
-    const page = s => {
-      g.lineWidth = 7;
-      g.beginPath();
-      g.moveTo(550, 120); g.bezierCurveTo(550 - s * 150, 60, 550 - s * 330, 70, 550 - s * 480, 110);
-      g.lineTo(550 - s * 480, 560); g.bezierCurveTo(550 - s * 330, 520, 550 - s * 150, 510, 550, 580); g.closePath(); g.stroke();
-      for (let r = 0; r < 9; r++) {                 // lines of text, a heading on top
-        const y = 170 + r * 42, inset = r === 0 ? 120 : 70, len = r === 8 ? 180 : 320 - (r % 3) * 30;
-        g.beginPath(); g.lineWidth = r === 0 ? 12 : 6;
-        const x0 = 550 - s * (len + inset), x1 = 550 - s * inset;
-        g.moveTo(Math.min(x0, x1), y); g.lineTo(Math.max(x0, x1), y); g.stroke();
+  const book = raster(1240, 800, g => {
+    const C = 620, TOP = 150, BOT = 660, W = 500;
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    // a page's outline: the top and bottom curve up from the spine and level out towards the edge
+    const page = (s, w, dy, lw) => {
+      g.lineWidth = lw; g.beginPath();
+      g.moveTo(C, TOP + 30 + dy); g.bezierCurveTo(C - s * w * .3, TOP - 30 + dy, C - s * w * .66, TOP - 20 + dy, C - s * w, TOP + dy);
+      g.lineTo(C - s * w, BOT + dy);
+      g.bezierCurveTo(C - s * w * .66, BOT - 18 + dy, C - s * w * .3, BOT - 26 + dy, C, BOT + 34 + dy);
+      g.stroke();
+    };
+    // where a line of text sits: it dips as it runs into the gutter
+    const lineY = (y, x) => y + 22 * Math.pow(1 - Math.min(1, Math.abs(x - C) / W), 3);
+    const words = (s, y, x0, x1) => {           // a line of words from x0 to x1 (distances from the spine)
+      let x = x0;
+      while (x < x1) {
+        const len = Math.min(x1 - x, 26 + rnd() * 70);
+        g.beginPath();
+        for (let k = 0; k <= 6; k++) { const xx = x + len * k / 6, px = C - s * xx; k ? g.lineTo(px, lineY(y, px)) : g.moveTo(px, lineY(y, px)); }
+        g.stroke();
+        x += len + 16;
       }
     };
-    page(1); page(-1);
-    g.lineWidth = 7; g.beginPath(); g.moveTo(550, 120); g.lineTo(550, 580); g.stroke();
+    g.lineCap = 'round';
+    for (const s of [1, -1]) {
+      page(s, W + 26, 16, 4);                   // the cover, just larger than the pages
+      for (let k = 3; k >= 1; k--) page(s, W - k * 7, k * 5, 2);   // the page block's thickness
+      page(s, W, 0, 6);                         // the open pages
+    }
+    // the gutter: the spine and the soft fold either side of it
+    g.lineWidth = 6; g.beginPath(); g.moveTo(C, TOP + 30); g.lineTo(C, BOT + 34); g.stroke();
+    g.lineWidth = 2;
+    for (const d of [-22, 22]) { g.beginPath(); g.moveTo(C + d, TOP + 40); g.quadraticCurveTo(C + d * 1.3, (TOP + BOT) / 2, C + d, BOT + 22); g.stroke(); }
+    // the left page: a drop capital, then paragraphs
+    g.save(); g.font = '400 150px "Rakkas", serif'; g.textBaseline = 'alphabetic'; g.fillText('W', C - 450, TOP + 160); g.restore();
+    g.lineWidth = 7;
+    for (let r = 0; r < 12; r++) {
+      const y = TOP + 52 + r * 38, end = r === 5 || r === 11 ? 190 + rnd() * 80 : 440;
+      if (r === 6) continue;                    // a paragraph break
+      words(1, y, 70, r < 3 ? 300 : end);
+    }
+    // the right page: a heading, an ornament, the text
+    g.lineWidth = 12; words(-1, TOP + 56, 170, 380);
+    g.lineWidth = 4; g.beginPath();
+    const ox = C + 275, oy = lineY(TOP + 104, C + 275);
+    g.moveTo(ox - 60, oy); g.lineTo(ox - 16, oy); g.moveTo(ox + 16, oy); g.lineTo(ox + 60, oy); g.stroke();
+    g.beginPath(); g.moveTo(ox, oy - 11); g.lineTo(ox + 11, oy); g.lineTo(ox, oy + 11); g.lineTo(ox - 11, oy); g.closePath(); g.fill();
+    g.lineWidth = 7;
+    for (let r = 0; r < 10; r++) {
+      const y = TOP + 150 + r * 38, end = r === 4 || r === 9 ? 200 + rnd() * 90 : 440;
+      if (r === 5) continue;
+      words(-1, y, 70, end);
+    }
+    // a ribbon marker hanging from the foot of the spine, with a forked end
+    g.lineWidth = 4; g.beginPath();
+    g.moveTo(C + 4, BOT + 30); g.bezierCurveTo(C + 18, BOT + 70, C + 6, BOT + 100, C + 26, BOT + 128);
+    g.moveTo(C + 22, BOT + 26); g.bezierCurveTo(C + 36, BOT + 66, C + 24, BOT + 98, C + 44, BOT + 122);
+    g.moveTo(C + 26, BOT + 128); g.lineTo(C + 33, BOT + 112); g.lineTo(C + 44, BOT + 122); g.stroke();
   });
-  const en = raster(1400, 420, g => {
+  const en = raster(1600, 640, g => {
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = 'italic 600 300px "Google Sans", sans-serif'; g.fillText('meaning', 700, 200);
+    g.font = '400 300px "Rakkas", serif'; g.fillText('meaning', 800, 320);
   });
-  const ar = raster(1100, 560, g => {
+  const ar = raster(1300, 900, g => {
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
-    g.font = '600 380px "Readex Pro", "Noto Sans Arabic", sans-serif'; g.fillText('معنى', 550, 250);
+    g.font = '400 400px "Rakkas", "Noto Sans Arabic", sans-serif'; g.fillText('معنى', 650, 450);
   });
 
   // ---------- program ----------
@@ -276,13 +321,13 @@ async function start() {
   }
   const buffers = [];
   function attr(name, data, size) {
-    const loc = gl.getAttribLocation(prog, name);
-    if (loc < 0) return;
+    const at = gl.getAttribLocation(prog, name);
+    if (at < 0) return;
     const b = gl.createBuffer(); buffers.push(b);
     gl.bindBuffer(gl.ARRAY_BUFFER, b);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(at);
+    gl.vertexAttribPointer(at, size, gl.FLOAT, false, 0, 0);
   }
   attr('aLogo', fillAttr(logo, 4, true), 4);
   attr('aTree', fillAttr(tree, 3), 3);
@@ -302,8 +347,8 @@ async function start() {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
   const loc = {};
-  ['uMV', 'uP', 'uTime', 'uStage', 'uDpr', 'uSize', 'uIntro', 'uShow', 'uDim', 'uView', 'uMouse', 'uRipple',
-   'uLogoA', 'uLogoB', 'uTree', 'uBook', 'uEn', 'uAr', 'uAtlas'].forEach(n => { loc[n] = gl.getUniformLocation(prog, n); });
+  ['uMV', 'uP', 'uTime', 'uA', 'uB', 'uMix', 'uDpr', 'uSize', 'uIntro', 'uShow', 'uView', 'uMouse', 'uRipple',
+   'uLogo', 'uTree', 'uBook', 'uEn', 'uAr', 'uAtlas'].forEach(n => { loc[n] = gl.getUniformLocation(prog, n); });
   gl.uniform1i(loc.uAtlas, 0);
   gl.uniform1f(loc.uDpr, dpr);
   gl.uniform1f(loc.uSize, small ? 2.3 : 2.6);
@@ -312,109 +357,120 @@ async function start() {
   gl.blendFunc(gl.ONE, gl.ONE);          // additive
   gl.clearColor(0, 0, 0, 0);
 
-  // ---------- layout ----------
+  // ---------- layout: everything is measured from the stage, not the window ----------
   const FOV = 35, CAMZ = 12;
-  let visW = 10, visH = 6, portrait = false, proj;
+  let visW = 10, visH = 6, sw = 1, sh = 1;
   const v3 = (n, a) => gl.uniform3f(loc[n], a[0], a[1], a[2]);
   const fit = (shape, boxW, boxH, x, y) => [x, y, Math.min(boxW / shape.aspect, boxH)];
   function layout() {
-    const w = innerWidth, h = innerHeight;
-    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    sw = stageEl.clientWidth || 1; sh = stageEl.clientHeight || 1;
+    canvas.width = Math.round(sw * dpr); canvas.height = Math.round(sh * dpr);
     gl.viewport(0, 0, canvas.width, canvas.height);
-    proj = perspective(FOV, w / h, .1, 100);
-    gl.uniformMatrix4fv(loc.uP, false, proj);
+    gl.uniformMatrix4fv(loc.uP, false, perspective(FOV, sw / sh, .1, 100));
     visH = 2 * CAMZ * Math.tan(FOV * Math.PI / 360);
-    visW = visH * w / h;
-    portrait = w < 820 || w / h < 1.05;
+    visW = visH * sw / sh;
     gl.uniform2f(loc.uView, visW, visH);
-    const by = visH * (portrait ? .13 : .1);
-    const bw = Math.min(visW * (portrait ? .88 : .66), 12), bh = visH * (portrait ? .34 : .44);
-    // phones: the mark sits small in the top third, clear of the words below it
-    v3('uLogoA', portrait ? [0, visH * .26, Math.min(visH * .2, visW * .42)] : [visW * .3, -visH * .02, Math.min(visH * .56, visW * .3)]);
-    gl.uniform1f(loc.uDim, portrait ? .6 : 1);
-    v3('uLogoB', [0, by + visH * .02, Math.min(visH * (portrait ? .32 : .44), visW * .62)]);
+    const by = visH * .05;                         // a little above the middle: the caption sits below
+    const bw = visW * .84, bh = visH * .56;
+    v3('uLogo', [0, by, Math.min(visH * .6, visW * .5)]);
     v3('uTree', fit(tree, bw, bh, 0, by));
     v3('uBook', fit(book, bw, bh, 0, by));
-    v3('uEn', fit(en, bw, bh * .7, 0, by));
-    v3('uAr', fit(ar, bw, bh * .85, 0, by));
-    measure();
-    last = -2; readScroll();
+    v3('uEn', fit(en, bw, bh * .55, 0, by));
+    v3('uAr', fit(ar, bw * .7, bh * .75, 0, by));
   }
 
-  // ---------- scroll -> stage ----------
-  let storyTop = 0, vh = innerHeight, target = 0, cur = 1, last = -2, running = true;
-  const ss = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
-  function measure() { vh = innerHeight; storyTop = story ? story.getBoundingClientRect().top + scrollY : vh; }
-  function readScroll() {
-    const y = scrollY;
-    let caption = -1;
-    if (y < storyTop) target = ss((y / Math.max(1, storyTop) - .3) / .7);
-    else {
-      const k = Math.min((y - storyTop) / (vh * STEP), STEPS - 1);
-      const j = Math.floor(k), u = k - j;
-      target = Math.min(8, j + 1 + ss((u - .55) / .45));
-      caption = Math.min(STEPS - 1, Math.floor(k + .22));
-    }
-    if (caption !== last) {
-      last = caption;
-      lines.forEach(l => {
-        const a = +l.dataset.from, b = +(l.dataset.to || l.dataset.from);
-        l.classList.toggle('on', caption >= a && caption <= b);
-      });
-      stageEl.style.setProperty('--rx', caption < 0 ? (portrait ? '50vw' : '70vw') : '50vw');
-      stageEl.style.setProperty('--ry', caption < 0 ? (portrait ? '24dvh' : '50dvh') : '42dvh');
-    }
-    running = y < storyTop + (STEPS - 1) * STEP * vh + vh * 1.2;
+  // ---------- the story clock ----------
+  let at = 0, next = 1, clock = 0, mix = 0;   // resting on STORY[at]; then morphing towards STORY[next]
+  const photos = document.querySelectorAll('.hero-photos i');
+  function showPhoto() {
+    const want = [STORY[at].photo, STORY[next].photo];
+    photos.forEach((el, i) => {
+      if (want.includes(i) && el.dataset.bg) { el.style.backgroundImage = `url(${el.dataset.bg})`; delete el.dataset.bg; }
+      el.classList.toggle('hero-current', i === STORY[mix > .5 ? next : at].photo);
+    });
+  }
+  let shownCap = '';
+  function caption(text) {
+    if (!capEl || text === shownCap) return;
+    shownCap = text;
+    capEl.classList.remove('on');
+    setTimeout(() => { capEl.textContent = text; capEl.classList.add('on'); }, 380);
+  }
+  function go(i) {
+    if (!Number.isInteger(i) || !STORY[i]) return;
+    const fromMid = mix > .5 ? next : at;   // start from whichever shape is mostly showing
+    at = fromMid; next = i; clock = STORY[at].hold; mix = 0;
   }
 
   // ---------- pointer ----------
   let mx = 0, my = 0, mStr = 0, lastMove = 0, rot = [0, 0], time = 0;
   const ripple = [0, 0, -99];
+  const toStage = e => { const r = stageEl.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1, r]; };
+  const events = new AbortController(), sig = { passive: true, signal: events.signal };
   addEventListener('pointermove', e => {
     if (e.pointerType === 'touch') return;          // on phones a finger scrolls; it shouldn't shove letters
-    mx = (e.clientX / innerWidth) * 2 - 1; my = -(e.clientY / innerHeight) * 2 + 1; lastMove = performance.now();
-  }, { passive: true });
+    [mx, my] = toStage(e); lastMove = performance.now();
+  }, sig);
   addEventListener('pointerdown', e => {
     if (e.target.closest('a,button,input,textarea,select,label,summary')) return;
-    ripple[0] = (e.clientX / innerWidth * 2 - 1) * visW / 2;
-    ripple[1] = (-(e.clientY / innerHeight) * 2 + 1) * visH / 2;
-    ripple[2] = time;
-  }, { passive: true });
+    const [x, y] = toStage(e);
+    if (Math.abs(x) > 1 || Math.abs(y) > 1) return;
+    ripple[0] = x * visW / 2; ripple[1] = y * visH / 2; ripple[2] = time;
+  }, sig);
+  // the left and right arrow keys step through the story (deliberately not mentioned anywhere on the page)
+  addEventListener('keydown', e => {
+    if ((e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (root.classList.contains('splashing') || document.querySelector('.cmdk[open], dialog[open], .menu-open') || stageEl.getBoundingClientRect().bottom < 0) return;
+    const cur = mix > .5 ? next : at;
+    go((cur + (e.key === 'ArrowRight' ? 1 : STORY.length - 1)) % STORY.length);
+  }, { signal: events.signal });
 
-  let resizeT = 0;
-  // Phones change the window height whenever the address bar slides in or out while scrolling.
-  // Re-laying out the scene then would make the letters jump, so height-only changes under 20%
-  // are left to the browser's stretch; real rotations and width changes still lay out again.
-  let laidW = innerWidth, laidH = innerHeight;
-  addEventListener('resize', () => {
-    clearTimeout(resizeT);
-    resizeT = setTimeout(() => {
-      if (innerWidth === laidW && Math.abs(innerHeight - laidH) / laidH < .2) return;
-      laidW = innerWidth; laidH = innerHeight; layout(); measure();
-    }, 120);
-  });
-  addEventListener('load', measure);
-  addEventListener('scroll', readScroll, { passive: true });
-  layout();
+  // phones change the height while the address bar slides; only real size changes lay out again
+  let laidW = 0, laidH = 0;
+  const relayout = () => {
+    const w = stageEl.clientWidth, h = stageEl.clientHeight;
+    if (w === laidW && Math.abs(h - laidH) / Math.max(1, laidH) < .2) return;
+    laidW = w; laidH = h; layout();
+  };
+  const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(relayout) : null;
+  resize ? resize.observe(stageEl) : addEventListener('resize', relayout, sig);
+  relayout();
+  // nothing to draw while the hero is off screen
+  let onScreen = true;
+  const vis = typeof IntersectionObserver === 'function' ? new IntersectionObserver(es => { onScreen = es[0].isIntersecting; }) : null;
+  vis?.observe(stageEl);
   root.classList.add('gl-on');
-  if (/[?&]debug/.test(location.search)) window.__hero = { gl, N, get cur() { return cur; } };
+  if (/[?&]debug/.test(location.search)) window.__hero = { gl, N, go, get at() { return at; } };
 
   // ---------- loop ----------
   const t0 = performance.now();
   let prev = t0, raf = 0, intro = 0, show = 0, lost = false;
-  // The splash (home.js) says when the arms appear and when they gather; with no splash both start at once.
+  // the splash (splash.js) says when the arms appear and when they gather; with no splash both start at once
   let showOn = !root.classList.contains('splashing'), gatherOn = showOn;
-  addEventListener('sclllt:swirl', () => { showOn = true; });
-  addEventListener('sclllt:gather', () => { showOn = gatherOn = true; });
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; cancelAnimationFrame(raf); noGL(); });
+  addEventListener('sclllt:swirl', () => { showOn = true; }, { signal: events.signal });
+  addEventListener('sclllt:gather', () => { showOn = gatherOn = true; }, { signal: events.signal });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stop(); }, { once: true });
+  caption(STORY[0].caption); showPhoto();
   function frame(now) {
     raf = requestAnimationFrame(frame);
-    if (lost || document.hidden || !running) { prev = now; return; }
     const dt = Math.min(.05, (now - prev) / 1000); prev = now;
-    if (!root.classList.contains('splashing')) showOn = gatherOn = true;   // also covers the 4-second safety net
+    if (lost || document.hidden || !onScreen) return;
+    if (!root.classList.contains('splashing')) showOn = gatherOn = true;
     if (showOn) show = Math.min(1, show + dt * .7);
     if (gatherOn) intro = Math.min(1, intro + dt * .62);
-    cur += (target - cur) * Math.min(1, dt * 3.2);
+    // the story waits for the gathering to finish, then rests on each shape and morphs to the next
+    if (intro >= 1) {
+      clock += dt;
+      const hold = STORY[at].hold;
+      if (clock > hold) {
+        mix = Math.min(1, (clock - hold) / MORPH);
+        if (mix > .35) caption(STORY[next].caption);
+        if (mix >= 1) { at = next; next = (at + 1) % STORY.length; clock = 0; mix = 0; }
+        showPhoto();
+      }
+    }
     time = (now - t0) / 1000;
     const moving = now - lastMove < 1200 ? 1 : 0;
     mStr += (moving - mStr) * Math.min(1, dt * 3);
@@ -422,7 +478,9 @@ async function start() {
     rot[0] += (-my * .07 - rot[0]) * dt * 2;
     gl.uniform1f(loc.uIntro, intro);
     gl.uniform1f(loc.uShow, show * show * (3 - 2 * show));
-    gl.uniform1f(loc.uStage, cur);
+    gl.uniform1f(loc.uA, STORY[at].shape);
+    gl.uniform1f(loc.uB, STORY[next].shape);
+    gl.uniform1f(loc.uMix, mix);
     gl.uniform1f(loc.uTime, time);
     gl.uniform3f(loc.uMouse, mx * visW / 2, my * visH / 2, mStr);
     v3('uRipple', ripple);
@@ -433,10 +491,13 @@ async function start() {
   raf = requestAnimationFrame(frame);
 
   // Pause button (WCAG 2.2.2): stops the scene and shows the still version.
-  window.SCLLLT_stopScene = () => {
+  function stop() {
+    if (lost) return;
+    lost = true;
     cancelAnimationFrame(raf);
+    events.abort(); resize?.disconnect(); vis?.disconnect();
     buffers.forEach(b => gl.deleteBuffer(b)); gl.deleteTexture(tex); gl.deleteProgram(prog);
-    const ext = gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext();
-    lost = true; noGL();
-  };
+    noGL();
+  }
+  window.SCLLLT_stopScene = stop;
 }
