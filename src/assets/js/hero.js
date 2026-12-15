@@ -8,11 +8,11 @@ const CHAPTERS = [
   ['mark', 2.45, 1.65, 0],
   ['fields', 1.5, 3.2, 0],
   ['tower', 1.95, 2.65, 1],
-  ['hall', 1.55, 2.25, 1],
+  ['hall', 1.6, 3.1, 1],
   ['voice', 1.15, 1.65, 2],
   ['sound', 1.1, 1.3, 2],
   ['syntax', 1.45, 2.8, 2],
-  ['book', 1.55, 3.4, 3],
+  ['book', 1.55, 4.2, 3],
   ['language', 1.25, 1.65, 3],
   ['translation', 2.7, 1.65, 3],
   ['khatam', 1.45, 1.7, 0],
@@ -33,6 +33,7 @@ attribute vec4 aFrom, aTo, aInk, bInk, aRand;
 uniform vec2 uScale;
 uniform vec3 uMouse, uRipple;
 uniform float uTime, uScene, uPrev, uAge, uLast, uMix, uSize, uDpr, uIntro;
+uniform vec4 uPivot;   // the speaker's elbow (xy) and mouth (zw), measured from the drawing
 varying vec3 vColor;
 varying float vAlpha, vGlyph, vBig;
 const float PI = 3.14159265;
@@ -42,6 +43,14 @@ vec2 turn(vec2 p, float a) {
 }
 float ease(float x){ return smoothstep(0.,1.,x); }
 vec2 circle(float a){ return vec2(cos(a),sin(a)); }
+
+// The book's handwriting: four lines of cursive, the same curve as hand() in the script, so the nib follows the ink.
+float handLen(float L){ return L < .5 ? .64 : L < 1.5 ? .6 : L < 2.5 ? .66 : .42; }
+vec2 hand(float L, float s){
+  float len = handLen(L), w = len*150., ph = L*1.7;
+  return vec2(-(.1+len)+s*len-.005*cos(w*s+ph),
+    .4-L*.15+.018*sin(w*s+ph)*(.65+.35*sin(len*23.*s+L*2.3))+.03*pow(max(0.,sin(len*31.*s+L*4.1)),8.));
+}
 
 // Animate both endpoints on their own clocks so a turning object never snaps at the cut.
 vec3 pose(float id, vec4 point, float age, inout vec4 ink){
@@ -58,41 +67,48 @@ vec3 pose(float id, vec4 point, float age, inout vec4 ink){
     ink.rgb *= light + .38*exp(-65.*pow(abs(p.y+1.-age*.62),2.));
     ink.a *= mix(.14,1.,smoothstep(-.1,.4,n.y));
   } else if(id == 3.){
-    if(k >= 10.){
-      if(k < 10.5){
-        // the head: a small nod and turn while speaking
-        p.y += .008*sin(age*3.1);
-        p.x += .007*sin(age*1.3);
-      } else if(k < 11.5){
-        // the hand: rises and turns about the elbow, slowly
-        vec2 elbow = vec2(.46,.33);
-        p.xy = elbow+turn(p.xy-elbow,-.25-.45*(.5+.5*sin(age*1.4-1.)));
-      } else if(k < 12.95){
-        // the voice: each arc widens from the speaker and fades
-        vec2 mouth = vec2(.48,.42);
-        float f = fract(age*.42+(k-12.)*1.11);
-        vec2 d = p.xy-mouth;
-        p.xy = mouth+d/max(length(d),.001)*(.07+.36*f);
-        ink.a *= .9*sin(PI*f)*ease((age-.6)/.6);
-      } else if(k < 13.95){
-        // the slide fills in, line by line, left to right
-        float line = floor((k-13.)*10.+.5);
-        float grow = ease((age-.9-line*.45)/.55);
-        ink.a *= step(p.x,-.63+.66*grow)*grow;
-      } else {
-        // dust drifts in the light
-        p.x += .02*sin(age*.7+p.y*9.);
-        p.y += .015*sin(age*.5+p.x*7.);
-        ink.a *= .6+.4*sin(age*1.7+p.y*13.);
-      }
-    } else if(k < 0.){
-      // The arch recedes behind the speaker as the room opens up.
-      p.z -= .42*ease((age-.5)/1.65);
-      ink.a *= 1.-.54*ease((age-1.)/1.6);
-    } else if(k > 0.){
-      float pulse = sin(age*2.6-k*.85);
-      ink.rgb = mix(ink.rgb,gold,.6*smoothstep(.6,1.,pulse));
-      p.y += .006*pulse;
+    if(k < 0.){
+      // the arch settles back as the hall opens
+      p.z -= .25*ease((age-.4)/1.4);
+    } else if(k > .5 && k < 5.5){
+      // the audience, row by row: a slight, unsynchronised sway; the rims of the heads catch the stage light
+      p.x += .004*sin(age*1.1+k*1.7+p.x*9.);
+      ink.a *= .75+.25*sin(age*.9-k*.8+p.x*3.);
+    } else if(k > 9.5 && k < 10.5){
+      // the speaker's head: a small nod and turn while speaking
+      p.y += .007*sin(age*3.1);
+      p.x += .006*sin(age*1.3);
+    } else if(k > 10.5 && k < 11.5){
+      // the hand: an open, unhurried gesture about the elbow
+      p.xy = uPivot.xy+turn(p.xy-uPivot.xy,.05+.22*sin(age*1.45-1.2));
+    } else if(k > 11.5 && k < 12.95){
+      // the voice: arcs leave the speaker on both sides, widen and fade
+      float f = fract(age*.42+(k-12.)*1.11);
+      vec2 d = p.xy-uPivot.zw;
+      p.xy = uPivot.zw+d/max(length(d),.001)*(.08+.34*f);
+      ink.a *= .85*sin(PI*f)*ease((age-.7)/.6);
+    } else if(k > 12.95 && k < 13.35){
+      // the slide: the title, then each line, written left to right
+      float line = floor((k-13.)*10.+.5);
+      float grow = ease((age-.9-line*.45)/.6);
+      ink.a *= step(p.x,-.68+.62*grow)*grow;
+    } else if(k > 13.35 && k < 13.5){
+      // the slide's little chart rises
+      float grow = ease((age-2.7)/.7);
+      ink.a *= step(p.y,.2+.24*grow)*grow;
+    } else if(k > 13.5 && k < 14.5){
+      // dust drifting in the spotlight
+      p.x += .02*sin(age*.7+p.y*9.);
+      p.y += .015*sin(age*.5+p.x*7.);
+      ink.a *= .55+.45*sin(age*1.7+p.y*13.);
+    } else if(k > 14.5 && k < 15.5){
+      // the spotlight comes up
+      ink.a *= .3+.7*ease((age-.3)/1.1);
+    } else if(k > 15.5){
+      // near the end, someone in the front row raises a hand: a question
+      float rise = ease((age-2.9)/.7);
+      p.y -= .2*(1.-rise);
+      ink.a *= rise;
     }
   } else if(id == 4.){
     if(k == 1.) return p;
@@ -113,28 +129,29 @@ vec3 pose(float id, vec4 point, float age, inout vec4 ink){
     // the grains never sit quite still
     p.xy += .005*vec2(sin(age*2.3+aRand.y*40.),cos(age*1.9+aRand.z*40.));
   } else if(id == 7.){
-    // The scribe writes six lines of the left-hand page, unhurried, left to right; the rest stays ruled.
-    // The pen is part of the book: it is moved with the page, so its nib stays on the line it writes.
-    float pen = clamp((age-.85)/.55,0.,5.999);
+    // The scribe writes four lines on a fresh left-hand page, very slowly, left to right, then lifts the pen.
+    // The pen is part of the book: it moves with the page, its nib on the curve it is drawing, and each
+    // stroke of ink appears only as the nib passes over it (k = 20 + line + .9 * place along the line).
+    float pen = clamp((age-.9)/1.05,0.,3.999);
     float L = floor(pen), f = fract(pen);
-    float q = min(1.,f/.82), back = L < 4.5 ? ease((f-.82)/.18) : 0.;
-    float len = L > 7.5 ? .4 : .67-.045*mod(L,3.);
-    float nlen = L > 6.5 ? .4 : .67-.045*mod(L+1.,3.);
-    float xw = -(.1+len)+q*len;
-    vec2 nib = mix(vec2(xw,.47-L*.117),vec2(-(.1+nlen),.47-(L+1.)*.117),back);
-    float done = ease((age-4.25)/.7);
-    if(k >= 4.){
+    float q = clamp(f/.88,0.,1.);
+    q = mix(q,ease(q),.35);
+    float back = L < 2.5 ? ease((f-.88)/.12) : 0.;
+    vec2 nib = mix(hand(L,q),hand(L+1.,0.),back);
+    float done = ease((age-5.15)/.6);
+    float down = ease((age-.45)/.45);
+    if(k >= 20.){
+      float line = floor(k-20.), sp = fract(k-20.)/.9;
+      float wrote = line < L ? 1. : line > L ? 0. : step(sp,q);
+      float fresh = line == L ? exp(-90.*max(0.,q-sp)*handLen(L)) : 0.;
+      ink.a *= wrote;
+      ink.rgb = mix(ink.rgb,gold,.75*fresh);
+    } else if(k >= 4.){
+      // the hand rocks a little with each stroke, and the pen rises off the page between lines
       vec2 tip = vec2(.15,.37);
-      p.xy = (p.xy-tip)*.8;
-      p.z = .012+.3*max(0.,p.y)+.07*sin(PI*back)+.22*done;
-      p.xy += nib+vec2(.1,.08)*done;
-      p.y += .008*abs(sin(q*len*48.))*(1.-back)*(1.-done);
-    } else if(abs(p.y) < .5 && abs(p.x) > .09 && abs(p.x) < .8 && abs(fract((.47-p.y)/.117+.5)-.5) < .03){
-      float line = floor((.47-p.y)/.117+.5);
-      float wrote = p.x > 0. ? 0. : line < L ? 1. : line > L ? 0. : step(p.x,xw);
-      float fresh = line == L && p.x < 0. ? exp(-30.*max(0.,xw-p.x)) : 0.;
-      ink.a *= mix(.07,1.,wrote);
-      ink.rgb = mix(mix(ink.rgb,vec3(1.,.95,.86),.5*wrote),gold,.6*fresh*wrote);
+      p.xy = turn(p.xy-tip,.04*sin(q*handLen(L)*75.+L)+.03*sin(age*1.3))*.8;
+      p.z = .012+.3*max(0.,p.y)+.08*sin(PI*back)+.1*(1.-down)+.26*done;
+      p.xy += nib+vec2(.1,.09)*done;
     }
     float u = abs(p.x);
     p.z += .13*sqrt(u);
@@ -200,7 +217,7 @@ void main(){
   } else if(id == 8.){
     lag += .27*(.95-a.x);
     arc = vec3(-.08,.46*(1.-abs(a.x)),.35);
-    if(aFrom.w >= 4.) lag = .05 + .14*r;
+    if(aFrom.w >= 4. && aFrom.w < 10.) lag = .05 + .14*r;
   } else if(id == 10.){
     lag += .3*length(b.xy);
     arc = vec3(turn(b.xy,1.57)*.64,.17);
@@ -446,75 +463,109 @@ async function start() {
     return point(x*1.69,(y-.025)*1.69,z*1.69,Math.atan2(nz,nx || .0001),
       [white,gold,teal,cream][flag],flag ? .98 : .75);
   }
+  // The lecture hall, from the seats: a speaker at the lectern under a spotlight, the slide behind them inside
+  // a campus arch, the audience's heads in the foreground. The speaker and lectern are drawn once on a canvas,
+  // each part in its own grey, so every particle knows what it belongs to.
+  const podium = raster(620,820,g => {
+    const fill = (c,f) => { g.fillStyle = `rgb(${c},${c},${c})`; g.beginPath(); f(); g.fill(); };
+    const line = (c,w,f) => { g.strokeStyle = `rgb(${c},${c},${c})`; g.lineWidth = w; g.beginPath(); f(); g.stroke(); };
+    fill(210,() => { g.moveTo(160,530); g.bezierCurveTo(166,384,216,320,310,308); g.bezierCurveTo(404,320,454,384,460,530); g.closePath(); });
+    fill(210,() => g.rect(290,258,40,56));
+    fill(250,() => g.ellipse(310,208,45,56,0,0,TAU));
+    line(170,34,() => { g.moveTo(420,432); g.lineTo(484,340); });
+    fill(170,() => g.ellipse(492,318,23,30,.45,0,TAU));
+    fill(120,() => { g.moveTo(178,470); g.lineTo(442,454); g.lineTo(410,800); g.lineTo(210,800); g.closePath(); });
+    line(80,7,() => { g.moveTo(178,470); g.lineTo(210,800); g.lineTo(410,800); g.lineTo(442,454); });
+    fill(80,() => { g.moveTo(150,454); g.lineTo(468,434); g.lineTo(476,462); g.lineTo(142,482); g.closePath(); });
+    line(40,8,() => g.arc(310,610,34,0,TAU));
+    line(40,6,() => { g.moveTo(292,448); g.quadraticCurveTo(268,384,282,344); });
+    fill(40,() => g.ellipse(284,334,9,13,.3,0,TAU));
+  });
+  const POD = { w: .66, h: .86, x: .42, y: .3 };
+  const podScale = Math.min(POD.w/podium.aspect,POD.h)/podium.H;
+  const podAt = (px,py) => [(px-podium.cx)*podScale+POD.x,(podium.cy-py)*podScale+POD.y];
+  const ELBOW = podAt(420,432), MOUTH = podAt(310,236);
+  const SPOT = [POD.x,.97];
   function hall() {
     const r = random(), u = random(), v = random();
-    if (r < .06) {
-      // Paired recessed mouldings, inspired by the arches on campus.
-      const side = random()<.5 ? -1 : 1, span = random()<.5 ? .92 : .87;
-      const up = u<.28, t = (u-.28)/.72;
+    if (r < .25) {
+      // the speaker and the lectern (its broad face is thinned out, so the figure keeps most of the grains)
+      let x, y, z, c;
+      do { [x,y,z,c] = sample(podium,POD.w,POD.h,.02); } while (c > 100 && c < 145 && random() < .6);
+      x += POD.x; y += POD.y;
+      if (c > 230) return point(x,y,z+.01,10,cream,.82);
+      if (c > 190) return point(x,y,z,0,random() < .28 ? cream : blue,.6);
+      if (c > 145) return point(x,y,z+.02,11,cream,.8);
+      if (c > 100) return point(x,y,z+.03,0,gold,.24);
+      if (c > 60) return point(x,y,z+.03,0,gold,.86);
+      return point(x,y,z+.04,0,white,.9);
+    }
+    if (r < .31) {
+      // a campus arch on the back wall, two mouldings with a slight point at the top
+      const side = random() < .5 ? -1 : 1, span = random() < .5 ? .93 : .87, up = u < .3, t = (u-.3)/.7;
       const x = up ? span : span*cos(t*Math.PI/2);
-      const y = up ? .04+u*1.55 : .474+.39*sin(t*Math.PI/2)+.085*t**6;
-      return point(side*x,y,-.14,-1,cream,.67);
-    }
-    if (r < .11) {
-      const p = mark(.235,.475); p[0] -= .19; p[2] -= .24; p[3] = 0;
-      return p;
-    }
-    if (r < .17) {
-      // the screen's frame
-      const x = u < .5 ? v-.69 : u < .75 ? -.69 : .31;
-      const y = u < .5 ? u < .25 ? .72 : .23 : .23+v*.49;
-      return point(x,y,-.24,0,blue);
-    }
-    if (r < .21) {
-      // the slide: a title and three lines, written onto the screen one after another (k 13.0 to 13.3)
-      const line = Math.floor(u*4), w = line ? .62-.12*(line%2) : .5;
-      return point(-.62+v*w,.63-line*.11-(line ? .04 : 0),-.235,13+line*.1,line ? blue : cream,line ? .5 : .75);
-    }
-    if (r < .235) {
-      // the speaker's head (k 10: it nods as they speak)
-      const a = TAU*v, d = Math.sqrt(u);
-      return point(.48+.05*d*cos(a),.436+.062*d*sin(a),0,10,cream,.4+.4*d);
-    }
-    if (r < .27) {
-      // shoulders and gown behind the lectern
-      const x = (v-.5)*.27;
-      return point(.48+x,.36-.12*random()-3.6*x*x,0,0,white,.7);
-    }
-    if (r < .285) {
-      // the right forearm and hand (k 11: it rises and turns in a slow gesture about the elbow)
-      if (u < .6) { const t = v; return point(.4+.06*t+(random()-.5)*.016,.3+.03*t+(random()-.5)*.016,.02,11,white,.75); }
-      const a = TAU*v, d = Math.sqrt(random());
-      return point(.39+.02*d*cos(a),.3+.022*d*sin(a),.02,11,cream,.85);
+      const y = up ? .08+u/.3*.3 : .38+.45*sin(t*Math.PI/2)+.1*t**6;
+      return point(side*x,y,-.3,-1,cream,.5);
     }
     if (r < .35) {
-      // the lectern: a slanted top, a tapering front with a dithered face, a microphone
-      if (u < .2) return point(.35+v*.26,.285+.02*v,.03,0,gold,.9);
-      if (u < .55) { const side = u < .375 ? -1 : 1, t = v; return point(.48+side*(.13-.035*t),.28-.27*t,.03,0,gold,.8); }
-      if (u < .62) return point(.44+.04*v,.27+.12*v,.04,0,cream,.8);
-      const t = Math.sqrt(random()), half = .13-.035*v;
-      return point(.48+(t*2-1)*half*random(),.28-.27*v,.03,0,gold,.14);
+      // the screen's frame
+      const t = random(), edge = Math.floor(u*4);
+      const x = edge < 2 ? -.8+t*.7 : edge === 2 ? -.8 : -.1, y = edge < 2 ? (edge ? .66 : .14) : .14+t*.52;
+      return point(x,y,-.24,0,blue,.72);
     }
-    if (r < .41) {
-      // the spotlight's cone; some of it is dust drifting in the light (k 14)
-      const p = point(.48+(v-.5)*(.045+.4*u),.83-.8*u,-.07,0,gold,.12);
-      if (random() < .3) { p[3] = 14; p[7] = .35*random(); }
-      return p;
+    if (r < .375) return point(-.8+u*.7,.14+v*.52,-.25,0,blue,.06);   // the screen's glow
+    if (r < .43) {
+      // the slide: a title and three bulleted lines (k 13.0 to 13.3), and a small chart (k 13.4)
+      if (u < .2) {
+        const bar = Math.floor(v*3), h = [.12,.2,.16][bar];
+        return point(-.31+bar*.06+(random()-.5)*.03,.2+random()*h,-.235,13.4,cream,.55);
+      }
+      const line = Math.floor(random()*4), w = [.36,.3,.24,.32][line], y = .56-line*.1-(line ? .03 : 0);
+      if (line && random() < .15) return point(-.72+(random()-.5)*.016,y+(random()-.5)*.016,-.235,13+line*.1,gold,.8);
+      return point(-.66+random()*w,y+(random()-.5)*.01,-.235,13+line*.1,line ? blue : cream,line ? .55 : .8);
     }
-    if (r < .48) return point((u-.5)*1.78,.01+.12*(u-.5)**2,-.05,0,gold,.72);
-    if (r < .52) {
-      // the voice: arcs that leave the speaker on both sides and fade as they widen (k 12 + phase)
-      const side = u < .5 ? -1 : 1, a = (v-.5)*1.05;
-      return point(.48+side*.07*cos(a),.42+.07*sin(a),0,12+Math.floor(random()*3)*.3,side < 0 ? cream : blue,.6);
+    if (r < .51) {
+      // the spotlight's cone, narrow at the lamp, wide on the stage; some of it is dust (k 14)
+      const t = u, y = SPOT[1]-t*1.08, x = SPOT[0]+(v-.5)*(.04+.46*t);
+      if (random() < .25) return point(x,y,-.07,14,gold,.35*random());
+      return point(x,y,-.07,15,gold,.09);
     }
-    const row = Math.floor(u*5), seats = 8+row*2;
-    const seat = Math.floor(v*seats), left = seat < seats/2;
-    const angle = ((seat+.5)/seats-.5)*1.68+(left ? -.07 : .07);
-    const radius = .73+row*.12, x = .86*radius*sin(angle), y = .49-radius*cos(angle);
-    const a = TAU*random();
-    const head = random() < .46;
-    return point(x+(head ? .024 : .046)*cos(a),y+(head ? .027*sin(a) : -.062+.027*Math.abs(sin(a))),
-      .08*row,row+1,head ? cream : blue, .76);
+    if (r < .55) {
+      // the pool of light on the stage
+      const a = TAU*u, d = Math.sqrt(v);
+      return point(SPOT[0]+.34*d*cos(a),-.1+.05*d*sin(a),-.04,15,gold,.28*(1-d*.6));
+    }
+    if (r < .62) {
+      // the stage: its front edge curving towards the seats, its back edge, the floorboards between
+      if (u < .45) { const x = (v-.5)*2.02; return point(x,-.13-.05*x*x,-.03,0,gold,.75); }
+      if (u < .6) return point((v-.5)*1.9,.08,-.2,0,cream,.3);
+      const b = Math.floor(random()*12), t = random(), xf = (b-5.5)/5.5;
+      return point(xf*(.95-.25*t),-.13-.05*xf*xf+t*(.21+.05*xf*xf),-.1,0,blue,.13);
+    }
+    if (r < .665) {
+      // the voice: arcs that leave the speaker on both sides (k 12 + phase)
+      const side = u < .5 ? -1 : 1, a = (v-.5)*1.1;
+      return point(MOUTH[0]+side*.08*cos(a),MOUTH[1]+.08*sin(a),.01,12+Math.floor(random()*3)*.3,side < 0 ? cream : blue,.6);
+    }
+    // the audience, seen from behind: five rows, the nearest largest, heads rimmed by the stage light (k 1 to 5)
+    const row = Math.floor(Math.sqrt(random())*5), sc = .55+row*.14, seats = 11-row;
+    const seat = Math.floor(random()*seats), px = (seat-(seats-1)/2)*(2.1/seats)+(row%2 ? .05 : -.04)+.03*sin(seat*7.3+row);
+    const py = -.33-row*.15;
+    if (row === 4 && seat === 3 && random() < .3) {
+      // the hand that will rise with a question (k 16)
+      const t = random();
+      if (t < .75) return point(px+.06*sc+.02*t*sc,py+.03*sc+t*.2*sc,.5,16,blue,.6);
+      const a = TAU*random(), d = Math.sqrt(random());
+      return point(px+.08*sc+.022*sc*d*cos(a),py+.2*sc+.028*sc*d*sin(a),.5,16,cream,.8);
+    }
+    if (random() < .42) {
+      const a = TAU*random(), d = Math.sqrt(random()), rim = sin(a) > .35 && d > .7;
+      return point(px+.045*sc*d*cos(a),py+.055*sc*d*sin(a),.08*row,row+1,rim ? cream : blue,rim ? .75 : .3);
+    }
+    const t = random()*2-1, w = .11*sc;
+    const top = py-.055*sc-.035*sc*Math.sqrt(1-t*t)+.035*sc;
+    const y = top-random()*.07*sc, rim = y > top-.008;
+    return point(px+t*w,y,.08*row,row+1,rim ? cream : blue,rim ? .55 : .26);
   }
 
   // Draw the faces separately, with a fine second weight for contours in shadow.
@@ -615,22 +666,24 @@ async function start() {
     return point(x-spread+.085*f*(1-f),y+spread+Math.abs(spread)*.73,
       .12+.04*sin(f*Math.PI),4,spread ? white : gold,.76);
   }
+  // the four lines the scribe writes: the same curve as hand() in the shader
+  const HAND = [.64,.6,.66,.42];
   function book(){
     if(random()<.115) return quill();
-    const u = random(), v = random(), r = random();
-    const side = r < .38 ? -1 : 1;
-    const role = r > .88 ? 1 : r > .76 ? 2 : 0;
-    if (v < .05 && !role) return point(0,(u-.5)*1.26,0,0,gold);
-    if (v < .4) {
-      const z = role ? 0 : -.016*Math.floor(random()*4);
-      return point(side*(v<.24 ? u*.88 : .88),v<.24 ? (v<.145 ? -.62 : .62) : (u-.5)*1.24,
-        z,role,role ? white : gold,.69);
+    const u = random(), v = random();
+    if (v < .42) {
+      // the open book: its edges, the stacked page edges and the spine. The pages are blank, fresh.
+      if (v < .04) return point(0,(u-.5)*1.26,0,0,gold);
+      const side = random()<.5 ? -1 : 1, z = -.016*Math.floor(random()*4);
+      return point(side*(v<.25 ? u*.88 : .88),v<.25 ? (v<.145 ? -.62 : .62) : (u-.5)*1.24,z,0,gold,.69);
     }
-    const line = Math.floor((v-.4)*15);
-    const len = line===8 ? .4 : .67-.045*(line%3);
-    const letter = Math.floor(u*15);
-    const x = .1 + (letter+random()*.73)*len/15;
-    return point(side*x,.47-line*.117,0,role || (random()<.027 ? 3 : 0),line ? blue : cream,.62);
+    // the handwriting on the left-hand page: cursive scribble with gaps between words and the odd tall loop
+    const L = Math.floor(random()*4), s = random(), len = HAND[L];
+    if ((s*len*7+L*.37)%1 < .13) return book();
+    const w = len*150, ph = L*1.7;
+    const x = -(.1+len)+s*len-.005*cos(w*s+ph);
+    const y = .4-L*.15+.018*sin(w*s+ph)*(.65+.35*sin(len*23*s+L*2.3))+.03*Math.max(0,sin(len*31*s+L*4.1))**8;
+    return point(x+(random()-.5)*.004,y+(random()-.5)*.004,0,20+L+.9*s,random()<.12 ? gold : cream,.86);
   }
 
   const en = raster(2000,800,g => {
@@ -640,6 +693,8 @@ async function start() {
   const ar = raster(1600,1300,g => {
     g.textAlign='center'; g.textBaseline='middle'; g.direction='rtl';
     g.font='400 435px "Rakkas", "Noto Sans Arabic"'; g.fillText('لغة',800,650);
+    // Rakkas comes in one weight: shave its outline a little for a lighter stroke
+    g.globalCompositeOperation='destination-out'; g.lineWidth=15; g.lineJoin='round'; g.strokeText('لغة',800,650);
   });
   function word(arabic) {
     const [x,y,z] = sample(arabic ? ar : en,arabic ? 1.05 : 1.6,arabic ? .92 : .8);
@@ -723,10 +778,11 @@ async function start() {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   const loc = {};
-  for (const name of ['uScale','uSize','uTime','uScene','uPrev','uAge','uLast','uMix','uIntro','uDpr','uMouse','uRipple']){
+  for (const name of ['uScale','uSize','uTime','uScene','uPrev','uAge','uLast','uMix','uIntro','uDpr','uMouse','uRipple','uPivot']){
     loc[name] = gl.getUniformLocation(prog,name);
   }
   gl.uniform1f(loc.uDpr,dpr);
+  gl.uniform4f(loc.uPivot,ELBOW[0],ELBOW[1],MOUTH[0],MOUTH[1]);
   const labels = document.createElement('canvas');
   stageEl.append(labels);
   const ctx = labels.getContext('2d');
