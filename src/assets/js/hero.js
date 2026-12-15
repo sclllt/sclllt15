@@ -12,7 +12,7 @@ const CHAPTERS = [
   ['voice', 1.15, 1.65, 2],
   ['sound', 1.1, 1.3, 2],
   ['syntax', 1.45, 2.8, 2],
-  ['book', 1.55, 4.2, 3],
+  ['book', 1.55, 5.95, 3],
   ['language', 1.25, 1.65, 3],
   ['translation', 2.7, 1.65, 3],
   ['khatam', 1.45, 1.7, 0],
@@ -80,22 +80,22 @@ vec3 pose(float id, vec4 point, float age, inout vec4 ink){
       p.x += .006*sin(age*1.3);
     } else if(k > 10.5 && k < 11.5){
       // the hand: an open, unhurried gesture about the elbow
-      p.xy = uPivot.xy+turn(p.xy-uPivot.xy,.05+.22*sin(age*1.45-1.2));
+      p.xy = uPivot.xy+turn(p.xy-uPivot.xy,.04+.16*sin(age*1.2-1.2));
     } else if(k > 11.5 && k < 12.95){
       // the voice: arcs leave the speaker on both sides, widen and fade
       float f = fract(age*.42+(k-12.)*1.11);
       vec2 d = p.xy-uPivot.zw;
-      p.xy = uPivot.zw+d/max(length(d),.001)*(.08+.34*f);
+      p.xy = uPivot.zw+d/max(length(d),.001)*(.06+.22*f);
       ink.a *= .85*sin(PI*f)*ease((age-.7)/.6);
     } else if(k > 12.95 && k < 13.35){
       // the slide: the title, then each line, written left to right
       float line = floor((k-13.)*10.+.5);
       float grow = ease((age-.9-line*.45)/.6);
-      ink.a *= step(p.x,-.68+.62*grow)*grow;
+      ink.a *= step(p.x,-.68+.4*grow)*grow;
     } else if(k > 13.35 && k < 13.5){
       // the slide's little chart rises
       float grow = ease((age-2.7)/.7);
-      ink.a *= step(p.y,.2+.24*grow)*grow;
+      ink.a *= step(p.y,.16+.18*grow)*grow;
     } else if(k > 13.5 && k < 14.5){
       // dust drifting in the spotlight
       p.x += .02*sin(age*.7+p.y*9.);
@@ -132,13 +132,16 @@ vec3 pose(float id, vec4 point, float age, inout vec4 ink){
     // The scribe writes four lines on a fresh left-hand page, very slowly, left to right, then lifts the pen.
     // The pen is part of the book: it moves with the page, its nib on the curve it is drawing, and each
     // stroke of ink appears only as the nib passes over it (k = 20 + line + .9 * place along the line).
-    float pen = clamp((age-.9)/1.05,0.,3.999);
+    float pen = clamp((age-.9)/1.5,0.,3.999);
     float L = floor(pen), f = fract(pen);
     float q = clamp(f/.88,0.,1.);
     q = mix(q,ease(q),.35);
     float back = L < 2.5 ? ease((f-.88)/.12) : 0.;
+    // the pen glides along the line: it follows the ink's slow rise and fall, not every small wiggle
     vec2 nib = mix(hand(L,q),hand(L+1.,0.),back);
-    float done = ease((age-5.15)/.6);
+    float base = .4-L*.15-back*.15;
+    nib.y = base+.35*(nib.y-base);
+    float done = ease((age-6.95)/.7);
     float down = ease((age-.45)/.45);
     if(k >= 20.){
       float line = floor(k-20.), sp = fract(k-20.)/.9;
@@ -147,9 +150,9 @@ vec3 pose(float id, vec4 point, float age, inout vec4 ink){
       ink.a *= wrote;
       ink.rgb = mix(ink.rgb,gold,.75*fresh);
     } else if(k >= 4.){
-      // the hand rocks a little with each stroke, and the pen rises off the page between lines
+      // the pen sways only gently, and rises off the page between lines
       vec2 tip = vec2(.15,.37);
-      p.xy = turn(p.xy-tip,.04*sin(q*handLen(L)*75.+L)+.03*sin(age*1.3))*.8;
+      p.xy = turn(p.xy-tip,.02*sin(age*.9))*.8;
       p.z = .012+.3*max(0.,p.y)+.08*sin(PI*back)+.1*(1.-down)+.26*done;
       p.xy += nib+vec2(.1,.09)*done;
     }
@@ -481,91 +484,84 @@ async function start() {
     line(40,6,() => { g.moveTo(292,448); g.quadraticCurveTo(268,384,282,344); });
     fill(40,() => g.ellipse(284,334,9,13,.3,0,TAU));
   });
-  const POD = { w: .66, h: .86, x: .42, y: .3 };
+  const POD = { w: .44, h: .58, x: .36, y: .13 };
   const podScale = Math.min(POD.w/podium.aspect,POD.h)/podium.H;
   const podAt = (px,py) => [(px-podium.cx)*podScale+POD.x,(podium.cy-py)*podScale+POD.y];
   const ELBOW = podAt(420,432), MOUTH = podAt(310,236);
-  const SPOT = [POD.x,.97];
+  const SPOT = [POD.x,.74];
   function hall() {
+    // A compact vignette, kept well inside the frame: a student presents at the lectern beside their slide,
+    // under one light, to two rows of listeners seen from behind.
     const r = random(), u = random(), v = random();
-    if (r < .25) {
+    if (r < .3) {
       // the speaker and the lectern (its broad face is thinned out, so the figure keeps most of the grains)
       let x, y, z, c;
       do { [x,y,z,c] = sample(podium,POD.w,POD.h,.02); } while (c > 100 && c < 145 && random() < .6);
       x += POD.x; y += POD.y;
-      if (c > 230) return point(x,y,z+.01,10,cream,.82);
-      if (c > 190) return point(x,y,z,0,random() < .28 ? cream : blue,.6);
-      if (c > 145) return point(x,y,z+.02,11,cream,.8);
-      if (c > 100) return point(x,y,z+.03,0,gold,.24);
-      if (c > 60) return point(x,y,z+.03,0,gold,.86);
-      return point(x,y,z+.04,0,white,.9);
-    }
-    if (r < .31) {
-      // a campus arch on the back wall, two mouldings with a slight point at the top
-      const side = random() < .5 ? -1 : 1, span = random() < .5 ? .93 : .87, up = u < .3, t = (u-.3)/.7;
-      const x = up ? span : span*cos(t*Math.PI/2);
-      const y = up ? .08+u/.3*.3 : .38+.45*sin(t*Math.PI/2)+.1*t**6;
-      return point(side*x,y,-.3,-1,cream,.5);
+      if (c > 230) return point(x,y,z+.01,10,cream,.8);
+      if (c > 190) return point(x,y,z,0,random() < .28 ? cream : blue,.55);
+      if (c > 145) return point(x,y,z+.02,11,cream,.78);
+      if (c > 100) return point(x,y,z+.03,0,gold,.2);
+      if (c > 60) return point(x,y,z+.03,0,gold,.8);
+      return point(x,y,z+.04,0,white,.85);
     }
     if (r < .35) {
       // the screen's frame
       const t = random(), edge = Math.floor(u*4);
-      const x = edge < 2 ? -.8+t*.7 : edge === 2 ? -.8 : -.1, y = edge < 2 ? (edge ? .66 : .14) : .14+t*.52;
-      return point(x,y,-.24,0,blue,.72);
+      const x = edge < 2 ? -.72+t*.6 : edge === 2 ? -.72 : -.12, y = edge < 2 ? (edge ? .52 : .12) : .12+t*.4;
+      return point(x,y,-.2,0,blue,.66);
     }
-    if (r < .375) return point(-.8+u*.7,.14+v*.52,-.25,0,blue,.06);   // the screen's glow
-    if (r < .43) {
+    if (r < .38) return point(-.72+u*.6,.12+v*.4,-.21,0,blue,.05);   // the screen's glow
+    if (r < .45) {
       // the slide: a title and three bulleted lines (k 13.0 to 13.3), and a small chart (k 13.4)
-      if (u < .2) {
-        const bar = Math.floor(v*3), h = [.12,.2,.16][bar];
-        return point(-.31+bar*.06+(random()-.5)*.03,.2+random()*h,-.235,13.4,cream,.55);
+      if (u < .22) {
+        const bar = Math.floor(v*3), h = [.1,.16,.13][bar];
+        return point(-.27+bar*.045+(random()-.5)*.022,.16+random()*h,-.19,13.4,cream,.5);
       }
-      const line = Math.floor(random()*4), w = [.36,.3,.24,.32][line], y = .56-line*.1-(line ? .03 : 0);
-      if (line && random() < .15) return point(-.72+(random()-.5)*.016,y+(random()-.5)*.016,-.235,13+line*.1,gold,.8);
-      return point(-.66+random()*w,y+(random()-.5)*.01,-.235,13+line*.1,line ? blue : cream,line ? .55 : .8);
+      const line = Math.floor(random()*4), w = [.3,.24,.2,.26][line], y = .44-line*.075-(line ? .02 : 0);
+      if (line && random() < .15) return point(-.665+(random()-.5)*.012,y+(random()-.5)*.012,-.19,13+line*.1,gold,.75);
+      return point(-.63+random()*w,y+(random()-.5)*.008,-.19,13+line*.1,line ? blue : cream,line ? .5 : .75);
     }
-    if (r < .51) {
-      // the spotlight's cone, narrow at the lamp, wide on the stage; some of it is dust (k 14)
-      const t = u, y = SPOT[1]-t*1.08, x = SPOT[0]+(v-.5)*(.04+.46*t);
-      if (random() < .25) return point(x,y,-.07,14,gold,.35*random());
-      return point(x,y,-.07,15,gold,.09);
+    if (r < .52) {
+      // one light from above, on the speaker; some of it is dust (k 14)
+      const t = u, y = SPOT[1]-t*.92, x = SPOT[0]+(v-.5)*(.03+.3*t);
+      if (random() < .25) return point(x,y,-.06,14,gold,.3*random());
+      return point(x,y,-.06,15,gold,.08);
     }
-    if (r < .55) {
-      // the pool of light on the stage
+    if (r < .56) {
+      // its pool on the stage
       const a = TAU*u, d = Math.sqrt(v);
-      return point(SPOT[0]+.34*d*cos(a),-.1+.05*d*sin(a),-.04,15,gold,.28*(1-d*.6));
+      return point(SPOT[0]+.22*d*cos(a),-.18+.035*d*sin(a),-.04,15,gold,.24*(1-d*.6));
     }
     if (r < .62) {
-      // the stage: its front edge curving towards the seats, its back edge, the floorboards between
-      if (u < .45) { const x = (v-.5)*2.02; return point(x,-.13-.05*x*x,-.03,0,gold,.75); }
-      if (u < .6) return point((v-.5)*1.9,.08,-.2,0,cream,.3);
-      const b = Math.floor(random()*12), t = random(), xf = (b-5.5)/5.5;
-      return point(xf*(.95-.25*t),-.13-.05*xf*xf+t*(.21+.05*xf*xf),-.1,0,blue,.13);
+      // the stage's front edge, curving a little towards the seats, and a faint line where it meets the wall
+      if (u < .7) { const x = (v-.5)*1.56; return point(x,-.19-.04*x*x,-.03,0,gold,.7); }
+      return point((v-.5)*1.5,.05,-.2,0,cream,.22);
     }
-    if (r < .665) {
+    if (r < .66) {
       // the voice: arcs that leave the speaker on both sides (k 12 + phase)
       const side = u < .5 ? -1 : 1, a = (v-.5)*1.1;
-      return point(MOUTH[0]+side*.08*cos(a),MOUTH[1]+.08*sin(a),.01,12+Math.floor(random()*3)*.3,side < 0 ? cream : blue,.6);
+      return point(MOUTH[0]+side*.06*cos(a),MOUTH[1]+.06*sin(a),.01,12+Math.floor(random()*3)*.3,side < 0 ? cream : blue,.55);
     }
-    // the audience, seen from behind: five rows, the nearest largest, heads rimmed by the stage light (k 1 to 5)
-    const row = Math.floor(Math.sqrt(random())*5), sc = .55+row*.14, seats = 11-row;
-    const seat = Math.floor(random()*seats), px = (seat-(seats-1)/2)*(2.1/seats)+(row%2 ? .05 : -.04)+.03*sin(seat*7.3+row);
-    const py = -.33-row*.15;
-    if (row === 4 && seat === 3 && random() < .3) {
+    // two rows of listeners, seen from behind, heads rimmed by the stage light (k 1 and 2)
+    const row = random() < .45 ? 0 : 1, sc = row ? .78 : .62, seats = row ? 6 : 7;
+    const seat = Math.floor(random()*seats), px = (seat-(seats-1)/2)*(1.5/seats)+(row ? .06 : -.03);
+    const py = row ? -.66 : -.47;
+    if (row === 1 && seat === 2 && random() < .3) {
       // the hand that will rise with a question (k 16)
       const t = random();
-      if (t < .75) return point(px+.06*sc+.02*t*sc,py+.03*sc+t*.2*sc,.5,16,blue,.6);
+      if (t < .75) return point(px+.05*sc+.018*t*sc,py+.03*sc+t*.18*sc,.4,16,blue,.55);
       const a = TAU*random(), d = Math.sqrt(random());
-      return point(px+.08*sc+.022*sc*d*cos(a),py+.2*sc+.028*sc*d*sin(a),.5,16,cream,.8);
+      return point(px+.068*sc+.02*sc*d*cos(a),py+.18*sc+.026*sc*d*sin(a),.4,16,cream,.78);
     }
     if (random() < .42) {
       const a = TAU*random(), d = Math.sqrt(random()), rim = sin(a) > .35 && d > .7;
-      return point(px+.045*sc*d*cos(a),py+.055*sc*d*sin(a),.08*row,row+1,rim ? cream : blue,rim ? .75 : .3);
+      return point(px+.045*sc*d*cos(a),py+.055*sc*d*sin(a),.1+.1*row,row+1,rim ? cream : blue,rim ? .72 : .28);
     }
     const t = random()*2-1, w = .11*sc;
     const top = py-.055*sc-.035*sc*Math.sqrt(1-t*t)+.035*sc;
     const y = top-random()*.07*sc, rim = y > top-.008;
-    return point(px+t*w,y,.08*row,row+1,rim ? cream : blue,rim ? .55 : .26);
+    return point(px+t*w,y,.1+.1*row,row+1,rim ? cream : blue,rim ? .5 : .24);
   }
 
   // Draw the faces separately, with a fine second weight for contours in shadow.
