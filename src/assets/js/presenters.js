@@ -41,27 +41,27 @@ function draw() {
   const title = f.title.value.trim() || 'The title of your talk or poster';
   const isTalk = f.format.value === 'talk';
   g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-  g.fillStyle = c.sub; g.font = '600 46px "Open Sans", system-ui, sans-serif';
+  g.fillStyle = c.sub; g.font = '600 46px "Readex Pro", system-ui, sans-serif';
   g.fillText(isTalk ? "I'M GIVING A TALK AT" : "I'M PRESENTING A POSTER AT", 90, 760);
-  g.fillStyle = c.ink; g.font = '500 190px "Open Sans", system-ui, sans-serif';
+  g.fillStyle = c.ink; g.font = '500 190px "Readex Pro", system-ui, sans-serif';
   g.fillText('SCLLLT', 84, 950);
   const w1 = g.measureText('SCLLLT').width;
-  g.fillStyle = c.acc; g.font = '600 190px "Open Sans", system-ui, sans-serif';
+  g.fillStyle = c.acc; g.font = 'italic 500 190px "Google Sans", system-ui, sans-serif';
   g.fillText('15', 84 + w1 + 8, 950);
   g.fillStyle = c.acc; g.fillRect(90, 1010, 120, 8);
-  let lines = wrap(title, W - 180, '600 70px "Open Sans", system-ui, sans-serif');
+  let lines = wrap(title, W - 180, 'italic 500 70px "Google Sans", system-ui, sans-serif');
   if (lines.length > 5) { lines = lines.slice(0, 5); lines[4] = lines[4].replace(/\s*\S*$/, '…'); }
-  g.fillStyle = c.ink; g.font = '600 70px "Open Sans", system-ui, sans-serif';
+  g.fillStyle = c.ink; g.font = 'italic 500 70px "Google Sans", system-ui, sans-serif';
   lines.forEach((l, i) => g.fillText(l, 90, 1120 + i * 86));
   const yName = 1120 + lines.length * 86 + 40;
-  g.fillStyle = c.ink; g.font = '700 54px "Open Sans", system-ui, sans-serif'; g.fillText(name, 90, yName);
-  g.fillStyle = c.sub; g.font = '500 40px "Open Sans", system-ui, sans-serif'; g.fillText(f.theme.value, 90, yName + 60);
+  g.fillStyle = c.ink; g.font = '700 54px "Readex Pro", system-ui, sans-serif'; g.fillText(name, 90, yName);
+  g.fillStyle = c.sub; g.font = '500 40px "Readex Pro", system-ui, sans-serif'; g.fillText(f.theme.value, 90, yName + 60);
   // footer
-  g.fillStyle = c.sub; g.font = '600 38px "Open Sans", system-ui, sans-serif';
+  g.fillStyle = c.sub; g.font = '600 38px "Readex Pro", system-ui, sans-serif';
   g.fillText((window.SITE && SITE.conferenceDate) || '', 90, H - 230);
-  g.font = '500 36px "Open Sans", system-ui, sans-serif';
+  g.font = '500 36px "Readex Pro", system-ui, sans-serif';
   g.fillText('College of Arts & Social Sciences, SQU', 90, H - 178);
-  g.fillStyle = c.acc; g.font = '700 40px "Open Sans", system-ui, sans-serif';
+  g.fillStyle = c.acc; g.font = '700 40px "Readex Pro", system-ui, sans-serif';
   g.textAlign = 'right'; g.fillText((window.SITE && SITE.hashtag) || '#SCLLLT15', W - 90, H - 178);
   $('[data-left]').textContent = 140 - f.title.value.length;
   try { localStorage.setItem(KEY, JSON.stringify({ name: f.name.value, title: f.title.value, format: f.format.value, theme: f.theme.value, col })); } catch { }
@@ -89,6 +89,6 @@ if (navigator.canShare) {
     else toast('Sharing images is not supported here. Use Save image.');
   }, 'image/png'));
 }
-Promise.all(['600 70px "Open Sans"', '500 100px "Open Sans"', '500 40px "Open Sans"'].map(x => document.fonts.load(x))).catch(() => {}).then(draw);
+Promise.all(['italic 500 70px "Google Sans"', '500 100px "Readex Pro"', '500 40px "Readex Pro"'].map(x => document.fonts.load(x))).catch(() => {}).then(draw);
 draw();
 document.fonts.ready.then(draw);

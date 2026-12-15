@@ -70,15 +70,13 @@ const server = createServer(async (req, res) => {
     const file = normalize(join(DIST, rel));
     if (file !== DIST && !file.startsWith(DIST + sep)) { res.writeHead(403); return res.end('Forbidden'); }
     const s = await stat(file).catch(() => null);
-    if (s && s.isFile()) return await send(res, file);
+    if (s && s.isFile()) return send(res, file);
     if (s && s.isDirectory()) { res.writeHead(301, { Location: url.pathname + '/' }); return res.end(); }
     const html = await stat(file + '.html').catch(() => null);
-    if (html) return await send(res, file + '.html');
-    return await send(res, join(DIST, '404.html'), 404);
+    if (html) return send(res, file + '.html');
+    return send(res, join(DIST, '404.html'), 404);
   } catch (e) {
-    // a request that lands while dist/ is being rebuilt finds nothing: answer it, never crash the server
-    if (!res.headersSent) res.writeHead(e.code === 'ENOENT' ? 404 : 500, { 'Content-Type': 'text/plain' });
-    res.end(e.code === 'ENOENT' ? 'Not found (the site may be rebuilding: reload in a moment)' : 'Server error: ' + e.message);
+    res.writeHead(500, { 'Content-Type': 'text/plain' }); res.end('Server error: ' + e.message);
   }
 });
 

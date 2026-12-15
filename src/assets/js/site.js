@@ -25,6 +25,15 @@
     clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 3200);
   }
 
+  /* ---------- the header logo plays the opening again ----------
+     From any page it opens the home page with ?splash=1, which plays the full opening (a calm, fade-only
+     one with reduced motion). A new tab, or a click with a modifier key, opens the home page as usual. */
+  $$('.hdr .brand').forEach(a => a.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    location.assign(a.getAttribute('href').split(/[?#]/)[0] + '?splash=1');
+  }));
+
   /* ---------- header ---------- */
   const hdr = $('#hdr');
   // The header never moves. It only turns solid once the page has scrolled, and the two thresholds
@@ -72,11 +81,6 @@
     }
   });
   matchMedia('(min-width: 1081px)').addEventListener?.('change', e => { if (e.matches && root.classList.contains('menu-open')) setMenu(false); });
-
-  /* ---------- background photos load as they come near the screen (data-bg) ---------- */
-  const bgIn = el => { el.style.backgroundImage = (el.style.backgroundImage ? el.style.backgroundImage + ',' : '') + `url(${el.dataset.bg})`; delete el.dataset.bg; };
-  const bgo = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { bgIn(e.target); bgo.unobserve(e.target); } }), { rootMargin: '600px 0px' }) : null;
-  $$('section[data-bg]').forEach(el => bgo ? bgo.observe(el) : bgIn(el));
 
   /* ---------- reveal on scroll ---------- */
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
@@ -127,10 +131,7 @@
       const v = { d: Math.floor(s / 86400), h: Math.floor(s % 86400 / 3600), m: Math.floor(s % 3600 / 60), s: s % 60 };
       $$('[data-u]', box).forEach(b => {
         const t = b.dataset.u === 'd' ? String(v.d) : pad(v[b.dataset.u]);
-        if (b.textContent !== t) {
-          const first = !b.dataset.shown; b.dataset.shown = '1'; b.textContent = t;
-          if (!first) { b.classList.remove('roll'); void b.offsetWidth; b.classList.add('roll'); }
-        }
+        if (b.textContent !== t) b.textContent = t;
       });
     });
     $$('[data-days]').forEach(b => {

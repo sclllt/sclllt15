@@ -59,7 +59,7 @@ function render() {
     const starred = mine.has(s.id);
     return `<article class="sess${s.type === 'break' ? ' break' : ''}${live ? ' now' : ''}" id="s-${esc(s.id)}">
       <time datetime="${DAY}T${esc(s.start)}${TZ}">${esc(fmtT(s.start))}<small>to ${esc(fmtT(s.end))}</small></time>
-      <div><h3>${esc(s.title)}</h3><div class="meta"><span class="tag ${cls}">${esc(label)}</span>${s.theme ? `<span>${esc(s.theme)}</span>` : ''}${s.room ? `<span>${esc(s.room)}</span>` : ''}${s.people ? `<span>${esc(s.people)}</span>` : ''}${live ? '<span class="tag on-now">On now</span>' : ''}${s.demo ? '<span class="demo-flag">Example</span>' : ''}</div></div>
+      <div><h3>${esc(s.title)}</h3><div class="meta"><span class="tag ${cls}">${esc(label)}</span>${s.theme ? `<span>${esc(s.theme)}</span>` : ''}${s.room ? `<span>· ${esc(s.room)}</span>` : ''}${s.people ? `<span>· ${esc(s.people)}</span>` : ''}${live ? '<span class="tag on-now">On now</span>' : ''}${s.demo ? '<span class="demo-flag">Example</span>' : ''}</div></div>
       <div class="acts"><button class="star" type="button" data-star="${esc(s.id)}" aria-pressed="${starred}" aria-label="${starred ? 'Remove from' : 'Add to'} my agenda: ${esc(s.title)}"><svg aria-hidden="true"><use href="#i-star"/></svg></button></div>
     </article>`;
   }).join('');
@@ -108,7 +108,7 @@ setInterval(() => { if (!$('[data-prog]').hidden) render(); }, 60000);
 // Shown at the top of the page on the conference day only (and a short thank-you afterwards).
 // It uses the published programme; the example data never appears here.
 const dayStart = new Date(`${DAY}T00:00:00${TZ}`).getTime(), dayEnd = new Date(`${DAY}T23:59:59${TZ}`).getTime();
-const liveCard = s => s ? `<h3>${esc(s.title)}</h3><p class="when">${esc(fmtT(s.start))} to ${esc(fmtT(s.end))}${s.room ? ', ' + esc(s.room) : ''}</p>` : '<p class="when">Nothing else scheduled.</p>';
+const liveCard = s => s ? `<h3>${esc(s.title)}</h3><p class="when">${esc(fmtT(s.start))} to ${esc(fmtT(s.end))}${s.room ? ' · ' + esc(s.room) : ''}</p>` : '<p class="when">Nothing else scheduled.</p>';
 let todayKey = '';
 function paintToday() {
   const now = clock(), panel = $('[data-today]');

@@ -17,7 +17,7 @@ class P(HTMLParser):
         if t=='a' and a.get('target')=='_blank' and 'noopener' not in (a.get('rel') or ''): s.errs.append('blank without noopener '+a.get('href',''))
 pages={}
 for f in sorted(glob.glob(D+'/*.html')):
-    p=P(); p.feed(open(f, encoding='utf-8').read()); pages[os.path.basename(f)]=p
+    p=P(); p.feed(open(f).read()); pages[os.path.basename(f)]=p
 bad=0
 allclasses=set()
 for n,p in pages.items():
@@ -41,12 +41,12 @@ for n,p in pages.items():
             tp=pages.get(os.path.basename(target))
             if tp and frag not in tp.ids: print(n,'MISSING ANCHOR',u); bad+=1
 # classes used in JS strings
-js=' '.join(open(f, encoding='utf-8').read() for f in glob.glob(D+'/assets/js/*.js'))
+js=' '.join(open(f).read() for f in glob.glob(D+'/assets/js/*.js'))
 for m in re.finditer(r'class(?:Name)?\s*=\s*\\?["\'`]([^"\'`$]+)',js): allclasses|=set(m.group(1).split())
 for m in re.finditer(r"classList\.(?:add|toggle|remove)\('([\w-]+)'",js): allclasses.add(m.group(1))
-css=open(D+'/assets/css/site.css', encoding='utf-8').read()
+css=open(D+'/assets/css/site.css').read()
 defined=set(re.findall(r'\.([a-zA-Z][\w-]*)',re.sub(r'url\([^)]*\)','',css)))
 undef=sorted(c for c in allclasses if c not in defined)
 print('classes used but not in CSS:',undef)
-for f in glob.glob(D+'/data/*.json'): json.load(open(f, encoding='utf-8'))
+for f in glob.glob(D+'/data/*.json'): json.load(open(f))
 print('problems:',bad)

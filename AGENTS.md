@@ -15,7 +15,7 @@ small Node script, with no frameworks and no npm dependencies.
 | `npm test` | Loads every built page in jsdom, runs its scripts, reports script errors and leftover status markers. Needs `npm install --no-save jsdom@24` once. |
 | `python3 tools/check-links.py dist` | Broken links and anchors, images without alt text, classes missing from the CSS. |
 
-Node 18 or newer.
+On Windows, double-click `run-dev.bat` (macOS/Linux: `./run-dev.sh`). Node 18 or newer.
 After any change: `npm run build`, then `npm test` and the link check. All three must be clean
 (`issues: 0`, `problems: 0`; the empty `data-now` and programme `data-list` lines are expected
 until the programme is published; `gl-on` and `pin` are set by scripts and need no CSS rule).
@@ -33,11 +33,8 @@ src/assets/css/site.css    all styles, one file
 src/assets/js/*.js   page scripts (see below)
 src/assets/img/photos/   real photos go here, named as in PHOTOS.md (see "Photos" below)
 src/assets/fonts, img, downloads   copied as they are
-src/studio/          the design studio: index.html is the library (/studio/), static/ the studio itself,
-                     shared/ its engine, artwork, layouts, fonts, brand and photos
 PHOTOS.md            written by every build: each photo spot, its file name, what it should show, whether it is in yet
-tools/               smoke test, link check and photo prep (not part of the site)
-docs/                changelog, studio guide and studio credits
+tools/               smoke test and link check (not part of the site)
 dist/                build output; never edit by hand, it is deleted on every build
 ```
 
@@ -70,7 +67,8 @@ dist/                build output; never edit by hand, it is deleted on every bu
 | File | Loaded on | Does |
 | --- | --- | --- |
 | `site.js` | every page | header, menu drawer, search (header button, Ctrl/Cmd+K or /; loads `search-index.js` the first time it opens), scroll reveals (`.rv`), countdown, timeline, calendar menu (.ics, Google, Outlook), motion switch, toasts. Exposes `window.SCLLLT = { toast, download, esc }` for the other scripts. |
-| `hero.js` | home | WebGL letter scene (no library) inside the home page's opening screen. On arrival the letters swirl in three arms and gather into the mark (about 1.6 s, while the words rise; nothing blocks the page). Then it plays chapters by itself (the mark, five fields, the clock tower, a hall, voice, sound, syntax tree, book, language → لغة, a khatam, 15), each with a caption in `[data-chapter]`; the `[data-shape]` buttons (Language, Linguistics...) jump to a field's shape on hover, focus or tap. The chapters and their captions are `CHAPTERS` at the top. Without WebGL, or with reduced motion, it hides the canvas. `?debug` exposes `window.__hero.go(i)`. |
+| `hero.js` | home | WebGL letter scene (no library): three swirling arms during the splash, then the mark, then one shape per story line. Without WebGL, or with reduced motion, it hides the canvas and shows the plain headline. The story wording is in `pages/index.html`; keep 8 steps, or change `STEPS` here and `--steps` on `.story`. |
+| `home.js` | home | the opening splash (SQU crest; S C L L L T spelt out into their words; the six capitals fly into the page heading) and the word-by-word story lines. First visit: full intro, about 6 s. Later visits: a short one, about 2.5 s. Same tab session, a `#section` link, reduced motion or `?splash=0`: none. It tells `hero.js` when to swirl and gather the letters with the events `sclllt:swirl` and `sclllt:gather`, and fires `sclllt:splashdone` at the end. |
 | `submit.js` | call for papers | points the form button at `submitUrl`, or at the committee email until it is set |
 | `programme.js` | programme | filters, search, starred agenda, .ics export, labelled demo data, and the "Today" panel (now and next on the day, thanks after). Add `?at=2027-03-16T10:30` to the address to preview any moment. |
 | `presenters.js` | for presenters page | "I'm presenting" story image maker (canvas, 1080x1920 PNG) |
@@ -98,10 +96,6 @@ keeps the best titles. Nothing to update by hand when a page changes; rebuild.
 
 ## Photos
 
-Empty photo spots never show file names or wish-lists on the public page: they show a quiet "Photo to come"
-panel, or nothing at all with the `quiet` attribute (the spot is still listed in `PHOTOS.md`). Photos from
-Wikimedia Commons carry their credit (author, licence) as a link to the file page; see `docs/CREDITS.md`.
-
 Write a photo spot as `<x-photo name="past-hall" ratio="21/9" want="What the photo should show"></x-photo>`
 (optional `alt`, `caption`, `class`, `sizes`, and `nocredit` to hide the photo credit on that spot). The build looks for `src/assets/img/photos/past-hall.(webp|jpg|jpeg|png|avif)`.
 If the file is there it becomes a real `<img>`; if not, a marked panel says "Photo to come", what is
@@ -123,45 +117,32 @@ university name in Arabic and English beside it. The build turns it into the cre
 
 ## Type
 
-- **Open Sans** for all Latin text and IPA (`--body`, `--head`, `--display` all point at it), self-hosted as two
-  variable subsets (`open-sans.woff2`, `open-sans-ext.woff2`, weights 300 to 800, no italic file).
-- **Noto Sans Arabic** for Arabic (`--arabic`, `--ar-display`).
-- **Rakkas** only inside the home animation (the language → لغة scene), drawn on a canvas.
-- All SIL Open Font License; licences in `assets/fonts`. The studio keeps its own fonts in `src/studio/shared/fonts`.
-- No italics on the site (`em` and `i` are set upright) and no accent-coloured words inside a sentence or heading.
-  The one two-colour word is the name: SCLLLT in the text colour, 15 in the accent.
+Two families, both self-hosted under the SIL Open Font License (licences in `assets/fonts`):
+- **Readex Pro** (`--head`, also `--sans` and `--arabic`): headings, labels, menus, buttons, forms,
+  captions, and every Arabic word. One family covers Latin and Arabic, so both scripts match.
+- **Google Sans** (`--body`): reading text (the body default), captions and notes, italic accents
+  inside headings (`.it`, `em`), and large figures (countdown, dates, numbers), set in tabular
+  figures. It has a true italic. Its IPA set is small (ə ð ŋ æ ɔ ɛ); other symbols fall back to the
+  system font.
+Readex Pro has no italic: put italic words in `.it` or `em` so they use Google Sans italic, never
+fake-slanted Readex. Google Sans only goes from 400 to 700, so never ask it for a lighter weight.
+Body is 17px/1.62 (16.5px on phones).
 
 ## Identity
 
-Warm paper (`--pale` #F5F1E8, `--paper2`, `--stone`); navy for the home opening, the closing call and the footer;
-SQU gold (`--gold`, `--gold-ink` for text on light) sparingly. One Omani motif, the stepped battlements of forts
-(`--shurfa`), runs along the foot of every inner page heading and builds from left to right as the page opens.
-Kickers are small gold capitals. Unconfirmed facts stay out of the page: say what is coming in a calm sentence
-(`.quiet-note`) and keep notes for the committee in HTML comments. Motion is slow and eased, never bouncing.
+Navy and blues are the conference's; gold (`--gold`, `--gold-ink` for text on light) is SQU's and is
+used sparingly: rules, the diamond in the mark, small accents. Each inner page header draws the SCLLLT
+mark (outline, then fill) over faint rings; section heads grow a short rule. Keep new motion in that
+family: slow, eased, drawn lines, no bouncing.
 
-Motion in CSS: pages cross-fade with View Transitions and the page title glides between headings
-(`view-transition-name: page-title`); where `animation-timeline: view()` is supported, `.rv` reveals are
-scroll-driven in CSS and the IntersectionObserver in `site.js` remains the fallback; countdown digits roll on
-change (`.roll`). Everything stops for reduced motion and the Pause button (`.reduced`).
+## Design studio (/tools/)
 
-## Design studio (/studio/)
-
-- Source: `src/studio/` (static, no packages), copied to `dist/studio/` unwrapped. `/studio/` is the library (every design kept in the browser's IndexedDB, backups as `.sclllt.json`, and a "Start from a layout" picker over every template by category); `/studio/static/` is the studio; both load `shared/`. The build writes `shared/js/site-data.js` (from `site.json` and `programme.json`) and `shared/js/photos.js` (from `shared/photos/photos.json`), so neither exists in `src/`. The old motion-studio addresses `/studio/animated/` and `/animation-studio/` redirect to the library.
-- Projects: one IndexedDB store (`scllt15-studio` / `designs`); the studio opens `?id=`, starts fresh with `?new` and `?new#tpl=<template id>`. Records with `kind: 'animated'` are left over from the retired motion studio: the library hides them and offers them as a backup download (with their music from the `media` store). `shared/js/ui.js`: dialogs close on an outside click unless busy or holding typed words; long press acts as right-click.
-- Photos: `shared/photos/` (22 from Wikimedia Commons, credits in `photos.json`), used as assets `photo:<name>`. See `docs/CREDITS.md`.
+- Source: `src/studio/` (static, no packages). `build.mjs` copies it to `dist/tools/` unwrapped and writes `dist/tools/js/site-data.js` from `site.json` and `programme.json`, so never edit `site-data.js` by hand.
 - Linked only from the footer ("Design studio", `rel=nofollow`, in `src/partials/layout.html`). Keep it out of the main menu, search and the sitemap, and never add it to robots.txt. `src/studio/index.html` carries the noindex meta.
 - The header logo (site.js) opens `index.html?splash=1`, which replays the opening; with `.reduced` the inline script adds `splash-calm` and home.js plays a fade-only version.
-- Scripts load in order: `vendor/qrcode.js`, `site-data.js`, `assets.js`, `engine.js`, `art.js`, `templates.js`, `io.js`, `ideas.js`, `studio.js`. Templates live in `templates.js`, artwork generators in `art.js`, the idea generator (colours, type, layouts, artwork, bold mixes, ideas near a pick, numbered sets) in `ideas.js`.
-- `src/studio/brand/` holds the brand drawer's files (SCLLLT mark in four colours and its three pieces as SVG, the SQU crest at 1024 and 2048 px). The drawer can download them all as one ZIP with a README of colours and fonts.
-- Touch: one finger on empty space pans, two fingers pinch (zoom wins once the distance changes by 24 px, pan once the midpoint moves 16 px), a long press opens the same menu as a right-click. The menu ignores the lifting finger's click so it does not close at once. Check phone, iPad and laptop after any change to `studio.js` pointer code.
+- Scripts load in order: `vendor/qrcode.js`, `assets.js`, `site-data.js`, `engine.js`, `art.js`, `templates.js`, `io.js`, `studio.js`. Templates live in `templates.js`, artwork generators in `art.js`.
 - It reads `name`, `fullName`, `department`, `university`, `college`, `email`, `siteUrl`, `hashtag` and `dates` from `site.json`; renaming one of these keys breaks the studio.
-- Font licences: `src/studio/shared/fonts/licences/`; credits: `docs/STUDIO-CREDITS.md` and `docs/CREDITS.md`; how to use it: `docs/STUDIO-README.md`.
-
-## Motion studio (retired)
-
-The animation studio, its music, stems, sound effects, `tools/music/`, `tools/motion-test.cjs`, its docs and its
-music credits were taken out of the site in December 2026 and kept as `SCLLLT15-motion-studio.zip` next to this
-folder. It depended on `shared/` (the `SCL` API, fonts, layouts); restoring it means checking those still match.
+- Font licences: `src/studio/fonts/licences/`; credits: `STUDIO-CREDITS.md`; how to use it: `STUDIO-README.md`.
 
 ## Common changes
 
@@ -194,8 +175,7 @@ folder. It depended on `shared/` (the `SCL` API, fonts, layouts); restoring it m
 
 ## Still placeholders (do not fill without the committee)
 
-- `siteUrl` in `site.json` is a GitHub Pages address until the live address is settled; see
-  `docs/TODO-LAUNCH-SEO.md` (sitemap, Search Console). `submitUrl` is empty (no form yet).
+- `siteUrl` and `submitUrl` in `site.json` are empty (no live address or form yet).
 - The Instagram handle `sclllt.engl` is unconfirmed.
 - Photos still wanted: see `PHOTOS.md` (committee group, keynote portraits, invited speakers).
 - Speakers, committee names, and the programme itself.
