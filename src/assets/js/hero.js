@@ -689,8 +689,6 @@ async function start() {
   const ar = raster(1600,1300,g => {
     g.textAlign='center'; g.textBaseline='middle'; g.direction='rtl';
     g.font='400 435px "Rakkas", "Noto Sans Arabic"'; g.fillText('لغة',800,650);
-    // Rakkas comes in one weight: shave its outline a little for a lighter stroke
-    g.globalCompositeOperation='destination-out'; g.lineWidth=15; g.lineJoin='round'; g.strokeText('لغة',800,650);
   });
   function word(arabic) {
     const [x,y,z] = sample(arabic ? ar : en,arabic ? 1.05 : 1.6,arabic ? .92 : .8);
