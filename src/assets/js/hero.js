@@ -110,11 +110,6 @@ vec3 pose(float id, vec4 point, float age, inout vec4 ink){
     } else if(k > 17.5){
       // the projector's lens
       ink.a *= .3+.7*ease((age-.3)/.5);
-    } else if(k > 15.5){
-      // near the end, someone in the front row raises a hand: a question
-      float rise = ease((age-2.9)/.7);
-      p.y -= .2*(1.-rise);
-      ink.a *= rise;
     }
   } else if(id == 4.){
     if(k == 1.) return p;
@@ -575,13 +570,6 @@ async function start() {
     const row = random() < .45 ? 0 : 1, sc = row ? .78 : .62, seats = row ? 6 : 7;
     const seat = Math.floor(random()*seats), px = (seat-(seats-1)/2)*(1.5/seats)+(row ? .06 : -.03);
     const py = row ? -.66 : -.47;
-    if (row === 1 && seat === 2 && random() < .3) {
-      // the hand that will rise with a question (k 16)
-      const t = random();
-      if (t < .75) return point(px+.05*sc+.018*t*sc,py+.03*sc+t*.18*sc,.4,16,blue,.55);
-      const a = TAU*random(), d = Math.sqrt(random());
-      return point(px+.068*sc+.02*sc*d*cos(a),py+.18*sc+.026*sc*d*sin(a),.4,16,cream,.78);
-    }
     if (random() < .42) {
       const a = TAU*random(), d = Math.sqrt(random()), rim = sin(a) > .35 && d > .7;
       return point(px+.045*sc*d*cos(a),py+.055*sc*d*sin(a),.1+.1*row,row+1,rim ? cream : blue,rim ? .72 : .28);
