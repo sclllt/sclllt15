@@ -12,7 +12,7 @@ const CHAPTERS = [
   ['voice', 1.15, 1.65, 2],
   ['sound', 1.1, 1.3, 2],
   ['syntax', 1.45, 2.8, 2],
-  ['book', 1.55, 5.95, 3],
+  ['book', 1.55, 8.6, 3],
   ['language', 1.25, 1.65, 3],
   ['translation', 2.7, 1.65, 3],
   ['khatam', 1.45, 1.7, 0],
@@ -132,7 +132,7 @@ vec3 pose(float id, vec4 point, float age, inout vec4 ink){
     // The scribe writes four lines on a fresh left-hand page, very slowly, left to right, then lifts the pen.
     // The pen is part of the book: it moves with the page, its nib on the curve it is drawing, and each
     // stroke of ink appears only as the nib passes over it (k = 20 + line + .9 * place along the line).
-    float pen = clamp((age-.9)/1.5,0.,3.999);
+    float pen = clamp((age-.9)/2.15,0.,3.999);
     float L = floor(pen), f = fract(pen);
     float q = clamp(f/.88,0.,1.);
     q = mix(q,ease(q),.35);
@@ -141,7 +141,7 @@ vec3 pose(float id, vec4 point, float age, inout vec4 ink){
     vec2 nib = mix(hand(L,q),hand(L+1.,0.),back);
     float base = .4-L*.15-back*.15;
     nib.y = base+.35*(nib.y-base);
-    float done = ease((age-6.95)/.7);
+    float done = ease((age-9.55)/.7);
     float down = ease((age-.45)/.45);
     if(k >= 20.){
       float line = floor(k-20.), sp = fract(k-20.)/.9;
