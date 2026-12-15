@@ -104,6 +104,12 @@ vec3 pose(float id, vec4 point, float age, inout vec4 ink){
     } else if(k > 14.5 && k < 15.5){
       // the spotlight comes up
       ink.a *= .3+.7*ease((age-.3)/1.1);
+    } else if(k > 16.5 && k < 17.5){
+      // the projector comes on: the beam and the screen brighten, with a faint flicker
+      ink.a *= ease((age-.35)/.7)*(.85+.15*sin(age*9.+p.x*23.));
+    } else if(k > 17.5){
+      // the projector's lens
+      ink.a *= .3+.7*ease((age-.3)/.5);
     } else if(k > 15.5){
       // near the end, someone in the front row raises a hand: a question
       float rise = ease((age-2.9)/.7);
@@ -473,18 +479,28 @@ async function start() {
   const podium = raster(620,820,g => {
     const fill = (c,f) => { g.fillStyle = `rgb(${c},${c},${c})`; g.beginPath(); f(); g.fill(); };
     const line = (c,w,f) => { g.strokeStyle = `rgb(${c},${c},${c})`; g.lineWidth = w; g.beginPath(); f(); g.stroke(); };
-    fill(210,() => { g.moveTo(160,530); g.bezierCurveTo(166,384,216,320,310,308); g.bezierCurveTo(404,320,454,384,460,530); g.closePath(); });
-    fill(210,() => g.rect(290,258,40,56));
-    fill(250,() => g.ellipse(310,208,45,56,0,0,TAU));
-    line(170,34,() => { g.moveTo(420,432); g.lineTo(484,340); });
-    fill(170,() => g.ellipse(492,318,23,30,.45,0,TAU));
+    // the speaker: gown, an open collar, neck, face, hair
+    fill(210,() => { g.moveTo(175,560); g.bezierCurveTo(178,402,222,330,310,320); g.bezierCurveTo(398,330,442,402,445,560); g.closePath(); });
+    fill(225,() => { g.moveTo(284,324); g.lineTo(310,378); g.lineTo(336,324); g.closePath(); });
+    fill(250,() => g.rect(293,250,34,76));
+    fill(250,() => g.ellipse(310,206,42,52,0,0,TAU));
+    fill(235,() => { g.ellipse(310,196,46,44,0,Math.PI*1.04,Math.PI*1.96); g.closePath(); });
+    // the gesturing forearm and open hand
+    line(170,30,() => { g.moveTo(430,452); g.lineTo(492,368); });
+    fill(170,() => g.ellipse(500,348,19,26,.45,0,TAU));
+    // the lectern: tapering front, its edges, a slanted top, a ring emblem
     fill(120,() => { g.moveTo(178,470); g.lineTo(442,454); g.lineTo(410,800); g.lineTo(210,800); g.closePath(); });
     line(80,7,() => { g.moveTo(178,470); g.lineTo(210,800); g.lineTo(410,800); g.lineTo(442,454); });
     fill(80,() => { g.moveTo(150,454); g.lineTo(468,434); g.lineTo(476,462); g.lineTo(142,482); g.closePath(); });
-    line(40,8,() => g.arc(310,610,34,0,TAU));
-    line(40,6,() => { g.moveTo(292,448); g.quadraticCurveTo(268,384,282,344); });
-    fill(40,() => g.ellipse(284,334,9,13,.3,0,TAU));
+    line(40,8,() => g.arc(310,612,32,0,TAU));
+    // the other hand rests on the lectern's edge
+    fill(160,() => g.ellipse(224,452,25,13,-.08,0,TAU));
+    // the microphone: a base on the lectern, a gooseneck, the head just below the chin
+    fill(40,() => g.rect(254,440,30,10));
+    line(40,6,() => { g.moveTo(268,442); g.bezierCurveTo(250,400,256,340,282,316); });
+    fill(40,() => g.ellipse(288,304,12,18,.4,0,TAU));
   });
+  const PARTS = [250,235,225,210,170,160,120,80,40];
   const POD = { w: .44, h: .58, x: .36, y: .13 };
   const podScale = Math.min(POD.w/podium.aspect,POD.h)/podium.H;
   const podAt = (px,py) => [(px-podium.cx)*podScale+POD.x,(podium.cy-py)*podScale+POD.y];
@@ -496,23 +512,43 @@ async function start() {
     const r = random(), u = random(), v = random();
     if (r < .3) {
       // the speaker and the lectern (its broad face is thinned out, so the figure keeps most of the grains)
-      let x, y, z, c;
-      do { [x,y,z,c] = sample(podium,POD.w,POD.h,.02); } while (c > 100 && c < 145 && random() < .6);
+      let x, y, z, c, part;
+      do { [x,y,z,c] = sample(podium,POD.w,POD.h,.02); part = PARTS.find(k => Math.abs(k-c) <= 6); }
+      while (part === undefined || (part === 120 && random() < .6) || (part === 210 && random() < .3));
       x += POD.x; y += POD.y;
-      if (c > 230) return point(x,y,z+.01,10,cream,.8);
-      if (c > 190) return point(x,y,z,0,random() < .28 ? cream : blue,.55);
-      if (c > 145) return point(x,y,z+.02,11,cream,.78);
-      if (c > 100) return point(x,y,z+.03,0,gold,.2);
-      if (c > 60) return point(x,y,z+.03,0,gold,.8);
-      return point(x,y,z+.04,0,white,.85);
+      if (part === 250) return point(x,y,z+.01,10,cream,.82);           // face and neck (they nod together)
+      if (part === 235) return point(x,y,z+.012,10,blue,.75);           // hair
+      if (part === 225) return point(x,y,z+.005,0,white,.7);            // the open collar
+      if (part === 210) return point(x,y,z,0,random() < .2 ? cream : blue,.5);   // the gown
+      if (part === 170) return point(x,y,z+.02,11,cream,.8);            // the gesturing hand
+      if (part === 160) return point(x,y,z+.035,0,cream,.8);            // the resting hand
+      if (part === 120) return point(x,y,z+.03,0,gold,.2);              // the lectern's face, dithered
+      if (part === 80) return point(x,y,z+.03,0,gold,.82);              // its edges and top
+      return point(x,y,z+.045,0,white,.9);                              // the emblem and the microphone
     }
-    if (r < .35) {
-      // the screen's frame
-      const t = random(), edge = Math.floor(u*4);
-      const x = edge < 2 ? -.72+t*.6 : edge === 2 ? -.72 : -.12, y = edge < 2 ? (edge ? .52 : .12) : .12+t*.4;
-      return point(x,y,-.2,0,blue,.66);
+    if (r < .345) {
+      // the screen: its frame, the roller bar above it, and the two cords it hangs from
+      if (u < .76) {
+        const t = random(), edge = Math.floor(v*4);
+        const x = edge < 2 ? -.72+t*.6 : edge === 2 ? -.72 : -.12, y = edge < 2 ? (edge ? .52 : .12) : .12+t*.4;
+        return point(x,y,-.2,0,blue,.66);
+      }
+      if (u < .9) return point(-.75+v*.66,.545+(random()-.5)*.012,-.2,0,cream,.6);
+      return point(v < .5 ? -.7 : -.14,.55+random()*.2,-.2,0,cream,.3);
     }
-    if (r < .38) return point(-.72+u*.6,.12+v*.4,-.21,0,blue,.05);   // the screen's glow
+    if (r < .375) return point(-.72+u*.6,.12+v*.4,-.21,17,blue,.08);   // the screen, lit by the projector (k 17)
+    if (r < .385) {
+      // the projector on the ceiling: a small body on a rod, its lens (k 18)
+      if (u < .3) return point(-.02+(v-.5)*.012,.71+random()*.07,-.1,0,cream,.35);
+      if (u < .82) return point(-.02+(v-.5)*.11,.69+random()*.035,-.1,0,blue,.6);
+      const a = TAU*random(), d = Math.sqrt(random());
+      return point(-.075+.014*d*cos(a),.7+.014*d*sin(a),-.09,18,cream,.95);
+    }
+    if (r < .41) {
+      // its beam: from the lens to the whole of the screen, faint (k 17)
+      const t = u**.7, tx = -.72+random()*.6, ty = .12+random()*.4;
+      return point(-.075+(tx+.075)*t,.7+(ty-.7)*t,-.14,17,cream,.045+.04*random());
+    }
     if (r < .45) {
       // the slide: a title and three bulleted lines (k 13.0 to 13.3), and a small chart (k 13.4)
       if (u < .22) {
@@ -523,23 +559,23 @@ async function start() {
       if (line && random() < .15) return point(-.665+(random()-.5)*.012,y+(random()-.5)*.012,-.19,13+line*.1,gold,.75);
       return point(-.63+random()*w,y+(random()-.5)*.008,-.19,13+line*.1,line ? blue : cream,line ? .5 : .75);
     }
-    if (r < .52) {
+    if (r < .53) {
       // one light from above, on the speaker; some of it is dust (k 14)
       const t = u, y = SPOT[1]-t*.92, x = SPOT[0]+(v-.5)*(.03+.3*t);
       if (random() < .25) return point(x,y,-.06,14,gold,.3*random());
       return point(x,y,-.06,15,gold,.08);
     }
-    if (r < .56) {
+    if (r < .565) {
       // its pool on the stage
       const a = TAU*u, d = Math.sqrt(v);
       return point(SPOT[0]+.22*d*cos(a),-.18+.035*d*sin(a),-.04,15,gold,.24*(1-d*.6));
     }
-    if (r < .62) {
+    if (r < .625) {
       // the stage's front edge, curving a little towards the seats, and a faint line where it meets the wall
       if (u < .7) { const x = (v-.5)*1.56; return point(x,-.19-.04*x*x,-.03,0,gold,.7); }
       return point((v-.5)*1.5,.05,-.2,0,cream,.22);
     }
-    if (r < .66) {
+    if (r < .665) {
       // the voice: arcs that leave the speaker on both sides (k 12 + phase)
       const side = u < .5 ? -1 : 1, a = (v-.5)*1.1;
       return point(MOUTH[0]+side*.06*cos(a),MOUTH[1]+.06*sin(a),.01,12+Math.floor(random()*3)*.3,side < 0 ? cream : blue,.55);
