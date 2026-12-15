@@ -1,220 +1,236 @@
-// SCLLLT15 home page scene, version 5.
-// Thousands of letters (Latin, Arabic and IPA) on the opening screen. While the page arrives they circle in
-// three arms and gather into the SCLLLT mark. Then they tell the day, in three dimensions, a chapter every
-// few seconds: the SQU clock tower turning in the light, a lecture hall with its rows of listeners facing
-// the screen, an open book turning a page, "language" becoming لغة, an eight-point khatam medallion, the
-// fifteen of SCLLLT15, and the mark again. The pointer pushes letters aside; a tap sends a ring through them.
-// Version 5.1: the tower is modelled in 3D and lit; a syntax tree and the schwa /ə/ join the story;
-// shapes have depth; between shapes the letters swirl round the vertical axis. Plain WebGL 1, no library. Each particle carries its place in every shape as an attribute, and the
-// vertex shader morphs between two shapes, so the CPU sends only a handful of numbers per frame.
-
+// Home hero. Each chapter owns its incoming motion and its time at rest.
 const root = document.documentElement;
-const stageEl = document.querySelector('.stage');
-const canvas = stageEl && stageEl.querySelector('canvas');
-const hero = document.querySelector('.hero');
-// the chapters: a shape (see stagePos) and how long it holds, in seconds
+const stageEl = document.querySelector('.hero .stage');
+const canvas = stageEl?.querySelector('canvas');
+const PLAYBACK_RATE = .72;
 const CHAPTERS = [
-  { s: 0, hold: 3.6 },   // the mark
-  { s: 10, hold: 8 },    // SCLLLT15 as a star, the five fields orbiting it
-  { s: 1, hold: 7 },     // the clock tower: the place
-  { s: 2, hold: 5.5 },   // the lecture hall: the conference
-  { s: 3, hold: 4.6 },   // a syntax tree: linguistics
-  { s: 4, hold: 3.6 },   // /ə/, the schwa: the sounds of language
-  { s: 5, hold: 5.5 },   // the book: literature
-  { s: 6, hold: 5.6 },   // translation: "language" passes through a portal and comes out as لغة
-  { s: 9, hold: 3.4 }    // 15
-];
+  // name, arrival, hold, campus photo
+  ['mark', 2.45, 1.65, 0],
+  ['fields', 1.5, 3.2, 0],
+  ['tower', 1.95, 2.65, 1],
+  ['hall', 1.55, 2.25, 1],
+  ['voice', 1.15, 1.65, 2],
+  ['sound', 1.1, 1.3, 2],
+  ['syntax', 1.45, 2.8, 2],
+  ['book', 1.55, 2.65, 3],
+  ['language', 1.25, 1.65, 3],
+  ['translation', 2.7, 1.65, 3],
+  ['khatam', 1.45, 1.7, 0],
+  ['fifteen', 1.55, 2.1, 0]
+].map(([name, arrive, hold, photo]) => ({ name, arrive, hold, photo }));
 
 function noGL() {
   root.classList.add('no-gl');
   root.classList.remove('gl-on');
-  if (canvas) canvas.style.display = 'none';
+  if (stageEl) stageEl.querySelectorAll('canvas').forEach(c => c.hidden = true);
 }
-
 if (!canvas || root.classList.contains('reduced')) noGL();
-else start().catch(err => { console.warn('SCLLLT15 scene off:', err && err.message || err); noGL(); });
-
-// ---------- tiny matrix helpers (column-major, as WebGL expects) ----------
-function perspective(fovDeg, aspect, near, far) {
-  const f = 1 / Math.tan(fovDeg * Math.PI / 360), nf = 1 / (near - far);
-  return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]);
-}
-function mul(a, b) {
-  const o = new Float32Array(16);
-  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; }
-  return o;
-}
-function modelView(rx, ry, camZ) {
-  const cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry);
-  const R = mul(new Float32Array([1, 0, 0, 0, 0, cx, sx, 0, 0, -sx, cx, 0, 0, 0, 0, 1]), new Float32Array([cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, 0, 0, 0, 1]));
-  R[14] -= camZ;
-  return R;
-}
+else start().catch(err => { console.warn('SCLLLT15 scene off:', err); noGL(); });
 
 const VERT = `
 precision highp float;
-uniform mat4 uMV, uP;
-uniform float uTime, uFrom, uTo, uMix, uDpr, uSize, uIntro, uShow, uDim, uPortalT, uPortalV;
-uniform vec2 uView;
-uniform vec3 uPortal, uMouse, uRipple, uLogo, uTower, uBook, uEn, uAr, uStar, uNum, uBox, uTree, uIPA, uOrb;
-attribute vec4 aLogo, aRand, aTower;
-attribute vec3 aBook, aEn, aAr, aStar, aNum, aNeb, aTowerN, aTree, aIPA, aOrb;
-attribute float aGlyph;
-varying vec3 vColor; varying float vAlpha, vGlyph, vBig;
-float towerLight = 1.;
-float portalK = 0.;
-vec3 place(vec3 p, vec3 t){ return vec3(p.xy * t.z + t.xy, p.z * t.z); }
-vec3 rotY(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
-vec3 rotX(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
-// the opening: three arms circling the screen, one for each piece of the mark, leaving the middle clear
-vec3 galaxy(){
-  float arm = aLogo.w, rn = .62 + .55 * pow(aRand.y, .8);
-  float ang = arm * 2.0944 + rn * 3.1 - uTime * (.16 + .2 / rn) + (aRand.z - .5) * .5;
-  vec2 xy = vec2(cos(ang), sin(ang)) * rn * vec2(uView.x * .5, uView.y * .46) + (vec2(aRand.z, aRand.w) - .5) * .5 * rn;
-  return vec3(xy, (aRand.x - .5) * 2.);
+attribute vec4 aFrom, aTo, aInk, bInk, aRand;
+uniform vec2 uScale;
+uniform vec3 uMouse, uRipple;
+uniform float uTime, uScene, uPrev, uAge, uLast, uMix, uSize, uDpr, uIntro;
+varying vec3 vColor;
+varying float vAlpha, vGlyph, vBig;
+const float PI = 3.14159265;
+const vec3 gold = vec3(1., .79, .39);
+vec2 turn(vec2 p, float a) {
+  return mat2(cos(a),sin(a),-sin(a),cos(a))*p;
 }
-// the lecture hall: raked rows of listeners on an arc, facing a lit screen and the podium
-vec3 hall(){
-  float t = uTime; vec3 q;
-  if (aRand.w > .9) {                                   // the screen behind the stage, with a slide on it
-    q = vec3((aRand.y - .5) * 1.2, .12 + aRand.z * .5, -.95);
-    q = rotX(q - vec3(0., 0., -.95), -.62) + vec3(0., 0., -.95);     // stands up, facing the room
-  } else if (aRand.w > .87) {                           // the podium and the speaker at it
-    float k = aRand.z;
-    q = k < .6 ? vec3(.38 + (aRand.y - .5) * .12, k * .3, -.7) : vec3(.38 + (aRand.y - .5) * .05, .18 + (k - .6) * .3, -.72);
-  } else {                                              // the audience: one head per seat, rows rising away from the stage
-    float row = floor(aRand.x * 9.), seats = 9. + row * 2.2;
-    float seat = floor(aRand.y * seats);
-    float a = ((seat + .5) / seats - .5) * 1.9, rad = .42 + row * .105;
-    vec2 jit = (vec2(fract(aRand.z * 37.), fract(aRand.z * 91.)) - .5) * .028;
-    q = vec3(sin(a) * rad + jit.x, row * .045 + jit.y, -.7 + cos(a) * rad);
+float ease(float x){ return smoothstep(0.,1.,x); }
+vec2 circle(float a){ return vec2(cos(a),sin(a)); }
+
+// Animate both endpoints on their own clocks so a turning object never snaps at the cut.
+vec3 pose(float id, vec4 point, float age, inout vec4 ink){
+  vec3 p = point.xyz;
+  float k = point.w;
+  if(id == 1.){
+    if(k > 0.) p.xy *= 1. + .018*sin(age*2.+k);
+  } else if(id == 2.){
+    float yaw = .48*sin((age-2.8)*.65);
+    p.xz = turn(p.xz,yaw);
+    p.yz = turn(p.yz,.14-.24*ease(age/3.));
+    vec2 n = turn(circle(k),yaw);
+    float light = .57 + .49*max(0.,dot(n,vec2(-.55,.835)));
+    ink.rgb *= light + .38*exp(-65.*pow(abs(p.y+1.-age*.62),2.));
+    ink.a *= mix(.14,1.,smoothstep(-.1,.4,n.y));
+  } else if(id == 3.){
+    if(k < 0.){
+      // The arch recedes behind the speaker as the room opens up.
+      p.z -= .42*ease((age-.5)/1.65);
+      ink.a *= 1.-.54*ease((age-1.)/1.6);
+    } else if(k > 0.){
+      float pulse = sin(age*2.6-k*.85);
+      ink.rgb = mix(ink.rgb,gold,.6*smoothstep(.6,1.,pulse));
+      p.y += .006*pulse;
+    }
+  } else if(id == 4.){
+    if(k == 1.) return p;
+    float phase = age*2.5 + p.z*3.;
+    float amp = .045 + .26*exp(-25.*p.x*p.x);
+    p.y += amp*(sin(16.*p.x-phase)+.2*sin(18.*p.x+phase));
+    p.yz = turn(p.yz,.24*sin(age*1.4));
+    p.y = p.y*(1.-smoothstep(.1,.38,abs(p.x))*.85)-.05;
+  } else if(id == 5.){
+    p.y += .004*sin(p.x*17.-age*4.);
+  } else if(id == 6.){
+    // Unfold each level from the ends of the previous branches.
+    float growth = ease((age-1.52-k*.34)/.48);
+    p.y = mix(-.54,p.y,ease((age-1.42)/1.12));
+    ink.a *= growth;
+  } else if(id == 7.){
+    if(k >= 4.){
+      // The nib follows the top line. Release the drop before the page lifts.
+      float write = ease((age-1.4)/2.35);
+      p.x += .44*write;
+      p.y += .018*sin(write*18.);
+      if(k == 5.){
+        float drop = ease((age-3.25)/.68);
+        p.y -= .16*drop;
+        p.x += .1*drop*cos(aRand.x*PI*2.);
+      }
+      return p;
+    }
+    float u = abs(p.x);
+    float phase = k == 1. ? ease((age-1.48-u*.24)/1.62) : k == 2. ? ease((age-3.85-u*.2)/1.32) : 0.;
+    float a = PI*phase + .64*sin(PI*phase)*(u-.38);
+    p.xz = turn(p.xz,a);
+    p.z += .13*sqrt(u);
+    p.xz = turn(p.xz,.17*sin(age*1.25));
+    p.yz = turn(p.yz,-.42);
+    p.y -= .12;
+    p *= .94;
+  } else if(id == 10.){
+    if(k > 0.){
+      float open = ease(age/1.8);
+      p.xy = turn(p.xy,k*(open-1.)*.63);
+      p.z += .25*(1.-open);
+    }
+    p.xy = turn(p.xy,.16*sin(age*1.25));
+    p.xz = turn(p.xz,.34*sin(age*1.5));
+  } else if(id == 11.){
+    p.xz = turn(p.xz,.29*cos(age*1.06));
+    ink.rgb *= .8+p.z*.85;
   }
-  q = rotY(q + vec3(0., 0., .2), sin(t * .22) * .35);
-  q = rotX(q, .78);
-  return place(q - vec3(0., .1, 0.), uBox);
+  return p;
 }
-// the book: one geometry for everything. A page is a rectangle from the spine (u = 0) to its edge (u = 1)
-// with a border and lines of text; the two open pages rise gently from the spine; one sheet at a time lifts
-// off the right page, curls over and lands exactly on the left page, then the next one follows.
-vec2 pageInk(float r1, float r2){
-  if (r2 < .8) { float row = floor(r2 / .8 * 12.); float len = row == 0. ? .5 : row == 11. ? .45 : .8 - .08 * mod(row, 3.);
-    return vec2(.1 + r1 * len, .5 - row * .085); }
-  float e = r1 * 4.;
-  if (e < 1.) return vec2(e, .62); if (e < 2.) return vec2(1., .62 - (e - 1.) * 1.24); if (e < 3.) return vec2(3. - e, -.62); return vec2(.0, -.62 + (e - 3.) * 1.24);
-}
-float rest(float u){ return .13 * sqrt(u); }
-vec3 sheet(vec2 uv, float th){
-  float u = uv.x, a = th + sin(th) * (u - .35) * .6;           // the free edge lags behind: the sheet curls
-  return vec3(cos(a) * u, uv.y, sin(a) * u + rest(u) * abs(cos(th)) + sin(th) * .04);
-}
-vec3 book(){
-  float t = uTime, role = aRand.x;
-  vec2 uv = pageInk(aRand.y, aRand.z);
-  vec3 p;
-  if (role < .22) { float ph = fract(t * .3), th = 3.14159 * smoothstep(.0, .72, ph); p = sheet(uv, th); }   // the turning sheet
-  else if (role < .61) p = sheet(uv, 3.14159);                                                               // the left page
-  else p = sheet(uv, 0.);                                                                                    // the right page
-  p = rotX(rotY(p, sin(t * .25) * .2), -.55);
-  return place(p, uBook);
-}
-// the fields' solar system: the SCLLLT mark at the centre, five planets on tilted orbits (slower further out), each with its name
-float orbR(float i){ return .44 + i * .16; }
-vec3 planetAt(float i){ float r = orbR(i), a = uTime * .2 + i * 1.2566 + .5; return rotX(vec3(cos(a) * r, 0., sin(a) * r), .78); }
-vec3 orbit(){
-  float role = aRand.x; vec3 q;
-  if (role < .2) q = rotY(aLogo.xyz * vec3(1., 1., 2.5), sin(uTime * .5) * .5) * .42 + vec3(0., .02, 0.);   // the SCLLLT mark at the centre
-  else if (role < .38) { float i = floor(fract(role * 13.) * 5.), a = aRand.y * 6.2832; q = rotX(vec3(cos(a), 0., sin(a)) * orbR(i), .78); }   // the orbits
-  else if (role < .58) { float i = floor(fract(role * 17.) * 5.); q = planetAt(i) + aNeb * (.04 + i * .006); }                                 // the planets
-  else { float k = aOrb.z; vec3 c = planetAt(k) + vec3(0., .09, .05); q = c + vec3(aOrb.xy * (k > 4.5 ? .11 : .075), 0.); } // their names
-  return place(q, uOrb);
-}
-// translation: the English word flows through a turning gold ring and comes out as the Arabic word,
-// the letters nearest the ring first. uPortal: the ring's centre and radius; uPortalV: 1 when the words
-// are stacked (phones), so the ring lies flat between them
-vec3 portal(){
-  vec3 c = vec3(uPortal.xy, 0.); float R = uPortal.z;
-  if (aRand.x < .13) {
-    float a = aRand.y * 6.2832 + uTime * .9, th = (aRand.z - .5) * .06;
-    vec2 e = uPortalV > .5 ? vec2(cos(a) * R, sin(a) * R * .3) : vec2(cos(a) * R * .32, sin(a) * R);
-    portalK = 2.; return c + vec3(e * (1. + th), sin(a) * R * .35);
-  }
-  vec3 A = place(aEn, uEn), B = place(aAr, uAr);
-  float ord = uPortalV > .5 ? clamp(.5 - aEn.y, 0., 1.) : clamp(.5 + aEn.x / 4.6, 0., 1.);
-  float st = .8 + (1. - ord) * 1.7 + aRand.y * .45;
-  float k = clamp((uPortalT - st) / 1.3, 0., 1.); portalK = k;
-  vec3 mid = c + aNeb * R * .16;
-  if (k < .5) { float f = smoothstep(0., 1., k * 2.); vec3 p = mix(A, mid, f); vec2 d = p.xy - c.xy; return p + vec3(-d.y, d.x, 0.) * sin(f * 3.14159) * .35; }
-  float f = smoothstep(0., 1., k * 2. - 1.); vec3 p = mix(mid, B, f); vec2 d = p.xy - c.xy; return p + vec3(d.y, -d.x, 0.) * sin(f * 3.14159) * .25;
-}
-vec3 sway(vec3 p, float k, float amt){ return rotX(rotY(p, sin(uTime * .45 + k) * .38 * amt), sin(uTime * .3 + k) * .12 * amt); }
-vec3 stagePos(int s){
-  float t = uTime;
-  if (s == 1) {
-    // the tower turns; light from the upper left gives it form (front faces bright, the far side dim)
-    float a = t * .38 - .6; vec3 n = rotY(aTowerN, a);
-    towerLight = .32 + .78 * max(dot(n, normalize(vec3(-.55, .45, .7))), 0.) + .25 * pow(1. - abs(n.z), 3.);
-    return place(rotX(rotY(aTower.xyz, a), .1), uTower);
-  }
-  if (s == 10) return orbit();
-  if (s == 2) return hall();
-  if (s == 3) return place(sway(aTree, 0., .35), uTree);
-  if (s == 4) return place(sway(aIPA, 1., .35), uIPA);
-  if (s == 5) return book();
-  if (s == 6) return portal();
-  if (s == 8) return place(rotX(rotY(aStar, sin(t * .5) * .75), .3 + sin(t * .4) * .18), uStar);   // sways, never edge-on
-  if (s == 9) return place(sway(aNum, 4., 1.), uNum);
-  return place(sway(aLogo.xyz, 5., .6) , uLogo);
-}
-float W(int s, int s0, int s1, float w0, float w1){ return (s0 == s ? w0 : 0.) + (s1 == s ? w1 : 0.); }
 void main(){
-  int s0 = int(uFrom + .5), s1 = int(uTo + .5);
-  float e = clamp((uMix - aRand.w * .45) / .55, 0., 1.);
-  e = e * e * (3. - 2. * e);
-  vec3 pa = stagePos(s0); float la = towerLight; towerLight = 1.;
-  vec3 pb = stagePos(s1); float lb = towerLight;
-  vec3 p = mix(pa, pb, e);
-  // between two shapes the letters swirl round the shapes' vertical axis, rising a little, then settle
-  float sw = sin(e * 3.14159);
-  vec3 c = vec3(uBox.x, uBox.y, 0.), d = p - c;
-  p = c + rotY(d, sw * (1.4 + aRand.z * 1.6)) + vec3(0., sw * (aRand.y - .4) * .9, 0.) + aNeb * sw * .35;
-  float w0 = 1. - e, w1 = e;
-  p += vec3(sin(uTime * .6 + aRand.x * 40.), cos(uTime * .5 + aRand.y * 40.), sin(uTime * .4 + aRand.z * 40.)) * .005;
-  vec2 dm = p.xy - uMouse.xy; float rm = length(dm);
-  p.xy += normalize(dm + 1e-4) * exp(-rm * rm / .5) * .75 * uMouse.z;
-  float age = uTime - uRipple.z; vec2 dr = p.xy - uRipple.xy; float rr = length(dr);
-  float rq = rr - age * 3.2; float band = exp(-rq * rq * 6.) * exp(-age * 1.1);
-  p.xy += normalize(dr + 1e-4) * band * .35; p.z += band * .9;
-  float eI = clamp((uIntro - aRand.w * .4) / .6, 0., 1.); eI = eI * eI * (3. - 2. * eI);
-  p = mix(galaxy(), p, eI) + aNeb * sin(eI * 3.14159) * vec3(.9, .9, 1.6);
-  vec4 mv = uMV * vec4(p, 1.);
-  gl_Position = uP * mv;
-  float wo = W(10, s0, s1, w0, w1);
-  // letters show as letters while they fly (the opening and between shapes); settled, they are crisp dots
-  float flying = max(1. - eI, sw);
-  vBig = step(.93, aRand.w) * smoothstep(.15, .6, flying);
-  float size = uSize * (.78 + aRand.y * .32) * mix(1., 3.2, vBig);
-  gl_PointSize = size * uDpr * (12. / max(.5, -mv.z));
-  vGlyph = aGlyph;
-  // colour: sky and white letters; gold where the shape says so (the clock and the dome, the screen,
-  // the khatam's lines, the Arabic word), the mark in its own three blues
-  vec3 sky = vec3(.565, .745, .875), white = vec3(.93, .96, 1.), mid = vec3(.36, .58, .78), gold = vec3(.9, .74, .34);
-  vec3 col = mix(sky, white, aRand.y * aRand.y); col = mix(col, mid, step(.82, aRand.x) * .6);
-  float wl = W(0, s0, s1, w0, w1);
-  vec3 lc = aLogo.w < .5 ? white : aLogo.w < 1.5 ? sky : mid * 1.15;
-  col = mix(col, lc, wl);
-  float wt = W(1, s0, s1, w0, w1);
-  vec3 glass = mix(vec3(.25, .62, .78), vec3(.95, .74, .3), fract(aRand.x * 7.));
-  col = mix(col, aTower.w > 2.5 ? vec3(1., .97, .9) : aTower.w > 1.5 ? glass : aTower.w > .5 ? gold : vec3(.92, .86, .78), wt * .92);
-  col *= mix(1., mix(la, lb, e), wt);
-  col = mix(col, mix(white, gold, .55), W(2, s0, s1, w0, w1) * step(.9, aRand.w));
-  col = mix(col, gold, W(6, s0, s1, w0, w1) * (portalK > 1.5 ? 1. : smoothstep(.35, .7, portalK)) * .75 + W(8, s0, s1, w0, w1) * .55 + W(4, s0, s1, w0, w1) * step(.7, aRand.x) * .5);
-  col = mix(col, mix(sky, gold, clamp(aNum.y + .5, 0., 1.)), W(9, s0, s1, w0, w1) * .7);
-  vec3 pc = aRand.x < .2 ? (aLogo.w < .5 ? white : aLogo.w < 1.5 ? sky : mid * 1.15) : aRand.x < .38 ? sky * .8 : aRand.x < .58 ? (fract(aRand.x * 17.) < .2 ? sky : fract(aRand.x * 17.) < .4 ? gold : fract(aRand.x * 17.) < .6 ? vec3(.45, .8, .78) : fract(aRand.x * 17.) < .8 ? white : mid * 1.3) : white;
-  col = mix(col, pc, wo);
-  vColor = col;
-  // shapes seen from the side: the far half dims, which makes them read as solid
-  float depthDim = 1. - .45 * clamp(-mv.z - 12., -1., 1.) * .5;
-  vAlpha = .8 * mix(1., aRand.x < .38 && aRand.x >= .2 ? .45 : 1., wo) * mix(.5 * uShow, 1., eI) * mix(1., .9, vBig) * mix(1., uDim, wl) * depthDim;
+  vec4 ca = aInk, cb = bInk;
+  vec3 a = pose(uPrev,aFrom,uLast,ca), b = pose(uScene,aTo,uAge,cb);
+  float r = aRand.x, s = aRand.y, h = aRand.z;
+  float t = uMix;
+  float lag = r*.075;
+  vec3 arc = vec3(0.);
+  float id = uScene;
+  if(uIntro > .5){
+    // Two currents cross in depth. Keep the fine dust with its ribbon.
+    float side = aTo.x + .18*(r-.5) < 0. ? -1. : 1.;
+    float stream = floor(s*4.);
+    float strand = (stream-1.5)*.094;
+    float mist = (fract(s*4.)-.5)*(.035+.16*h*h);
+    lag = .24*r+.032*stream+.04*aTo.w;
+    float x = side*(1.18+.32*r)/uScale.x;
+    a = vec3(x,side*(.18+strand)+mist,.48*side+.2*h);
+    ca = vec4(mix(vec3(.52,.8,1.),gold,step(.83,h)),ease(t*7.));
+    arc = vec3(-side*.36,side*(.38+strand),side*.52);
+  } else if(id == 1.){
+    lag += .22*length(b.xy);
+    arc = vec3(turn(b.xy,1.57)*.38, .24*sin(aTo.w*1.257));
+  } else if(id == 2.){
+    lag += .4*clamp(.5+b.y*.52,0.,1.);
+    arc = vec3(.26*sin(aFrom.w*1.257),-.16,.26*cos(aFrom.w*1.257));
+  } else if(id == 3.){
+    lag += .32*(.5-a.y*.5);
+    arc = vec3(.27*b.x,.12*a.y,.35-b.y*.3);
+  } else if(id == 4.){
+    lag += .38*length(a.xy-vec2(.25,.2));
+    arc = vec3(-.2*a.x,.32*sin(b.x*5.),.24*b.x);
+    if(aTo.w == 1.) lag *= .48;
+  } else if(id == 5.){
+    lag += .36*abs(a.x);
+    arc = vec3(turn(a.xy,1.57)*.34,.2);
+  } else if(id == 6.){
+    lag += .24*(a.x+.95);
+    arc = vec3(.06,-.32,.18);
+  } else if(id == 7.){
+    lag += .26*(.85-a.y);
+    arc = vec3(.12*b.x,.3*abs(b.x),.4*abs(a.x));
+  } else if(id == 8.){
+    lag += .27*(.95-a.x);
+    arc = vec3(-.08,.46*(1.-abs(a.x)),.35);
+    if(aFrom.w >= 4.) lag = .05 + .14*r;
+  } else if(id == 10.){
+    lag += .3*length(b.xy);
+    arc = vec3(turn(b.xy,1.57)*.64,.17);
+  } else if(id == 11.){
+    lag += .35*(.6-b.y*.72);
+    arc = vec3(.31*sign(b.x),.1*sin(b.y*5.),.23);
+  } else {
+    lag += .14*aTo.w;
+    arc = vec3(-.45*a.x,.15*b.y,.44*abs(a.x));
+  }
+  // Reserve a long deceleration even for the last particle in a group.
+  lag = min(.43,lag);
+  float e = ease((t-lag)/(1.-lag));
+  float fly = max(0.,sin(PI*e));
+  vec3 p = mix(a,b,e) + arc*fly*.62;
+  if(uIntro > .5){
+    float side = sign(a.x);
+    float sweep = sin(PI*e);
+    p.y += sweep*(side*.27*sin(e*5.7+floor(s*4.)*.38)+.12*(r-.5));
+    p.x += side*sweep*.14*cos(PI*e);
+    ca.a *= smoothstep(0.,.22,1.-abs(p.x*uScale.x));
+  }
+  if(id == 9.){
+    // One unbroken curve per particle: it leaves "language" in reading order (left to right), swings
+    // through the brass ring and lands in the Arabic word right to left; the dots come last.
+    float u = clamp(.5+a.x*.55,0.,1.), v = clamp(.5-b.x*.85,0.,1.);
+    float go = aTo.w > .5 ? .52+.08*r : .2*u+.24*v+.05*r;
+    float k = smoothstep(0.,1.,clamp((t-go)/(1.-go),0.,1.));
+    k = k*k*(3.-2.*k);
+    vec2 mid = .5*(a.xy+b.xy);
+    // the ring turns as they pass, and draws them towards the viewer through it
+    vec3 c = vec3(.62*circle(atan(mid.y,mid.x+.001)+1.15+.9*t+(s-.5)*.5),.34+.2*(h-.5));
+    p = (1.-k)*(1.-k)*a + 2.*(1.-k)*k*c + k*k*b;
+    e = k;
+    fly = sin(PI*k);
+  }
+  // Small eddies stay local to each stream.
+  p += fly*.016*vec3(sin(7.*p.y+5.*t),cos(9.*p.x+6.*t),h-.5);
+  vec4 ink = mix(ca,cb,e);
+  // each letter catches the light as it lands, so the Arabic is written from right to left
+  if(id == 9.) ink.rgb = mix(ink.rgb,vec3(1.,.94,.78),.55*exp(-55.*(e-.94)*(e-.94))*step(.5,e));
+  if(id == 6. && t < 1.) ink.a = max(ink.a,.55*fly);
+  if(id == 11. && r > .955){
+    float burst = ease((uAge-1.35)/.8);
+    p.xy *= 1.+.19*burst;
+    ink.a *= 1.-burst;
+  }
+  if(uPrev == 11. && r > .955) ink.a *= e;
+  vec2 d = p.xy-uMouse.xy;
+  p.xy += d*exp(-24.*dot(d,d))*.4*uMouse.z;
+  vec2 dr = p.xy-uRipple.xy;
+  float age = uTime-uRipple.z, band = length(dr)-age*1.52;
+  p.z += .32*exp(-80.*band*band-2.*age);
+  p.xy += dr*.13*exp(-80.*band*band-2.*age);
+  float depth = 1.-p.z*.19;
+  gl_Position = vec4(p.xy*uScale,0.,depth);
+  float motion = max(fly,uIntro*(1.-e));
+  float pageText = (id == 7. && aTo.w == 3. ? e : 0.)
+                 + (uPrev == 7. && aFrom.w == 3. ? 1.-e : 0.);
+  float glyph = max(pageText,step(uIntro > .5 ? .968 : .7,h)*smoothstep(.06,.38,motion));
+  float large = step(.95,h);
+  float scale = mix(1.,mix(3.8,7.,large),max(pageText,smoothstep(.2,.92,motion)*glyph));
+  vBig = glyph;
+  vGlyph = aRand.w;
+  gl_PointSize = uDpr*uSize*scale*(.83+.32*s)/depth;
+  vColor = ink.rgb;
+  vAlpha = ink.a*mix(1.,.42,motion)*mix(1.,.48,glyph)/depth;
+  if(uIntro > .5) vAlpha *= .32+.68*e;
+  if(id == 9.) vAlpha *= 1.-.35*fly;
 }`;
 
 const FRAG = `
@@ -223,7 +239,7 @@ uniform sampler2D uAtlas;
 varying vec3 vColor; varying float vAlpha, vGlyph, vBig;
 void main(){
   vec2 uv = gl_PointCoord;
-  float disc = smoothstep(.5, .12, length(uv - .5));
+  float disc = 1. - smoothstep(.12, .5, length(uv - .5));
   vec2 cell = vec2(mod(vGlyph, 8.), floor(vGlyph / 8.));
   float g = texture2D(uAtlas, vec2((cell.x + uv.x) / 8., (cell.y + uv.y) / 8.)).a;
   float a = mix(disc, g, vBig) * vAlpha;
@@ -232,26 +248,28 @@ void main(){
 }`;
 
 async function start() {
-  const gl = canvas.getContext('webgl', { antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: /[?&]shot/.test(location.search) });
+  const gl = canvas.getContext('webgl', { antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
   if (!gl) throw new Error('no webgl');
-  if (gl.getParameter(gl.MAX_VERTEX_ATTRIBS) < 14) throw new Error('too few vertex attributes');
+  let seed = 15;
+  const random = () => ((seed = (Math.imul(1664525,seed)+1013904223) >>> 0) / 4294967296);
   const small = innerWidth < 760;
   const cores = navigator.hardwareConcurrency || 4;
   const N = small ? 7000 : cores >= 8 ? 16000 : 11000;
   const dpr = Math.min(devicePixelRatio || 1, small ? 2 : 1.75);
 
   await Promise.all([
-    document.fonts.load('700 100px "Noto Sans"', 'Sabc15'),
-    document.fonts.load('500 100px "Noto Sans"', '/ə/'),
-    document.fonts.load('italic 600 100px "Noto Sans"', 'language'),
+    document.fonts.load('700 100px "Open Sans"', 'Sabc15'),
+    document.fonts.load('500 100px "Open Sans"', '/ə/'),
+    document.fonts.load('400 100px "Rakkas"', 'language'),
     document.fonts.load('400 100px "Rakkas"', 'لغة')
   ]).catch(() => {});
 
+  if (root.classList.contains("reduced")) return noGL();
   // ---------- glyph atlas: 8 x 8 cells of 64 px ----------
-  const GLYPHS = [...'abcdefghiklmnoprstuwy', ...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي', ...'əðŋæɔɛ&'];
+  const GLYPHS = [...'abcdefghiklmnoprstuwy', ...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي', ...'əðŋæɔɛ&ʃʒɪɑ.,?'];
   const atlas = document.createElement('canvas'); atlas.width = atlas.height = 512;
   const ag = atlas.getContext('2d'); ag.fillStyle = '#fff'; ag.textAlign = 'center'; ag.textBaseline = 'middle';
-  GLYPHS.forEach((ch, i) => { const x = (i % 8) * 64 + 32, y = Math.floor(i / 8) * 64 + 34; ag.font = /[؀-ۿ]/.test(ch) ? '600 44px "Noto Sans Arabic", sans-serif' : '600 44px "Noto Sans", sans-serif'; ag.fillText(ch, x, y); });
+  GLYPHS.forEach((ch, i) => { const x = (i % 8) * 64 + 32, y = Math.floor(i / 8) * 64 + 34; ag.font = /[؀-ۿ]/.test(ch) ? '600 44px "Noto Sans Arabic", sans-serif' : '600 44px "Open Sans", sans-serif'; ag.fillText(ch, x, y); });
 
   // ---------- shape samplers: draw on a 2D canvas, keep the filled pixels (with their red and green) ----------
   function raster(w, h, draw, step = 2) {
@@ -269,24 +287,11 @@ async function start() {
     const H = Math.max(1, maxY - minY);
     return { pts, aspect: (maxX - minX) / H, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, H, minY, maxY };
   }
-  // flat shapes, with a little depth
-  function fillAttr(shape, size, depth = .12, part) {
-    const a = new Float32Array(N * size), { pts, cx, cy, H } = shape, n = pts.length / 4;
-    for (let i = 0; i < N; i++) {
-      const j = (Math.random() * n | 0) * 4;
-      a[i * size] = (pts[j] - cx) / H + (Math.random() - .5) * .0015;
-      a[i * size + 1] = -(pts[j + 1] - cy) / H + (Math.random() - .5) * .0015;
-      // a solid with a face: most letters on the front and back faces, the rest along the depth
-      const r = Math.random(); a[i * size + 2] = (r < .45 ? .5 : r < .7 ? -.5 : Math.random() - .5) * depth;
-      if (part) a[i * size + 3] = part(pts[j + 2], pts[j + 3]);
-    }
-    return a;
-  }
   // the SQU clock tower, modelled: a stepped plinth, four flared fins round a square shaft with tall
   // stained-glass windows, the clock stage with a face on every side, the cornice, an octagonal drum, the
   // latticed gold dome and its finial. Points sit on the surfaces, each with its normal for the light.
   function towerModel() {
-    const P = new Float32Array(N * 4), Nn = new Float32Array(N * 3), R = Math.random;
+    const P = new Float32Array(N * 4), Nn = new Float32Array(N * 3), R = random;
     const parts = [];
     const add = (w, f) => parts.push([w, f]);
     const box = (hw, y0, y1, flag) => () => { const f = R() * 4 | 0, u = (R() * 2 - 1) * hw, y = y0 + R() * (y1 - y0); const n = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]][f]; const x = n[0] ? n[0] * hw : u, z = n[2] ? n[2] * hw : u; return [x, y, z, n, flag]; };
@@ -294,7 +299,7 @@ async function start() {
     add(1.2, () => { const st = R() < .5 ? 0 : 1, r = st ? .17 : .23, y = -.5 + st * .025; const a = R() * 6.283; if (R() < .55) { const rr = r * Math.sqrt(R()); return [Math.cos(a) * rr, y + .03, Math.sin(a) * rr, [0, 1, 0], 0]; } return [Math.cos(a) * r, y + R() * .03, Math.sin(a) * r, [Math.cos(a), 0, Math.sin(a)], 0]; });
     // four fins, on the diagonals, flaring out towards the ground
     add(3.2, () => { const k = R() * 4 | 0, ang = Math.PI / 4 + k * Math.PI / 2, u = R(), y = -.44 + u * .52, out = .06 + .15 * Math.pow(1 - u, 1.8), r = .06 + R() * (out - .06), side = R() < .5 ? 1 : -1, th = .018;
-      const dx = Math.cos(ang), dz = Math.sin(ang), px = -dz, pz = dx; const edge = R() < .2;
+      const dx = Math.cos(ang), dz = Math.sin(ang), px = -dz, pz = dx; const edge = R() < .38;
       if (edge) return [dx * out, y, dz * out, [dx, .3, dz], 0];
       return [dx * r + px * th * side, y, dz * r + pz * th * side, [px * side, 0, pz * side], 0]; });
     // the shaft, with a tall pointed window on each face (stained glass)
@@ -303,6 +308,13 @@ async function start() {
     // the clock stage: a face on each side (a gold ring and hands)
     add(1.2, () => { const q = box(.088, .18, .31, 0)(); const n = q[3], u = n[0] ? q[2] : q[0], v = q[1] - .245, r = Math.hypot(u, v);
       if (r < .055 && (r > .042 || Math.abs(u) < .005 && v > 0 && v < .035 || Math.abs(v) < .005 && u > 0 && u < .028)) q[4] = 1; return q; });
+    add(.56, () => {
+      const face = (R()*4|0)*Math.PI/2, a = R()*Math.PI*2;
+      const rim = R()<.7, hand = R()<.55 ? .55 : -1.1;
+      const r = rim ? .051 : R()*.046, u = r*Math.sin(rim ? a : hand);
+      return [u*Math.cos(face)+.09*Math.sin(face),.245+r*Math.cos(rim ? a : hand),
+        .09*Math.cos(face)-u*Math.sin(face),[Math.sin(face),0,Math.cos(face)],1];
+    });
     add(.7, () => { const q = box(.108, .31, .332, 0)(); if (R() < .45) { q[1] = .332; q[3] = [0, 1, 0]; } return q; });       // the cornice
     add(.55, () => { const a = (R() * 8 | 0) * Math.PI / 4 + Math.PI / 8, b = a + Math.PI / 4, f = R(), r = .062; const x = Math.cos(a) * r * (1 - f) + Math.cos(b) * r * f, z = Math.sin(a) * r * (1 - f) + Math.sin(b) * r * f, m = (a + b) / 2; return [x, .332 + R() * .05, z, [Math.cos(m), 0, Math.sin(m)], 0]; });  // the drum
     add(.9, () => { // the dome: a lattice of gold on a ribbed hemisphere
@@ -322,51 +334,243 @@ async function start() {
   }
 
   const logo = raster(568, 688, g => {
-    g.scale(2, 2);
-    g.fillStyle = 'rgb(170,170,170)'; g.fill(new Path2D('M16,91 A166,166 0 0 1 182,257 L16,257 Z'));
-    g.fillStyle = 'rgb(85,85,85)'; g.fill(new Path2D('M100,257 L182,257 A82,83 0 0 1 100,340 Z'));
-    g.fillStyle = 'rgb(255,255,255)'; g.fill(new Path2D('M108,90 L189,16 L268,90 Q204,149 180,212 Q168,139 108,90 Z'));
+    // Sample the same paths as the static mark, with a separate ID per piece.
+    g.scale(2,2);
+    stageEl.querySelectorAll('.fallback path').forEach((path,i) => {
+      g.fillStyle = ['#aaaaaa','#555555','#ffffff'][i];
+      g.fill(new Path2D(path.getAttribute('d')));
+    });
   });
-  // a syntax tree: an idea finds language
-  const tree = raster(1100, 620, g => {
-    const S = [550, 60], NP = [270, 200], VP = [830, 200], D = [140, 350], Nn = [400, 350], V = [700, 350], NP2 = [960, 350];
-    g.lineWidth = 6; const ln = (a, b) => { g.beginPath(); g.moveTo(a[0], a[1] + 34); g.lineTo(b[0], b[1] - 34); g.stroke(); };
-    [[S, NP], [S, VP], [NP, D], [NP, Nn], [VP, V], [VP, NP2]].forEach(([a, b]) => ln(a, b));
-    g.setLineDash([4, 12]); [[D, [140, 500]], [Nn, [400, 500]], [V, [700, 500]], [NP2, [960, 500]]].forEach(([a, b]) => ln(a, b)); g.setLineDash([]);
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 56px "Noto Sans", sans-serif';
-    [['S', S], ['NP', NP], ['VP', VP], ['Det', D], ['N', Nn], ['V', V], ['NP', NP2]].forEach(([t, p]) => g.fillText(t, p[0], p[1]));
-    g.font = 'italic 600 52px "Noto Sans", sans-serif'; [['an', 140], ['idea', 400], ['finds', 700], ['language', 960]].forEach(([t, x]) => g.fillText(t, x, 555));
-  });
-  // the schwa, the commonest vowel in English and the sign of phonetics, between its slashes
-  const ipa = raster(1200, 640, g => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '500 470px "Noto Sans", sans-serif'; g.fillText('/ə/', 600, 300); });
-  const NAMES = ['Language', 'Linguistics', 'Literature', 'Translation', 'Education', ''];
-  const names = NAMES.map((w, k) => !w ? { pts: [0, 0, 0, 0], cx: 0, cy: 0, H: 1 } : raster(k === 5 ? 1400 : 1100, 220, g => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = (k === 5 ? '700 ' : '600 ') + '150px "Noto Sans", sans-serif'; g.fillText(w, k === 5 ? 700 : 550, 110); }, 2));
-  function orbAttr() {
-    const a = new Float32Array(N * 3), wts = names.map((n, k) => k === 5 ? 0 : n.pts.length), tot = wts.reduce((x, y) => x + y, 0);
-    for (let i = 0; i < N; i++) { let r = Math.random() * tot, k = 0; while (r > wts[k] && k < 4) { r -= wts[k]; k++; }
-      const sh = names[k], j = (Math.random() * (sh.pts.length / 4) | 0) * 4; a[i * 3] = (sh.pts[j] - sh.cx) / sh.H; a[i * 3 + 1] = -(sh.pts[j + 1] - sh.cy) / sh.H; a[i * 3 + 2] = k; }
-    return a;
+  // Split both axes at their medians. Equal ranks identify neighbouring points
+  // across silhouettes, even when their widths and densities differ.
+  function match(points, lo = 0, hi = points.length - 1, axis = 1) {
+    if (lo >= hi) return;
+    const mid = (lo + hi) >> 1;
+    let left = lo, right = hi;
+    while (left < right) {
+      const pivot = points[(left + right) >> 1][axis];
+      let i = left, j = right;
+      while (i <= j) {
+        while (points[i][axis] < pivot) i++;
+        while (points[j][axis] > pivot) j--;
+        if (i <= j) {
+          const temp = points[i]; points[i++] = points[j]; points[j--] = temp;
+        }
+      }
+      if (mid <= j) right = j;
+      else if (mid >= i) left = i;
+      else break;
+    }
+    match(points, lo, mid - 1, 1 - axis);
+    match(points, mid + 1, hi, 1 - axis);
   }
-  const book = raster(1100, 640, g => {
-    const page = s => {
-      g.lineWidth = 7; g.beginPath();
-      g.moveTo(550, 120); g.bezierCurveTo(550 - s * 150, 60, 550 - s * 330, 70, 550 - s * 480, 110);
-      g.lineTo(550 - s * 480, 560); g.bezierCurveTo(550 - s * 330, 520, 550 - s * 150, 510, 550, 580); g.closePath(); g.stroke();
-      for (let r = 0; r < 9; r++) { const y = 170 + r * 42, inset = r === 0 ? 120 : 70, len = r === 8 ? 180 : 320 - (r % 3) * 30; g.beginPath(); g.lineWidth = r === 0 ? 12 : 6; const x0 = 550 - s * (len + inset), x1 = 550 - s * inset; g.moveTo(Math.min(x0, x1), y); g.lineTo(Math.max(x0, x1), y); g.stroke(); }
-    };
-    page(1); page(-1); g.lineWidth = 7; g.beginPath(); g.moveTo(550, 120); g.lineTo(550, 580); g.stroke();
+
+  const white = [.93,.97,1], blue = [.52,.79,.98], indigo = [62/255,126/255,170/255];
+  const gold = [1,.78,.36], cream = [1,.92,.73], teal = [.42,.89,.88];
+  const TAU = 2 * Math.PI, { sin, cos } = Math;
+  const point = (x,y,z,role,color,alpha = .86) => [x,y,z,role,...color,alpha];
+  function sample(shape, width, height, depth = .025) {
+    const j = Math.floor(random() * shape.pts.length / 4) * 4;
+    const scale = Math.min(width / shape.aspect, height) / shape.H;
+    return [(shape.pts[j]-shape.cx)*scale, (shape.cy-shape.pts[j+1])*scale,
+      (random()-.5)*depth, shape.pts[j+2]];
+  }
+  function mark(scale = 1, y = 0) {
+    const [x,v,z,c] = sample(logo,1.3,1.48,0);
+    const part = c > 200 ? 0 : c > 130 ? 1 : 2;
+    return point(x*scale,y+v*scale,z*scale,part,[[1,1,1],[144/255,190/255,223/255],indigo][part]);
+  }
+  const petals = [gold,blue,teal,cream,white];
+  function fields() {
+    if (random() < .17) return mark(.21);
+    const k = Math.floor(random()*5), a = k*TAU/5;
+    const t = random(), inner = random() < .36;
+    const radius = .19 + t*(inner ? .33 : .46);
+    const edge = random()<.24;
+    const side = (random()<.5 ? -1 : 1)*sin(Math.PI*t)*(inner ? .066 : .136)*
+      (edge ? 1 : Math.sqrt(random())) + (random()-.5)*.013;
+    return point(radius*sin(a)+side*cos(a),radius*cos(a)-side*sin(a),
+      .1*sin(t*Math.PI),k+1,petals[k],edge ? .76 : .16 + .5*random());
+  }
+
+  const tower = towerModel();
+  function architecture(i) {
+    const [x,y,z,flag] = tower.P.subarray(4*i,4*i+4);
+    const [nx,,nz] = tower.Nn.subarray(3*i,3*i+3);
+    return point(x*1.69,(y-.025)*1.69,z*1.69,Math.atan2(nz,nx || .0001),
+      [white,gold,teal,cream][flag],flag ? .98 : .75);
+  }
+  function hall() {
+    const r = random(), u = random(), v = random();
+    if (r < .06) {
+      // Paired recessed mouldings, inspired by the arches on campus.
+      const side = random()<.5 ? -1 : 1, span = random()<.5 ? .92 : .87;
+      const up = u<.28, t = (u-.28)/.72;
+      const x = up ? span : span*cos(t*Math.PI/2);
+      const y = up ? .04+u*1.55 : .474+.39*sin(t*Math.PI/2)+.085*t**6;
+      return point(side*x,y,-.14,-1,cream,.67);
+    }
+    if (r < .13) {
+      const p = mark(.235,.475); p[0] -= .19; p[2] -= .24; p[3] = 0;
+      return p;
+    }
+    if (r < .22) {
+      const x = u < .5 ? v-.69 : u < .75 ? -.69 : .31;
+      const y = u < .5 ? u < .25 ? .72 : .23 : .23+v*.49;
+      return point(x,y,-.24,0,blue);
+    }
+    if (r < .29) {
+      // Head, shoulders and sleeves behind the lectern.
+      if (u < .29) return point(.48+.052*cos(TAU*v),.434+.066*sin(TAU*v),0,0,cream);
+      const x = (v-.5)*.255;
+      return point(.48+x,.36-.1*random()-3.8*x*x,0,0,white);
+    }
+    if (r < .36) {
+      const x = u < .25 ? .48+(v-.5)*.32 : .48+(u<.5 ? -1 : 1)*(.085+.022*v);
+      return point(x,u<.25 ? .278 : .065+v*.21,.02,0,gold);
+    }
+    if (r < .43) return point(.48+(v-.5)*(.045+.4*u),.83-.8*u,-.07,0,gold,.12);
+    if (r < .52) return point((u-.5)*1.78,.01+.12*(u-.5)**2,-.05,0,gold,.72);
+    const row = Math.floor(u*5), seats = 8+row*2;
+    const seat = Math.floor(v*seats), left = seat < seats/2;
+    const angle = ((seat+.5)/seats-.5)*1.68+(left ? -.07 : .07);
+    const radius = .73+row*.12, x = .86*radius*sin(angle), y = .49-radius*cos(angle);
+    const a = TAU*random();
+    const head = random() < .46;
+    return point(x+(head ? .024 : .046)*cos(a),y+(head ? .027*sin(a) : -.062+.027*Math.abs(sin(a))),
+      .08*row,row+1,head ? cream : blue, .76);
+  }
+  // Draw the faces separately, with a fine second weight for contours in shadow.
+  function portrait(left) {
+    return raster(480,800,g => {
+      g.scale(4,4);
+      const line = (path,weight,lit=true) => {
+        g.strokeStyle = lit ? '#fff' : '#777';
+        g.lineWidth = weight;
+        g.stroke(new Path2D(path));
+      };
+      line('M12 185 Q26 176 43 169 C54 162 51 145 47 133 C34 115 24 90 28 62 C32 20 80 6 99 46 Q105 55 104 69 Q102 74 106 81 L114 94 Q115 97 105 98 L104 104 Q110 108 103 110 Q107 114 102 117 Q100 119 101 124 C103 136 92 135 80 133 C72 134 70 153 78 164 L105 184',1.5);
+      line('M80 72 Q89 66 99 71 M85 78 Q92 81 98 76 M98 95 Q101 93 104 96 M92 108 Q98 106 104 109 M51 91 C41 70 65 73 61 92 Q56 111 51 98 M46 167 Q68 182 78 164',1.25);
+      line('M60 114 Q65 126 82 133 M93 83 Q87 86 79 84 M53 89 Q58 80 57 91 M65 99 Q77 90 89 91 M78 140 L65 161 M31 181 L58 193 L86 172',.85,false);
+      if(left){
+        line('M30 86 C14 65 20 33 45 26 C56 9 96 11 103 41 C85 34 74 53 58 53 Q46 61 47 80 M29 85 Q30 109 45 120',1.8);
+        line('M27 70 Q22 39 63 30 M34 66 Q38 43 83 30 M43 61 Q61 39 93 36 M31 92 L41 79 M56 113 Q66 138 99 130',1,false);
+      } else {
+        line('M99 46 C91 10 46 4 25 39 C3 78 26 112 6 154 Q32 148 47 131 M100 49 Q74 43 49 84',1.7);
+        line('M93 35 Q60 25 39 68 C23 96 43 116 18 143 M86 30 Q40 17 26 80 Q23 124 14 147 M41 82 Q46 125 25 136 M42 131 Q39 153 19 161',1,false);
+      }
+    },1);
+  }
+  const profiles = [portrait(true),portrait(false)];
+  function voice() {
+    if(random()<.56){
+      const side = random()<.5 ? 1 : -1;
+      const [x,y,z,light] = sample(profiles[side===1 ? 0 : 1],.62,1.12,.045);
+      return point(side*(x-.675),y,z,1,side===1 ? cream : blue,light>180 ? .86 : .32);
+    }
+    const x = random()*.68-.34, z = Math.floor(random()*15)/14-.5;
+    return point(x,z*.42,z,0,Math.abs(z)<.06 ? gold : z>0 ? white : blue,.56);
+  }
+  const ipa = raster(1200,640,g => {
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '500 470px "Open Sans"'; g.fillText('/ə/',600,300);
   });
-  const en = raster(1500, 420, g => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'italic 600 280px "Noto Sans", sans-serif'; g.fillText('language', 750, 200); });
-  const ar = raster(1000, 600, g => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.font = '400 430px "Rakkas", "Noto Sans Arabic", sans-serif'; g.fillText('لغة', 500, 300); });
-  // the khatam: two squares crossed into an eight-point star, an octagon inside, a ring around
-  const star = raster(900, 900, g => {
-    const c = 450, R = 330; g.lineWidth = 12;
-    for (const a0 of [0, Math.PI / 4]) { g.beginPath(); for (let k = 0; k < 4; k++) { const a = a0 + k * Math.PI / 2 + Math.PI / 4; g[k ? 'lineTo' : 'moveTo'](c + Math.cos(a) * R, c + Math.sin(a) * R); } g.closePath(); g.stroke(); }
-    g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + Math.PI / 8; g[k ? 'lineTo' : 'moveTo'](c + Math.cos(a) * R * .52, c + Math.sin(a) * R * .52); } g.closePath(); g.stroke();
-    g.lineWidth = 8; g.beginPath(); g.arc(c, c, R * 1.18, 0, Math.PI * 2); g.stroke();
-    g.beginPath(); g.arc(c, c, R * .22, 0, Math.PI * 2); g.stroke();
+  function sound() {
+    const [x,y,z] = sample(ipa,1.64,.89,.09);
+    return point(x,y,z,0,Math.abs(x)>.44 ? gold : white);
+  }
+
+  // Bottom-up edges, leaving room for live type at the nodes.
+  const levels = [
+    [[-.75,-.25,.25,.75],-.58,['an','idea','finds','language']],
+    [[-.75,-.25,.25,.75],-.16,['Det','N','V','NP']],
+    [[-.5,.5],.24,['NP','VP']],
+    [[0],.64,['S']]
+  ];
+  const branches = levels.slice(0,-1).flatMap(([xs,y],k) => xs.map((x,i) =>
+    [x,y,levels[k+1][0][k ? i>>1 : i],levels[k+1][1],k]));
+  function syntax(){
+    const [x,y,X,Y,k] = branches[Math.floor(random()*branches.length)];
+    const t = .24+.52*random();
+    return point(x+(X-x)*t+(random()-.5)*.008,y+(Y-y)*t,0,k,
+      k===2 ? gold : blue, .32);
+  }
+  function quill(){
+    // A curved feather tapering to a cylindrical gold ferrule and split nib.
+    const t = random(), side = random()<.5 ? 1 : -1;
+    const x = .16+t*.41, y = .42+t*.53;
+    if(t<.05) return point(.15+.025*cos(t*40*Math.PI),.394+.031*sin(t*40*Math.PI),.12,5,gold);
+    if(t<.27){
+      const a = random()*TAU, width = t<.19 ? (t-.05)*.29 : .028;
+      const d = width*cos(a);
+      return point(x-d,y+d,.12+width*sin(a),4,t<.19 ? gold : cream);
+    }
+    const f = (t-.27)/.73, rib = Math.floor(f*21)/21;
+    const spread = random()<.18 ? 0 : random()*side*.097*sin(Math.PI* Math.sqrt(rib));
+    return point(x-spread+.085*f*(1-f),y+spread+Math.abs(spread)*.73,
+      .12+.04*sin(f*Math.PI),4,spread ? white : gold,.76);
+  }
+  function book(){
+    if(random()<.115) return quill();
+    const u = random(), v = random(), r = random();
+    const side = r < .38 ? -1 : 1;
+    const role = r > .88 ? 1 : r > .76 ? 2 : 0;
+    if (v < .05 && !role) return point(0,(u-.5)*1.26,0,0,gold);
+    if (v < .4) {
+      const z = role ? 0 : -.016*Math.floor(random()*4);
+      return point(side*(v<.24 ? u*.88 : .88),v<.24 ? (v<.145 ? -.62 : .62) : (u-.5)*1.24,
+        z,role,role ? white : gold,.69);
+    }
+    const line = Math.floor((v-.4)*15);
+    const len = line===8 ? .4 : .67-.045*(line%3);
+    const letter = Math.floor(u*15);
+    const x = .1 + (letter+random()*.73)*len/15;
+    return point(side*x,.47-line*.117,0,role || (random()<.027 ? 3 : 0),line ? blue : cream,.62);
+  }
+
+  const en = raster(1500,470,g => {
+    g.textAlign='center'; g.textBaseline='middle'; g.font='400 275px "Rakkas"';
+    g.fillText('language',750,210);
   });
-  const num = raster(900, 620, g => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 560px "Noto Sans", sans-serif'; g.fillText('15', 450, 320); });
+  const ar = raster(1100,780,g => {
+    g.textAlign='center'; g.textBaseline='middle'; g.direction='rtl';
+    g.font='400 435px "Rakkas", "Noto Sans Arabic"'; g.fillText('لغة',550,390);
+  });
+  function word(arabic) {
+    const [x,y,z] = sample(arabic ? ar : en,arabic ? 1.18 : 1.82,.89);
+    const dot = arabic && (x<-.22 && y>.22 || x>-.22 && x<.18 && y>.075);
+    return point(x,y,z,dot ? 1 : 0,arabic ? gold : white,.83);
+  }
+  function khatam(){
+    const u = random(), v = random(), k = Math.floor(8*random());
+    const angle = k*TAU/8;
+    if (u < .13) {
+      // Eight small manuscript leaves unfold inside the khatam.
+      const side = random()<.5 ? -1 : 1;
+      const d = .057*side*sin(Math.PI*v), r = .045+.25*v;
+      return point(r*cos(angle)-d*sin(angle),r*sin(angle)+d*cos(angle),
+        .04*sin(v*Math.PI),k+1,cream,.67);
+    }
+    if (u < .32) {
+      const r = u < .22 ? .84 : u < .29 ? .79 : .31;
+      return point(r*cos(TAU*v),r*sin(TAU*v),0,0,gold,.74);
+    }
+    const inner = u < .61, a = angle+(inner ? TAU/16 : 0);
+    const b = a+TAU*(inner ? 3 : 2)/8, r = inner ? .57 : .74;
+    return point(r*(cos(a)*(1-v)+cos(b)*v),r*(sin(a)*(1-v)+sin(b)*v),
+      .085*sin(v*TAU),0,inner ? gold : white);
+  }
+  const num = raster(900,660,g => {
+    g.textAlign='center'; g.textBaseline='middle'; g.font='700 560px "Open Sans"';
+    g.fillText('15',450,330);
+  });
+  function fifteen(){
+    const [x,y,z] = sample(num,1.54,1.06,.32);
+    const face = random()<.61;
+    return point(x,y,face ? .16 : z,0,face ? white : gold);
+  }
+  const models = [() => mark(), fields, architecture, hall, voice, sound, syntax,
+    book, () => word(false), () => word(true), khatam, fifteen];
 
   // ---------- program ----------
   function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader'); return s; }
@@ -375,134 +579,208 @@ async function start() {
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || 'link');
   gl.useProgram(prog);
 
-  const rand = new Float32Array(N * 4), neb = new Float32Array(N * 3), glyph = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    for (let k = 0; k < 4; k++) rand[i * 4 + k] = Math.random();
-    const u = Math.random(), v = Math.random(), r = Math.cbrt(Math.random()), th = u * Math.PI * 2, ph = Math.acos(2 * v - 1);
-    neb[i * 3] = r * Math.sin(ph) * Math.cos(th); neb[i * 3 + 1] = r * Math.sin(ph) * Math.sin(th); neb[i * 3 + 2] = r * Math.cos(ph);
-    glyph[i] = Math.random() * GLYPHS.length | 0;
-  }
+  // Cache interleaved geometry on the GPU. Only the two active models are bound.
   const buffers = [];
-  function attr(name, data, size) {
-    const loc = gl.getAttribLocation(prog, name); if (loc < 0) return;
-    const b = gl.createBuffer(); buffers.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+  function upload(data) {
+    const buffer = gl.createBuffer();
+    buffers.push(buffer);
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+    return buffer;
   }
-  attr('aLogo', fillAttr(logo, 4, .12, r => r > 200 ? 0 : r > 130 ? 1 : 2), 4);
-  const TW = towerModel(); attr('aTower', TW.P, 4); attr('aTowerN', TW.Nn, 3);
-  attr('aTree', fillAttr(tree, 3, .1), 3);
-  attr('aOrb', orbAttr(), 3);
-  attr('aIPA', fillAttr(ipa, 3, .1), 3);
-  attr('aBook', fillAttr(book, 3, .05), 3);
-  attr('aEn', fillAttr(en, 3, .12), 3);
-  attr('aAr', fillAttr(ar, 3, .12), 3);
-  attr('aStar', fillAttr(star, 3, .08), 3);
-  attr('aNum', fillAttr(num, 3, .28), 3);
-  attr('aNeb', neb, 3);
-  attr('aRand', rand, 4);
-  attr('aGlyph', glyph, 1);
-
+  const cache = [];
+  function model(id){
+    if (!cache[id]){
+      const pts = Array.from({length:N},(_,i) => models[id](i));
+      match(pts);
+      const packed = new Float32Array(N*8);
+      pts.forEach((p,i) => packed.set(p,8*i));
+      cache[id] = upload(packed);
+    }
+    return cache[id];
+  }
+  function bind(name,buffer,stride,offset=0){
+    const index = gl.getAttribLocation(prog,name);
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.enableVertexAttribArray(index);
+    gl.vertexAttribPointer(index,4,gl.FLOAT,false,stride,offset);
+  }
+  const noise = new Float32Array(N*4);
+  for (let i=0; i<N; i++){
+    noise.set([random(),random(),random(),Math.floor(random()*GLYPHS.length)],4*i);
+  }
+  bind('aRand',upload(noise),16);
   const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   const loc = {};
-  ['uMV', 'uP', 'uTime', 'uFrom', 'uTo', 'uMix', 'uDpr', 'uSize', 'uIntro', 'uShow', 'uDim', 'uView', 'uMouse', 'uRipple',
-   'uLogo', 'uTower', 'uBook', 'uEn', 'uAr', 'uStar', 'uNum', 'uBox', 'uTree', 'uIPA', 'uOrb', 'uPortal', 'uPortalT', 'uPortalV', 'uAtlas'].forEach(n => { loc[n] = gl.getUniformLocation(prog, n); });
-  gl.uniform1i(loc.uAtlas, 0); gl.uniform1f(loc.uDpr, dpr); gl.uniform1f(loc.uSize, small ? 2.3 : 2.6);
-  gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.clearColor(0, 0, 0, 0);
-
-  // ---------- layout ----------
-  const FOV = 35, CAMZ = 12;
-  let visW = 10, visH = 6, portrait = false, proj;
-  const v3 = (n, a) => gl.uniform3f(loc[n], a[0], a[1], a[2]);
-  const fit = (shape, boxW, boxH, x, y) => [x, y, Math.min(boxW / shape.aspect, boxH)];
-  function layout() {
-    const w = stageEl.clientWidth || innerWidth, h = stageEl.clientHeight || innerHeight;
-    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    proj = perspective(FOV, w / h, .1, 100); gl.uniformMatrix4fv(loc.uP, false, proj);
-    visH = 2 * CAMZ * Math.tan(FOV * Math.PI / 360); visW = visH * w / h;
-    portrait = w < 820 || w / h < 1.05;
-    gl.uniform2f(loc.uView, visW, visH);
-    // landscape: the shapes sit in the right half, beside the words; portrait: in the top third, above them
-    // phones: the shapes fill the band between the header and the words (see .home .hero in site.css)
-    const bx = portrait ? 0 : visW * .27, by = portrait ? visH * .27 : visH * .02;
-    const bw = portrait ? visW * .8 : Math.min(visW * .3, 8.5), bh = visH * (portrait ? .2 : .38);
-    v3('uLogo', portrait ? [0, by, Math.min(bh * .95, visW * .45)] : [bx, by, Math.min(visH * .5, visW * .28)]);
-    gl.uniform1f(loc.uDim, portrait ? .6 : 1);
-    v3('uTower', [bx, by - (portrait ? 0 : visH * .03), bh * (portrait ? 1.2 : 1.35)]);
-    v3('uTree', fit(tree, bw, bh * .85, bx, by));
-    v3('uOrb', portrait ? [0, by, Math.min(visW * .96 / 2.45, bh / 1.55)] : [visW * .25, by, Math.min(visW * .44 / 2.5, bh / 1.45)]);
-    v3('uIPA', fit(ipa, bw * .85, bh * .7, bx, by));
-    v3('uBook', [bx, by, Math.min(bw / 2.3, bh / 1.3)]);
-    // the portal: the words either side of the ring (stacked on phones)
-    if (portrait) { v3('uEn', fit(en, bw * .9, bh * .32, bx, by + bh * .42)); v3('uAr', fit(ar, bw * .7, bh * .4, bx, by - bh * .4)); v3('uPortal', [bx, by, bw * .3]); gl.uniform1f(loc.uPortalV, 1); }
-    else { v3('uEn', fit(en, bw * .5, bh * .32, bx - bw * .36, by)); v3('uAr', fit(ar, bw * .34, bh * .5, bx + bw * .4, by)); v3('uPortal', [bx + bw * .02, by, bh * .3]); gl.uniform1f(loc.uPortalV, 0); }
-    v3('uStar', [bx, by, Math.min(bw, bh) * .95]);
-    v3('uNum', fit(num, bw, bh * .9, bx, by));
-    v3('uBox', [bx, by, Math.min(bw * .42, bh * .72)]);
+  for (const name of ['uScale','uSize','uTime','uScene','uPrev','uAge','uLast','uMix','uIntro','uDpr','uMouse','uRipple']){
+    loc[name] = gl.getUniformLocation(prog,name);
+  }
+  gl.uniform1f(loc.uDpr,dpr);
+  const labels = document.createElement('canvas');
+  stageEl.append(labels);
+  const ctx = labels.getContext('2d');
+  let w,h,unit;
+  function layout(){
+    w = stageEl.clientWidth || 1; h = stageEl.clientHeight || 1;
+    unit = Math.min(w*.47,h*.487);
+    canvas.width = labels.width = Math.round(w*dpr);
+    canvas.height = labels.height = Math.round(h*dpr);
+    gl.viewport(0,0,canvas.width,canvas.height);
+    gl.uniform2f(loc.uScale,2*unit/w,2*unit/h);
+    gl.uniform1f(loc.uSize,Math.min(3.45,Math.max(1.48,unit*.0125)*Math.sqrt(16000/N)));
+    ctx.setTransform(dpr,0,0,dpr,canvas.width/2,canvas.height/2);
+    ctx.textBaseline='middle'; ctx.textAlign='center';
+  }
+  const ease = t => { t = Math.max(0,Math.min(1,t)); return t*t*(3-2*t); };
+  function label(text,x,y,size,opacity,color='#fff'){
+    if (opacity<=0) return;
+    ctx.globalAlpha=opacity;
+    ctx.font='600 '+size+'px "Open Sans",sans-serif';
+    ctx.fillStyle=color;
+    ctx.fillText(text,x*unit,-y*unit);
+  }
+  function overlay(id,age,opacity){
+    const size = Math.max(11,Math.min(19,unit*.075));
+    const brass = '#ffda86';
+    if (id===1){
+      ['Language','Linguistics','Literature','Translation','Education'].forEach((name,i) => {
+        const a = i*TAU/5;
+        const x = sin(a)*(i===1 || i===4 ? .72 : .55);
+        const y = cos(a)*.82+(i===1 || i===4 ? .13 : 0);
+        label(name,x,y,size,opacity*ease((age-1.12-i*.085)/.55));
+      });
+    } else if (id===4){
+      ['ŋ','ð','æ','ə','ɔ','ɛ','ʃ'].forEach((ch,i) => {
+        label(ch,(i-3)*.26,.085*sin(age*1.6+i)+.72,size*1.36,
+          opacity*ease((age-.56-i*.09)/.4),i===3 ? brass : '#fff');
+      });
+    } else if (id===6){
+      levels.forEach(([xs,y,words],k) => xs.forEach((x,i) => {
+        const open = ease((age-1.34)/1.2);
+        const alpha = ease((age-(k ? 1.52+k*.35 : .62+i*.11))/.44);
+        label(words[i],x*(.9+.1*open),k ? y : -.58*open,
+          k ? size : Math.min(size*1.08,w*.033),opacity*alpha,k ? brass : '#fff');
+      }));
+    } else if (id===9){
+      // the ring opens while the letters cross it and closes as لغة settles
+      const aperture = ease((age-.15)/.75)*(1-ease((age-1.95)/.85));
+      if (aperture<=0) return;
+      ctx.save();
+      ctx.globalAlpha=.7*aperture*opacity;
+      ctx.scale(unit*(.86+.14*aperture),unit*(.86+.14*aperture));
+      ctx.rotate(-age*.3);
+      ctx.lineWidth=1.1/unit;
+      ctx.strokeStyle=brass;
+      for (let i=0;i<8;i++){
+        ctx.rotate(TAU/8);
+        ctx.beginPath();
+        ctx.moveTo(.74,0); ctx.lineTo(.5,.21); ctx.lineTo(.32,0); ctx.lineTo(.5,-.21);
+        ctx.closePath(); ctx.stroke();
+      }
+      for (const radius of [.3,.75,.78]){
+        ctx.beginPath(); ctx.arc(0,0,radius,0,TAU); ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
-  // ---------- chapters ----------
-  let from = 0, to = 0, mix = 1, chap = 0, nextAt = CHAPTERS[0].hold + 1.2, running = true;
-  let portalAt = -99;
-  function go(i) { const c = CHAPTERS[i]; from = mix < .5 ? from : to; to = c.s; mix = 0; chap = i; nextAt = time + c.hold + 1.6; if (c.s === 6) portalAt = time; }
-  if (hero && 'IntersectionObserver' in window) new IntersectionObserver(es => { running = es[0].isIntersecting; }, { threshold: .02 }).observe(hero);
-
-  // ---------- pointer ----------
-  let mx = 0, my = 0, mStr = 0, lastMove = 0, rot = [0, 0], time = 0;
-  const ripple = [0, 0, -99];
-  addEventListener('pointermove', e => {
-    if (e.pointerType === 'touch') return;
-    const r = stageEl.getBoundingClientRect(); mx = ((e.clientX - r.left) / r.width) * 2 - 1; my = -((e.clientY - r.top) / r.height) * 2 + 1; lastMove = performance.now();
-  }, { passive: true });
-  addEventListener('pointerdown', e => {
-    if (e.target.closest('a,button,input,textarea,select,label,summary')) return;
-    const r = stageEl.getBoundingClientRect(); if (e.clientY > r.bottom) return;
-    ripple[0] = ((e.clientX - r.left) / r.width * 2 - 1) * visW / 2; ripple[1] = (-((e.clientY - r.top) / r.height) * 2 + 1) * visH / 2; ripple[2] = time;
-  }, { passive: true });
-
-  let resizeT = 0, laidW = innerWidth, laidH = innerHeight;
-  addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (innerWidth === laidW && Math.abs(innerHeight - laidH) / laidH < .2) return; laidW = innerWidth; laidH = innerHeight; layout(); }, 120); });
+  const photos = document.querySelectorAll('.hero-photos i');
+  const mouse = [0,0,0], target = [0,0], ripple = [0,0,-99];
+  let time=0, age=0, current=0, previous=0, lastAge=0, intro=true;
+  let raf, running=true, stopped=false, lastMove=-99;
+  const events = new AbortController();
+  const passive = {passive:true,signal:events.signal};
+  function pointer(e,out){
+    const rect=stageEl.getBoundingClientRect();
+    if (e.clientX<rect.left || e.clientX>rect.right || e.clientY<rect.top || e.clientY>rect.bottom) return false;
+    out[0]=(e.clientX-rect.left-w/2)/unit;
+    out[1]=(rect.top+h/2-e.clientY)/unit;
+    return true;
+  }
+  addEventListener('pointermove',e=>{
+    if (e.pointerType!=='touch' && pointer(e,target)) lastMove=time;
+  },passive);
+  addEventListener('pointerdown',e=>{
+    if (!e.target.closest('a,button,input,textarea,select,label,summary') && pointer(e,ripple)) ripple[2]=time;
+  },passive);
   layout();
-  if ('ResizeObserver' in window) { let lw = 0, lh = 0; new ResizeObserver(() => { const w = stageEl.clientWidth, h = stageEl.clientHeight; if (Math.abs(w - lw) > 2 || Math.abs(h - lh) / Math.max(1, lh) > .2) { lw = w; lh = h; layout(); } }).observe(stageEl); }
-  root.classList.add('gl-on');
-  if (/[?&]debug/.test(location.search)) window.__hero = { gl, N, go, get chapter() { return chap; } };
-
-  // ---------- loop ----------
-  const t0 = performance.now();
-  let prev = t0, raf = 0, intro = 0, show = 0, lost = false;
-  let showOn = !root.classList.contains('splashing'), gatherOn = showOn;
-  addEventListener('sclllt:swirl', () => { showOn = true; });
-  addEventListener('sclllt:gather', () => { showOn = gatherOn = true; });
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; cancelAnimationFrame(raf); noGL(); });
-  function frame(now) {
-    raf = requestAnimationFrame(frame);
-    if (lost || document.hidden || !running) { prev = now; return; }
-    const dt = Math.min(.05, (now - prev) / 1000); prev = now;
-    if (!root.classList.contains('splashing')) showOn = gatherOn = true;
-    if (showOn) show = Math.min(1, show + dt * .7);
-    if (gatherOn) intro = Math.min(1, intro + dt * .62);
-    time = (now - t0) / 1000;
-    if (intro >= 1 && time > nextAt) go((chap + 1) % CHAPTERS.length);
-    mix = Math.min(1, mix + dt * .5);
-    const moving = now - lastMove < 1200 ? 1 : 0;
-    mStr += (moving - mStr) * Math.min(1, dt * 3);
-    rot[1] += (mx * .12 - rot[1]) * dt * 2; rot[0] += (-my * .07 - rot[0]) * dt * 2;
-    gl.uniform1f(loc.uIntro, intro); gl.uniform1f(loc.uShow, show * show * (3 - 2 * show));
-    gl.uniform1f(loc.uFrom, from); gl.uniform1f(loc.uTo, to); gl.uniform1f(loc.uMix, mix); gl.uniform1f(loc.uTime, time); gl.uniform1f(loc.uPortalT, time - portalAt);
-    gl.uniform3f(loc.uMouse, mx * visW / 2, my * visH / 2, mStr); v3('uRipple', ripple);
-    gl.uniformMatrix4fv(loc.uMV, false, modelView(rot[0], rot[1], CAMZ));
-    gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.POINTS, 0, N);
+  const resize = typeof ResizeObserver==='function' ? new ResizeObserver(layout) : null;
+  resize?.observe(stageEl);
+  addEventListener('resize',layout,passive);
+  let prevTime;
+  const visibility = typeof IntersectionObserver==='function' ? new IntersectionObserver(entries=>{
+    running=entries[0].isIntersecting;
+    prevTime=undefined;
+  }) : null;
+  visibility?.observe(stageEl);
+  function activate(){
+    const a=model(previous), b=model(current);
+    bind('aFrom',a,32); bind('aInk',a,32,16);
+    bind('aTo',b,32); bind('bInk',b,32,16);
+    gl.uniform1f(loc.uPrev,previous);
+    gl.uniform1f(loc.uScene,current);
+    photos.forEach((el,i)=>el.classList.toggle('hero-current',i===CHAPTERS[current].photo));
+    // Prepare the next shape between frames, away from the actual cut.
+    const next=(current+1)%CHAPTERS.length;
+    if(!cache[next]){
+      const warm=()=>{ if(!stopped) model(next); };
+      if(window.requestIdleCallback) window.requestIdleCallback(warm,{timeout:950});
+      else setTimeout(warm,240);
+    }
   }
-  raf = requestAnimationFrame(frame);
-
-  window.SCLLLT_stopScene = () => {
+  function go(id,offset=0){
+    if (!Number.isInteger(id) || !CHAPTERS[id]) return;
+    previous=current; lastAge=age; current=id; age=offset; intro=false;
+    activate();
+  }
+  if (new URLSearchParams(location.search).has('debug')){
+    window.__hero={gl,N,go,get chapter(){return current;}};
+  }
+  activate();
+  root.classList.add('gl-on');
+  function frame(now){
+    if (stopped) return;
+    raf=requestAnimationFrame(frame);
+    const dt=prevTime===undefined ? 0 : Math.min(.1,(now-prevTime)/1000);
+    prevTime=now;
+    if(document.hidden || !running) return;
+    time+=dt; age+=dt*PLAYBACK_RATE;
+    const duration=CHAPTERS[current].arrive+CHAPTERS[current].hold;
+    if(age>=duration) go((current+1)%CHAPTERS.length,age-duration);
+    const mix=Math.min(1,age/CHAPTERS[current].arrive);
+    // Ease the disturbance across the surface even with a fast mouse.
+    const follow=1-Math.exp(-9*dt);
+    mouse[0]+=(target[0]-mouse[0])*follow;
+    mouse[1]+=(target[1]-mouse[1])*follow;
+    mouse[2]+=((time-lastMove<.85 ? 1 : 0)-mouse[2])*(1-Math.exp(-4*dt));
+    gl.uniform3fv(loc.uMouse,mouse);
+    gl.uniform3fv(loc.uRipple,ripple);
+    gl.uniform1f(loc.uIntro,intro ? 1 : 0);
+    gl.uniform1f(loc.uTime,time);
+    gl.uniform1f(loc.uAge,age);
+    gl.uniform1f(loc.uLast,lastAge+age);
+    gl.uniform1f(loc.uMix,mix);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.POINTS,0,N);
+    ctx.clearRect(-w/2,-h/2,w,h);
+    if(mix<1 && !intro) overlay(previous,lastAge+age,1-ease(mix*2.6));
+    overlay(current,age,1);
+  }
+  raf=requestAnimationFrame(frame);
+  function stop(){
+    stopped=true;
     cancelAnimationFrame(raf);
-    buffers.forEach(b => gl.deleteBuffer(b)); gl.deleteTexture(tex); gl.deleteProgram(prog);
-    const ext = gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext();
-    lost = true; noGL();
-  };
+    events.abort(); resize?.disconnect(); visibility?.disconnect();
+    buffers.forEach(b=>gl.deleteBuffer(b)); gl.deleteTexture(tex); gl.deleteProgram(prog);
+    noGL();
+  }
+  canvas.addEventListener('webglcontextlost',stop,{once:true});
+  window.SCLLLT_stopScene=stop;
 }

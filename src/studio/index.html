@@ -17,25 +17,30 @@
     <svg viewBox="0 0 284 344" width="22" height="27" aria-hidden="true"><path d="M16,91 A166,166 0 0 1 182,257 L16,257 Z" fill="#90BEDF"/><path d="M100,257 L182,257 A82,83 0 0 1 100,340 Z" fill="#3E7EAA"/><path d="M108,90 L189,16 L268,90 Q204,149 180,212 Q168,139 108,90 Z" fill="#0B2232"/></svg>
     <span><b>SCLLLT<i>15</i></b> Studio</span>
   </a>
-  <nav class="tabs" role="tablist" aria-label="Kind of project">
-    <button role="tab" id="tab-static" data-kind="static"><span>Static Studio</span><small>Posters, posts, badges</small><em class="count"></em></button>
-    <button role="tab" id="tab-animated" data-kind="animated"><span>Motion Studio</span><small>Reels, Stories, landscape videos</small><em class="count"></em></button>
-  </nav>
   <div class="grow"></div>
   <button class="btn gold" id="btn-new">New design</button>
 </header>
 
 <main class="wrap">
-  <section class="hello" id="hello"></section>
-  <div class="bar">
-    <input id="q" type="search" placeholder="Search your projects" aria-label="Search your projects" autocomplete="off">
+  <section class="hello">
+    <h1>Design studio</h1>
+    <p>Posters, posts, Stories, badges, certificates and signs for SCLLLT15. Your designs are saved in this browser.</p>
+  </section>
+  <h2 class="sec" id="mine-head">Your designs</h2>
+  <div class="bar" id="bar">
+    <input id="q" type="search" placeholder="Search your designs" aria-label="Search your designs" autocomplete="off">
     <select id="sort" aria-label="Order"><option value="updated">Last edited</option><option value="name">Name</option><option value="created">Newest</option></select>
     <div class="grow"></div>
     <button class="btn ghost" id="btn-import" title="Open a backup file (.sclllt.json)">Open a backup</button>
     <button class="btn ghost" id="btn-backup" title="Download every project as one file">Back up all</button>
   </div>
   <section class="grid" id="grid" aria-live="polite"></section>
-  <section id="starts"></section>
+  <section id="starts" aria-labelledby="starts-head">
+    <h2 class="sec" id="starts-head">Start from a layout</h2>
+    <div class="chips" id="chips" role="toolbar" aria-label="Kind of layout"></div>
+    <div class="starts" id="start-grid"></div>
+  </section>
+  <p class="old" id="old" hidden></p>
   <p class="foot" id="foot"></p>
 </main>
 
@@ -51,11 +56,6 @@
 <script src="shared/js/templates.js"></script>
 <script src="shared/js/io.js"></script>
 <script src="shared/js/ui.js"></script>
-<script src="animated/js/motion.js"></script>
-<script src="animated/js/gl.js"></script>
-<script src="animated/js/kinetic.js"></script>
-<script src="animated/js/render.js"></script>
-<script src="animated/js/director.js"></script>
 <script src="library.js"></script>
 </body>
 </html>

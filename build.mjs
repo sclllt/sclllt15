@@ -214,7 +214,7 @@ writeFileSync(join(OUT, 'data/site.json'), JSON.stringify(publicSite, null, 2));
 writeFileSync(join(OUT, 'data/programme.json'), JSON.stringify(programme, null, 2));
 writeFileSync(join(OUT, 'assets/js/search-index.js'), `window.SEARCH_INDEX=${cleanLinks(scriptJson(searchIndex))};\n`);
 
-// the private design studio at /studio/ (library), /studio/static/ (stills) and /studio/animated/ (videos), sharing
+// the private design studio at /studio/ (library) and /studio/static/ (the studio), sharing
 // /studio/shared/: copied as it is (its scripts are not wrapped), with this build's conference facts.
 // It is not in the menus, the search index or the sitemap, and its page carries a noindex tag.
 if (existsSync(join(SRC, 'studio'))) {
@@ -227,9 +227,11 @@ if (existsSync(join(SRC, 'studio'))) {
     const list = Object.entries(JSON.parse(readFileSync(photoMeta, 'utf8'))).map(([id, m]) => ({ id: 'photo:' + id, name: id, ...m }));
     writeFileSync(join(OUT, 'studio/shared/js/photos.js'), `/* written by build.mjs from shared/photos/photos.json */\n(function (G) { const SCL = G.SCL = G.SCL || {}; SCL.ASSETS = SCL.ASSETS || {};\n  const base = new URL('../photos/', document.currentScript.src).href;\n  SCL.PHOTOS = ${scriptJson(list)}.map(p => ({ ...p, src: base + p.name + '.webp', thumb: base + p.name + '-600.webp' }));\n  for (const p of SCL.PHOTOS) SCL.ASSETS[p.id] = p.src;\n  SCL.photoInfo = id => SCL.PHOTOS.find(p => p.id === id);\n})(window);\n`);
   }
-  // the animation studio used to live at /animation-studio/: keep that address working
-  mkdirSync(join(OUT, 'animation-studio'), { recursive: true });
-  writeFileSync(join(OUT, 'animation-studio/index.html'), redirectPage('../studio/animated/', 'SCLLLT15 Motion').replace('<meta name="robots" content="noindex">', '<meta name="robots" content="noindex, nofollow">'));
+  // the motion studio is retired (kept outside the site as a zip): its old addresses lead to the library
+  for (const [dir, to] of [['studio/animated', '../'], ['animation-studio', '../studio/']]) {
+    mkdirSync(join(OUT, dir), { recursive: true });
+    writeFileSync(join(OUT, dir, 'index.html'), redirectPage(to, 'SCLLLT15 Studio').replace('<meta name="robots" content="noindex">', '<meta name="robots" content="noindex, nofollow">'));
+  }
 }
 for (const f of ['photos.json', 'README.txt']) rmSync(join(OUT, 'assets/img/photos', f), { force: true });
 

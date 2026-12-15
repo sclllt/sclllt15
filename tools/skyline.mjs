@@ -69,6 +69,29 @@ function palm(r, x, H, h, s) {
   return parts;
 }
 
+
+/* Shorten a path for the page: drop repeated points, and write straight runs as H and V. The shape is the same. */
+function tight(d) {
+  const ARGS = { M: 2, L: 2, H: 1, V: 1, Q: 4, C: 6, Z: 0, h: 1, v: 1, a: 7 };
+  let out = '', px = 0, py = 0, sx = 0, sy = 0;
+  for (const [, c, args] of d.matchAll(/([A-Za-z])([^A-Za-z]*)/g)) {
+    const n = args.trim().split(/[\s,]+/).filter(Boolean).map(Number);
+    if (!(c in ARGS) || n.length !== ARGS[c]) return d;   // anything unexpected: keep the path as drawn
+    if (c === 'L' || c === 'H' || c === 'V') {
+      const x = c === 'V' ? px : n[0], y = c === 'H' ? py : c === 'V' ? n[0] : n[1];
+      if (x !== px || y !== py) out += y === py ? `H${x}` : x === px ? `V${y}` : `L${x},${y}`;
+      px = x; py = y; continue;
+    }
+    out += c + (c === 'Z' ? '' : args.trim());
+    if (c === 'M') { px = sx = n[0]; py = sy = n[1]; }
+    else if (c === 'Q' || c === 'C') { px = n[n.length - 2]; py = n[n.length - 1]; }
+    else if (c === 'h') px += n[0]; else if (c === 'v') py += n[0];
+    else if (c === 'a') { px += n[5]; py += n[6]; }
+    else if (c === 'Z') { px = sx; py = sy; }
+  }
+  return out;
+}
+
 export function skyline(seed, o = {}) {
   const W = o.width || 2400, H = o.height || 120, s = o.scale || 1.15, r = rng(seed);
   const back = buildings(rng(seed + ':back'), W, H, s * 1.08, 1.25), front = buildings(r, W, H, s, 0.8);
@@ -79,6 +102,6 @@ export function skyline(seed, o = {}) {
     for (let j = 0; j < k; j++) palms.push(...palm(r, x + j * (16 + r() * 14) * s, H, (58 + r() * 40) * s, s));
   }
   return `<svg class="skyline" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">` +
-    `<path d="${back}" fill="currentColor" fill-rule="evenodd" opacity=".38"/>` +
-    `<path d="${front}" fill="currentColor" fill-rule="evenodd"/><g fill="currentColor">${palms.map(p => `<path d="${p}"/>`).join('')}</g></svg>`;
+    `<path d="${tight(back)}" fill="currentColor" fill-rule="evenodd" opacity=".38"/>` +
+    `<path d="${tight(front)}" fill="currentColor" fill-rule="evenodd"/><g fill="currentColor">${palms.map(p => `<path d="${tight(p)}"/>`).join('')}</g></svg>`;
 }

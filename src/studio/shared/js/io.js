@@ -87,9 +87,9 @@
   };
   IO.slug = s => String(s || 'design').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\w؀-ۿ]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'design';
 
-  /* saved projects (IndexedDB), with a localStorage fallback for very old browsers. One store holds the
-     projects of both studios: kind 'static' (the still studio; older records have no kind) or 'animated'.
-     A second store, media, keeps people's own music so it is there on their next visit. */
+  /* saved projects (IndexedDB), with a localStorage fallback for very old browsers. Projects have kind
+     'static' (older records have no kind); 'animated' records come from the retired motion studio and are only
+     offered as a backup. The media store held that studio's music and is kept so those backups stay whole. */
   const DB = 'scllt15-studio', STORE = 'designs', MEDIA = 'media';
   let dbp = null;
   function db() {

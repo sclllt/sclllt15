@@ -122,7 +122,10 @@
       const v = { d: Math.floor(s / 86400), h: Math.floor(s % 86400 / 3600), m: Math.floor(s % 3600 / 60), s: s % 60 };
       $$('[data-u]', box).forEach(b => {
         const t = b.dataset.u === 'd' ? String(v.d) : pad(v[b.dataset.u]);
-        if (b.textContent !== t) b.textContent = t;
+        if (b.textContent !== t) {
+          const first = !b.dataset.shown; b.dataset.shown = '1'; b.textContent = t;
+          if (!first) { b.classList.remove('roll'); void b.offsetWidth; b.classList.add('roll'); }
+        }
       });
     });
     $$('[data-days]').forEach(b => {

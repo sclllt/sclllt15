@@ -38,7 +38,7 @@
     }
   ],
   "departmentShort": "English and Translation",
-  "_siteUrlNote": "Set this to the live address (for example https://sclllt.squ.edu.om) before publishing. It fills canonical links, the social preview image, the sitemap and robots.txt. Leave empty while previewing.",
+  "_siteUrlNote": "TO DO before launch: confirm the live address (now a GitHub Pages address) and set it here; it fills canonical links, the social preview image, the event data, sitemap.xml and robots.txt. Empty blocks indexing. Checklist: docs/TODO-LAUNCH-SEO.md.",
   "_instagramNote": "Confirm the Instagram handle before publishing.",
   "timelineStart": "2026-12-05",
   "_timelineStartNote": "Where the home page timeline begins (the day the call for papers went out). The filled line runs from here to the conference."

@@ -6,16 +6,11 @@ Everything runs in the browser on your computer. Photos you add are not uploaded
 
 ## Open it
 
-- Run `npm run dev` in the website folder, then open `http://localhost:8080/studio/` (the library) and pick Static (or use the "Design studio" link in the footer).
+- Run `npm run dev` in the website folder, then open `http://localhost:8080/studio/` (the library) (or use the "Design studio" link in the footer).
 - You need Node.js 18 or newer (the LTS version from nodejs.org). Nothing else to install.
 - Opening the file straight from the folder also works, but the browser then blocks the fonts, so use `npm run dev`.
 
 On the website it lives at `/studio/static/`, reached from the library at `/studio/`, linked only from the footer, with a `noindex` tag. The source is `src/studio/`; see `AGENTS.md` in the root.
-
-## Videos
-
-The **Motion** button at the top opens the animation studio, which turns these same layouts into Reels,
-Stories and hall-screen loops with music. See `docs/ANIMATION-STUDIO.md`.
 
 ## What it makes
 

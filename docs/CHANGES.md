@@ -1,3 +1,18 @@
+# Open Sans, calmer type, a smoother translation scene, and a still-only studio (December 2026)
+
+- **Type:** Open Sans for all Latin text, Noto Sans Arabic for Arabic (subset, 135 KB instead of 166 KB),
+  Rakkas only in the home animation. Fraunces, Amiri, Google Sans, Readex and the Latin Noto files are gone.
+- **No italics, no accent-coloured words** inside headings or sentences; only SCLLLT / 15 keeps two colours.
+- **Home animation, language → لغة:** each letter follows one smooth curve through the brass ring (English leaves
+  left to right, Arabic lands right to left, with a glint as each letter lands); no more blink or ring pop.
+- **Motion:** the page title glides between pages (View Transitions), reveals are scroll-driven in CSS where
+  supported, countdown digits roll, the battlements build in from the left. All of it stops for reduced motion.
+- **Lighter pages:** the skyline SVG is written with H/V runs (home page HTML 81 KB → 59 KB); the hero and closing
+  photos are recompressed at 1600 px (a 184 KB tower photo now loads as 71 KB) and shown more strongly.
+- **Studio:** the motion studio is retired (kept outside the repository as `SCLLLT15-motion-studio.zip`); the
+  library is still-only, with a layout picker by category. Old addresses redirect to it.
+- **Launch:** `docs/TODO-LAUNCH-SEO.md` lists what to do for the live address, sitemap and Search Console.
+
 # A new motion studio: a wizard, real music remixed to the picture, and the GPU (December 2026)
 
 - **Wizard:** what the video is for (ten purposes), shape and length, words and photos (already

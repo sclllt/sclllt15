@@ -1,4 +1,4 @@
-# Credits for photos, music and sound
+# Credits for photos and fonts
 
 Everything below was checked against its source on 14 December 2026.
 
@@ -40,57 +40,8 @@ The hero background also uses the SCLLLT 14 courtyard and hall photos and the co
 | SQU from the air, the clock tower and palm groves (dehazed; About page and home background) | Andy Mabbett | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Muscat_from_the_air_-_2024-10-25_-_Andy_Mabbett_-_06.jpg |
 | The university mosque (lower part) | Dima Talal | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:SQU_mosque.jpg |
 
-## Music (animation studio)
-
-Real recordings, loudness-matched to -14 LUFS and mapped for remixing by `tools/music/analyze.py`. Full credit lines: `docs/STUDIO-CREDITS.md`.
-
-| Track | Composer | Licence | Source |
-|---|---|---|---|
-| Achievement | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/achievement/ |
-| Heroic Demise | Matthew Pablo | CC BY 3.0 | https://opengameart.org/content/heroic-demise-updated-version |
-| Battle Theme A | cynicmusic | CC0 | https://opengameart.org/content/battle-theme-a |
-| Five Armies | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Heroic Age | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Clash Defiant | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Unholy Knight | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Strength of the Titans | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Lord of the Land | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Before The Storm | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/before-the-storm/ |
-| Electrorchestra | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/electrorchestra/ |
-| Volatile Reaction | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Exciting Trailer | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Around The Globe | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/around-the-globe/ |
-| Inspired | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Fanfare for Space | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Ascending the Vale | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Crossing the Chasm | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Wholesome | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Better Times | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/better-times/ |
-| Long Road Ahead B | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Truth of the Legend | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Sandstorm | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/sandstorm/ |
-| The Desert | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/the-desert/ |
-| Return of the Mummy | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Hidden Wonders | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Mystery Bazaar | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Shifting Sands of Ma-Kali | HitCtrl | CC BY 3.0 | https://opengameart.org/content/shifting-sands-of-ma-kali |
-| Curse of the Scarab | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Desert City | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Chemical X | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/chemical-x/ |
-| Dance | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/dance/ |
-| Follow The Sun | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/follow-the-sun/ |
-| Raving Energy | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Realizer | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Rocket | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Fearless First | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-| Blue Hour | Alexander Nakarada | CC BY 4.0 | https://creatorchords.com/music/blue-hour/ |
-| Lightless Dawn | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/ |
-
-## Sound effects (animation studio)
-
-- Interface Sounds and Sci-fi Sounds by Kenney (kenney.nl), CC0, from OpenGameArt.org.
-- Swishes Sound Pack by artisticdude, CC0, from OpenGameArt.org. The whooshes are these swishes slowed and given a short echo.
-
 ## Fonts
+
+The site is set in [Open Sans](https://fonts.google.com/specimen/Open+Sans) (The Open Sans Project Authors) and Arabic in [Noto Sans Arabic](https://fonts.google.com/noto/specimen/Noto+Sans+Arabic) (The Noto Project Authors). The home animation uses [Rakkas](https://fonts.google.com/specimen/Rakkas) by Zeynep Akay for English and Arabic. The two local WOFF2 subsets share the licence in `src/assets/fonts/OFL-rakkas.txt`.
 
 All SIL Open Font License; licence texts in `src/assets/fonts/` and `src/studio/shared/fonts/licences/`.
