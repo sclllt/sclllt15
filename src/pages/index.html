@@ -1,8 +1,48 @@
-<!--meta {"title": "SCLLLT15 | Student Conference on Language, Linguistics, Literature & Translation", "description": "The 15th Student Conference on Language, Linguistics, Literature & Translation at Sultan Qaboos University, {{site.conferenceDate}}. Abstracts close {{site.deadlineLong}}.", "bodyClass": "home", "scripts": ["hero"]}-->
+<!--meta {"title": "SCLLLT15 | Student Conference on Language, Linguistics, Literature & Translation", "description": "The 15th Student Conference on Language, Linguistics, Literature & Translation at Sultan Qaboos University, {{site.conferenceDate}}. Abstracts close {{site.deadlineLong}}.", "bodyClass": "home", "scripts": ["splash", "hero"]}-->
+<div class="splash" id="splash" aria-hidden="true">
+  <div class="sp-inner">
+    <div class="sp-uni">
+      <div class="sp-crest">
+        <svg class="sp-ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="97" pathLength="1"/></svg>
+        <img src="assets/img/squ-crest.webp" alt="" width="480" height="600">
+      </div>
+      <p class="sp-uni-ar" lang="ar" dir="rtl">جامعة السلطان قابوس</p>
+      <p class="sp-uni-en">{{site.university}}</p>
+      <p class="sp-uni-sub">{{site.department}}</p>
+    </div>
+    <ol class="sp-acro">
+      <li><b>S</b><span>tudent</span></li>
+      <li><b>C</b><span>onference</span></li>
+      <li><b>L</b><span>anguage</span></li>
+      <li><b>L</b><span>inguistics</span></li>
+      <li><b>L</b><span>iterature</span></li>
+      <li><b>T</b><span>ranslation</span></li>
+    </ol>
+    <div class="sp-title">
+      <p class="sp-name"><span>SCLLLT</span><span class="sp-15">15</span></p>
+      <p class="sp-date">{{site.conferenceDate}} · {{site.college}}</p>
+    </div>
+  </div>
+  <div class="sp-progress"><i></i></div>
+  <button class="sp-skip" type="button">Skip intro</button>
+</div>
+<script>
+/* Whether the splash plays. Once per tab: a first visit in this browser gets the full splash, later visits a
+   short one. None with reduced motion, a link to a section, a page already scrolled, or ?splash=0.
+   ?splash=1 plays the full one again (a calm fade with reduced motion); the address is tidied at once. */
+(function(){var r=document.documentElement,again=/[?&]splash=1(&|$)/.test(location.search),s,seen;
+try{s=sessionStorage.getItem('sclllt-splash')}catch(e){}try{seen=localStorage.getItem('sclllt-seen')}catch(e){}
+var play=again||(!s&&!r.classList.contains('reduced')&&location.search.indexOf('splash=0')<0&&!location.hash&&!(window.scrollY>10));
+if(!play)return;r.classList.add('splashing');
+if(again){if(r.classList.contains('reduced'))r.classList.add('splash-calm');try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(e){}}
+else if(seen)r.classList.add('splash-short');
+try{sessionStorage.setItem('sclllt-splash','1');localStorage.setItem('sclllt-seen','1')}catch(e){}})();
+</script>
 <section class="hero" id="top" aria-labelledby="h-title">
   <x-hero-photos names="squ-tower,squ-aerial-bg,past-courtyard,venue-building"></x-hero-photos>
   <div class="stage" aria-hidden="true">
     <canvas></canvas>
+    <p class="stage-cap"></p>
     <svg class="fallback" viewBox="0 0 284 344"><path d="M16,91 A166,166 0 0 1 182,257 L16,257 Z" fill="#90BEDF"/><path d="M100,257 L182,257 A82,83 0 0 1 100,340 Z" fill="#3E7EAA"/><path d="M108,90 L189,16 L268,90 Q204,149 180,212 Q168,139 108,90 Z" fill="#fff"/></svg>
   </div>
   <div class="wrap hero-in">
