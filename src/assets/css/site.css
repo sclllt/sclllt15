@@ -911,11 +911,11 @@ html.menu-open .hdr{color:#fff}
 @media print{.phero{padding-bottom:20px}}
 
 /* The hero clock changes photos only between acts. */
-.hero-photos{position:absolute;inset:0;pointer-events:none;mix-blend-mode:luminosity;opacity:.72;mask:linear-gradient(90deg,transparent 6%,#000 69%)}
+.hero-photos{position:absolute;inset:0;pointer-events:none;mix-blend-mode:luminosity;opacity:.82;mask:linear-gradient(90deg,transparent 6%,#000 69%)}
 .hero-photos i{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity 2.6s ease}
 .gl-on .hero-photos .hero-current,html:not(.gl-on) .hero-photos i:first-child{opacity:1}
 .reduced .hero-photos i{transition:none}
-@media(max-width:820px),(max-aspect-ratio:21/20){.hero-photos{opacity:.52;mask:linear-gradient(180deg,transparent 8%,#000 70%)}}
+@media(max-width:820px),(max-aspect-ratio:21/20){.hero-photos{opacity:.6;mask:linear-gradient(180deg,transparent 8%,#000 70%)}}
 /* the closing call to action over a campus photo, darkened so the words stay clear */
 .cta.has-photo{background-size:cover;background-position:center 40%}
 .photo-credits{font-size:12px;line-height:1.5;color:rgba(201,220,234,.6);max-width:62ch;margin:28px auto 0}
