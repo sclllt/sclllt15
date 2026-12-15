@@ -166,6 +166,9 @@ async function start() {
     document.fonts.load('400 100px "Rakkas"', 'معنى')
   ]).catch(() => {});
   if (root.classList.contains('reduced')) return noGL();
+  // The scene prepares while the splash plays: give the browser its frames back between the heavy steps
+  // (drawing and reading back each shape, building the particles, compiling the shaders).
+  const breathe = () => new Promise(r => 'requestIdleCallback' in window ? requestIdleCallback(() => r(), { timeout: 120 }) : setTimeout(r, 16));
 
   // ---------- glyph atlas: 8 x 8 cells of 64 px ----------
   const GLYPHS = [...'abcdefghiklmnoprstuwy', ...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي', ...'əðŋæɔɛ&ʃ'];
@@ -215,6 +218,7 @@ async function start() {
     g.fillStyle = 'rgb(85,85,85)'; g.fill(new Path2D('M100,257 L182,257 A82,83 0 0 1 100,340 Z'));
     g.fillStyle = 'rgb(255,255,255)'; g.fill(new Path2D('M108,90 L189,16 L268,90 Q204,149 180,212 Q168,139 108,90 Z'));
   });
+  await breathe();
   const tree = raster(1100, 600, g => {
     const S = [550, 60], NP = [270, 200], VP = [830, 200], D = [140, 350], Nn = [400, 350], V = [700, 350], NP2 = [960, 350];
     g.lineWidth = 5;
@@ -229,6 +233,7 @@ async function start() {
     g.font = '600 50px "Open Sans", sans-serif';
     [['an', 140], ['idea', 400], ['finds', 700], ['language', 960]].forEach(([t, x]) => g.fillText(t, x, 548));
   });
+  await breathe();
   const book = raster(1240, 800, g => {
     const C = 620, TOP = 150, BOT = 660, W = 500;
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -288,16 +293,19 @@ async function start() {
     g.moveTo(C + 22, BOT + 26); g.bezierCurveTo(C + 36, BOT + 66, C + 24, BOT + 98, C + 44, BOT + 122);
     g.moveTo(C + 26, BOT + 128); g.lineTo(C + 33, BOT + 112); g.lineTo(C + 44, BOT + 122); g.stroke();
   });
+  await breathe();
   const en = raster(1600, 640, g => {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '400 300px "Rakkas", serif'; g.fillText('meaning', 800, 320);
   });
+  await breathe();
   const ar = raster(1300, 900, g => {
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
     g.font = '400 400px "Rakkas", "Noto Sans Arabic", sans-serif'; g.fillText('معنى', 650, 450);
   });
 
   // ---------- program ----------
+  await breathe();
   function shader(type, src) {
     const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader');
@@ -329,11 +337,14 @@ async function start() {
     gl.enableVertexAttribArray(at);
     gl.vertexAttribPointer(at, size, gl.FLOAT, false, 0, 0);
   }
+  await breathe();
   attr('aLogo', fillAttr(logo, 4, true), 4);
   attr('aTree', fillAttr(tree, 3), 3);
+  await breathe();
   attr('aBook', fillAttr(book, 3), 3);
   attr('aEn', fillAttr(en, 3), 3);
   attr('aAr', fillAttr(ar, 3), 3);
+  await breathe();
   attr('aNeb', neb, 3);
   attr('aRand', rand, 4);
   attr('aGlyph', glyph, 1);

@@ -1,7 +1,7 @@
 /* Home page: the opening splash (the first site's, brought back).
    Beat 1 (first visit only): the SQU crest inside a drawn gold ring, with the university's name.
-   Beat 2: S C L L L T rise one by one; on a first visit each opens into its word (Student, Conference,
-           Language, Linguistics, Literature, Translation) while the home scene's letters swirl in three
+   Beat 2: S C L L L T rise one by one into a column; on a first visit each then spells out its word, letter
+           by letter (Student, Conference, Language, Linguistics, Literature, Translation), while the home scene's letters swirl in three
            arms round the edges (hero.js, on the event sclllt:swirl).
    Beat 3: the words fold away, the six capitals fly into the big SCLLLT heading of the home page (a FLIP:
            each capital is measured, then moved and scaled onto the matching letter of the real heading),
@@ -102,13 +102,26 @@
       A(b, [{ opacity: 0, transform: 'translateY(.5em)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: s0 + i * 75, easing: EASE }));
     let fold = s0 + 900;                             // when the words fold away (short: when the flight starts)
     if (!short) {
-      words.forEach((w, i) =>
-        A(w, [{ opacity: 1, clipPath: 'inset(-.25em 100% -.25em 0)', transform: 'translateX(-.15em)' },
-              { opacity: 1, clipPath: 'inset(-.25em -.2em -.25em 0)', transform: 'none' }],
-          { duration: 800, delay: s0 + 350 + i * 95, easing: EASE }));
+      // the column of capitals rests a moment, then each one spells out the rest of its word, letter by letter,
+      // the next word starting while the one above is still being written
+      const spell = s0 + 1150, GAP = 210, CHAR = 30, IN = 420;
+      let last = spell;
+      words.forEach((w, i) => {
+        const text = w.textContent;
+        w.textContent = '';
+        w.style.clipPath = 'none'; w.style.opacity = '1';
+        [...text].forEach((ch, j) => {
+          const c = document.createElement('i');
+          c.className = 'sp-ch'; c.textContent = ch;
+          w.appendChild(c);
+          const delay = spell + i * GAP + j * CHAR;
+          A(c, [{ opacity: 0, transform: 'translateY(.28em)' }, { opacity: 1, transform: 'none' }], { duration: IN, delay, easing: EASE });
+          last = Math.max(last, delay + IN);
+        });
+      });
       const date = $('.sp-date', sp);
       A(date, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: s0 + 1000, easing: EASE });
-      fold = s0 + 350 + 5 * 95 + 800 + 450;          // every word open, then a short hold
+      fold = last + 520;                             // every word written, then a short hold
       words.forEach((w, i) =>
         A(w, [{ opacity: 1, clipPath: 'inset(-.25em -.2em -.25em 0)' }, { opacity: 0, clipPath: 'inset(-.25em 100% -.25em 0)' }],
           { duration: 520, delay: fold + (5 - i) * 35, easing: AWAY, fill: 'forwards' }));
