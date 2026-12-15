@@ -967,3 +967,6 @@ html.menu-open .hdr{color:#fff}
 main>section.band:not(.hero),.ftr{content-visibility:auto;contain-intrinsic-size:auto 900px}
 .hero-off .hero-photos,.hero-off .hero .stage canvas{visibility:hidden}
 .hdr{will-change:background-color}
+/* the hero's scene and its caption wait for the splash to finish, then fade in */
+.home .hero .stage{transition:opacity .9s var(--ease),visibility 0s}
+.splashing .hero .stage{opacity:0;visibility:hidden}
