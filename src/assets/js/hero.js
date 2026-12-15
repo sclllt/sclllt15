@@ -140,7 +140,8 @@ vec3 pose(float id, vec4 point, float age, inout vec4 ink){
     // the pen glides along the line: it follows the ink's slow rise and fall, not every small wiggle
     vec2 nib = mix(hand(L,q),hand(L+1.,0.),back);
     float base = .4-L*.15-back*.15;
-    nib.y = base+.35*(nib.y-base);
+    nib.y = base+.21*(nib.y-base);
+    nib.x += .4*.005*cos(handLen(L)*150.*q+L*1.7)*(1.-back);
     float done = ease((age-9.55)/.7);
     float down = ease((age-.45)/.45);
     if(k >= 20.){
@@ -152,7 +153,7 @@ vec3 pose(float id, vec4 point, float age, inout vec4 ink){
     } else if(k >= 4.){
       // the pen sways only gently, and rises off the page between lines
       vec2 tip = vec2(.15,.37);
-      p.xy = turn(p.xy-tip,.02*sin(age*.9))*.8;
+      p.xy = turn(p.xy-tip,.012*sin(age*.9))*.8;
       p.z = .012+.3*max(0.,p.y)+.08*sin(PI*back)+.1*(1.-down)+.26*done;
       p.xy += nib+vec2(.1,.09)*done;
     }
