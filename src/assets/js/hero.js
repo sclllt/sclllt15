@@ -461,10 +461,8 @@ async function start() {
   // ---------- loop ----------
   const t0 = performance.now();
   let prev = t0, raf = 0, intro = 0, show = 0, lost = false;
-  // the splash (splash.js) says when the arms appear and when they gather; with no splash both start at once
+  // the scene stays hidden while the splash plays, and starts gathering into the mark once it has gone
   let showOn = !root.classList.contains('splashing'), gatherOn = showOn;
-  addEventListener('sclllt:swirl', () => { showOn = true; }, { signal: events.signal });
-  addEventListener('sclllt:gather', () => { showOn = gatherOn = true; }, { signal: events.signal });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stop(); }, { once: true });
   caption(STORY[0].caption); showPhoto();
   function frame(now) {
