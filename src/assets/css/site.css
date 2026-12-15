@@ -696,6 +696,9 @@ textarea.inp.short{min-height:96px}
 .sp-acro li{display:flex;align-items:baseline;white-space:nowrap}
 .sp-acro b{display:inline-block;font-weight:500;color:#fff;opacity:0}
 .sp-acro span{display:inline-block;color:#90BEDF;font-weight:300;letter-spacing:-.025em;opacity:0;clip-path:inset(-.25em 100% -.25em 0)}
+.sp-ch{font-style:normal;display:inline-block;opacity:0}
+/* each moving piece of the splash gets its own layer, so the browser only composites while it plays */
+.splashing .sp-acro b,.splashing .sp-ch,.splashing .sp-crest,.splashing .sp-uni p,.splashing .sp-date{will-change:transform,opacity}
 .sp-date{align-self:end;margin-bottom:clamp(64px,11svh,110px);font:400 clamp(13px,1.2vw,16px)/1.4 var(--body);color:#A9C3D6;letter-spacing:.01em;opacity:0;text-align:center;padding:0 24px}
 .sp-date span{color:#D4A62A}
 .sp-skip{align-self:end;justify-self:end;margin:0 20px max(20px,env(safe-area-inset-bottom));height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(144,190,223,.4);background:rgba(255,255,255,.06);color:#DBE9F3;font-size:14px;cursor:pointer;opacity:0;animation:spFade .6s 1s forwards}
