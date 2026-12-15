@@ -496,26 +496,6 @@ select.inp{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns=
 .hist b{font:500 21px/1.2 var(--head);display:block;letter-spacing:-.015em}
 .hist span{color:var(--ink2);font-size:15px}
 
-/* for presenters page */
-.maker{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:clamp(22px,4vw,60px);align-items:start}
-@media(max-width:860px){.maker{grid-template-columns:minmax(0,1fr)}}
-.maker canvas{width:100%;max-width:360px;margin:0 auto;aspect-ratio:9/16;border-radius:var(--r2);box-shadow:0 30px 70px -28px rgba(11,34,50,.55);background:var(--deep)}
-.maker img.out{width:100%;max-width:360px;margin:12px auto 0;border-radius:var(--r);display:none}
-.maker-form .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-@media(max-width:520px){.maker-form .row{grid-template-columns:minmax(0,1fr)}}
-.swatches{display:flex;gap:10px}
-.swatches button{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line2);cursor:pointer;transition:box-shadow .2s}
-.swatches button[aria-pressed=true]{box-shadow:0 0 0 2px var(--mid-ink)}
-.dl{display:flex;gap:16px;align-items:center;padding:16px;border-radius:var(--r);background:#fff;border:1px solid var(--line);text-decoration:none;transition:border-color .3s}
-.dl:hover{border-color:var(--mid);text-decoration:none}
-.dl img{width:84px;height:84px;object-fit:cover;border-radius:var(--r);background:var(--mist)}
-.dl b{display:block;font-weight:600;font-family:var(--head)}
-.dl span{font-size:14px;color:var(--ink2)}
-.stickers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-@media(max-width:620px){.stickers{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.stickers a{display:grid;place-items:center;border-radius:var(--r2);background:var(--deep);padding:22px 16px;transition:transform .5s var(--ease)}
-.stickers a:hover{transform:translateY(-3px)}
-.stickers img{width:100%;height:auto;object-fit:contain}
 .formbox{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;padding:clamp(24px,3vw,36px);border-radius:var(--r2);background:var(--deep);color:#fff}
 @media(max-width:760px){.formbox{grid-template-columns:minmax(0,1fr)}}
 .formbox p{color:#C6DBEA;margin:6px 0 0}

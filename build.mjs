@@ -36,10 +36,10 @@ const escText = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').repl
 const scriptJson = o => JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 const siteUrl = (site.siteUrl || '').replace(/\/+$/, '');
 
-// The menu. Five pages in the header; the full-screen menu adds Home and the page for presenters.
-// A page can light up a menu item that isn't its own with "nav" in its meta (presenters.html lights "Call for papers").
+// The menu: the same pages in the header and in the full-screen menu on phones.
+// A page can light up a menu item that isn't its own with "nav" in its meta.
 const NAV = [['index.html', 'Home'], ['about.html', 'About'], ['submit.html', 'Call for papers'], ['programme.html', 'Programme'], ['venue.html', 'Venue'], ['faq.html', 'FAQ']];
-const DRAWER = [['index.html', 'Home'], ...NAV, ['presenters.html', 'For presenters']];
+const DRAWER = NAV;
 const cur = (href, page, section) => href === page ? ' aria-current="page"' : href === section ? ' class="sec"' : '';
 
 // ---------- photo spots ----------

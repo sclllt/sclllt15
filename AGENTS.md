@@ -47,7 +47,7 @@ dist/                build output; never edit by hand, it is deleted on every bu
    `<!--meta {"title": "...", "description": "...", "scripts": ["programme"], "bodyClass": "...", "programme": true}-->`
    Only `title` and `description` are required. `scripts` lists files in `src/assets/js` without `.js`
    (`site` is always loaded by the layout). `programme: true` inlines `programme.json` as `window.PROGRAMME`.
-   `nav: "submit.html"` marks another menu item as this page's section (used by For presenters).
+   `nav: "submit.html"` marks another menu item as this page's section.
    `redirect: "programme.html#today"` makes the page a small forwarding stub, left out of the sitemap
    (kept for old links: `speakers.html`, `committee.html`, `live.html`).
 2. The rest of the file is placed into `{{content}}` in `layout.html`.
@@ -73,7 +73,6 @@ dist/                build output; never edit by hand, it is deleted on every bu
 | `hero.js` | home | WebGL letter scene (no library) inside the home page's opening screen. On arrival the letters swirl in three arms and gather into the mark (about 1.6 s, while the words rise; nothing blocks the page). Then it plays chapters by itself (the mark, five fields, the clock tower, a hall, voice, sound, syntax tree, book, language → لغة, a khatam, 15), each with a caption in `[data-chapter]`; the `[data-shape]` buttons (Language, Linguistics...) jump to a field's shape on hover, focus or tap. The chapters and their captions are `CHAPTERS` at the top. Without WebGL, or with reduced motion, it hides the canvas. `?debug` exposes `window.__hero.go(i)`. |
 | `submit.js` | call for papers | points the form button at `submitUrl`, or at the committee email until it is set |
 | `programme.js` | programme | filters, search, starred agenda, .ics export, labelled demo data, and the "Today" panel (now and next on the day, thanks after). Add `?at=2027-03-16T10:30` to the address to preview any moment. |
-| `presenters.js` | for presenters page | "I'm presenting" story image maker (canvas, 1080x1920 PNG) |
 | `faq.js` | FAQ | search with highlights, open all, deep links |
 
 Browser storage keys (localStorage only, nothing leaves the device): `sclllt-motion`, and one key per
@@ -81,10 +80,10 @@ tool, named in the `KEY` constant at the top of each script.
 
 ## Site structure (v7)
 
-Header menu: About, Call for papers, Programme, Venue, FAQ. The drawer adds Home and For presenters.
+Header menu: Home, About, Call for papers, Programme, Venue, FAQ; the phone menu shows the same list.
 - Programme holds the sessions, How the day runs, Speakers (`#speakers`) and, on the day, Today (`#today`).
 - About holds the history, the team (`#team`) and contact (`#contact`).
-- For presenters (`presenters.html`) holds templates, the story image maker, the hashtag and tips.
+- `presenters.html` is only a redirect to the call for papers now; the slide and poster templates are linked from the FAQ (`faq.html#templates`) and the call for papers.
 - Venue holds directions, the Google map (`#where`, an `<iframe>` with `loading="lazy"` and a link
   underneath for when it cannot load) and parking.
 

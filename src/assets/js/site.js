@@ -299,11 +299,8 @@
     ['Venue and directions', 'venue.html', 'College of Arts & Social Sciences, SQU'],
     ['Map', 'venue.html#where', 'Google map of the college'],
     ['Parking', 'venue.html#getting-there', 'Behind the college building'],
-    ['For presenters', 'presenters.html', 'Slide template, poster template, story maker, stickers'],
-    ['Make my "I am presenting" story', 'presenters.html#maker', 'A shareable image for Instagram'],
-    ['Poster template (A0)', 'presenters.html#templates', 'Download the student poster template'],
-    ['Slide template', 'presenters.html#templates', 'Download the presenter slides'],
-    ['Story stickers and hashtag', 'presenters.html#stickers', `Share the day with ${S.hashtag || '#SCLLLT15'}`],
+    ['Poster template (A0)', 'faq.html#templates', 'Download the student poster template'],
+    ['Slide template', 'faq.html#templates', 'Download the presenter slides'],
     ['About SCLLLT', 'about.html', 'The conference and its history'],
     ['Past editions', 'about.html#history', 'SCLLLT 12, 13 and 14'],
     ['The team', 'about.html#team', 'Faculty and student committees'],
@@ -397,6 +394,6 @@
     map.forEach((_, id) => { const t = document.getElementById(id); if (t) so.observe(t); });
   }
 
-  // Shared helpers for the page scripts (submit.js, programme.js, presenters.js, ...), which load after this file.
+  // Shared helpers for the page scripts (submit.js, programme.js, ...), which load after this file.
   window.SCLLLT = { toast, download, esc };
 }

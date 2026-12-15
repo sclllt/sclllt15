@@ -14,7 +14,7 @@ The site has 10 photo spots. 4 still show a marked "Photo to come" panel.
 | 2 | `past-courtyard.webp` | The poster session in the college courtyard at a past SCLLLT | landscape 21:9 | about.html | Yes |
 | 3 | `past-hall.webp` | The hall full of people at a past SCLLLT, taken from the back or the side so the stage and audience both show | landscape 4:3 | index.html | Yes |
 | 4 | `past-posters.webp` | Visitors talking with a student beside their poster at a past SCLLLT | landscape 3:2 | index.html | Yes |
-| 5 | `past-talk.webp` | Student presenters on stage at a past SCLLLT | landscape 3:2, then landscape 21:9 | index.html, presenters.html | Yes |
+| 5 | `past-talk.webp` | Student presenters on stage at a past SCLLLT | landscape 3:2 | index.html | Yes |
 | 6 | `speaker-1.jpg` | Portrait of the first keynote speaker, head and shoulders, plain background | portrait 4:5 | programme.html | Not yet |
 | 7 | `speaker-2.jpg` | Portrait of the second keynote speaker, head and shoulders, plain background | portrait 4:5 | programme.html | Not yet |
 | 8 | `speaker-invited.jpg` | Invited speakers or a guest panel, together or one portrait | portrait 4:5 | programme.html | Not yet |
