@@ -907,6 +907,14 @@ async function start() {
     previous=current; lastAge=age; current=id; age=offset; intro=false;
     activate();
   }
+  // the left and right arrow keys step through the chapters (deliberately not mentioned anywhere on the page)
+  addEventListener('keydown',e=>{
+    if ((e.key!=='ArrowRight' && e.key!=='ArrowLeft') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const t=e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (document.querySelector('.cmdk[open], dialog[open], .menu-open') || stageEl.getBoundingClientRect().bottom<0) return;
+    go((current+(e.key==='ArrowRight' ? 1 : CHAPTERS.length-1))%CHAPTERS.length);
+  },{signal:events.signal});
   if (new URLSearchParams(location.search).has('debug')){
     window.__hero={gl,N,go,get chapter(){return current;}};
   }
