@@ -13,14 +13,14 @@ const capEl = stageEl && stageEl.querySelector('.stage-cap');
 
 // [shape, caption, seconds at rest, campus photo behind the hero]
 const STORY = [
-  [0, 'SCLLLT15. Where ideas become language.', 3.6, 0],
-  [1, 'Every great idea begins in silence.', 3, 0],
-  [2, 'Then a voice rises, and the room leans in.', 3.4, 1],
-  [3, 'Beneath every sentence, an order older than empires.', 3.8, 1],
-  [4, 'Words become worlds that outlive their writers.', 3.6, 2],
-  [5, 'Meaning refuses to stay in one language.', 2.6, 2],
-  [6, 'From one tongue to another, it carries everything.', 3.2, 2],
-  [7, 'Five fields. One stage. This is your moment.', 4, 3]
+  [0, 'SCLLLT15: where ideas become language.', 3.6, 0],
+  [1, 'Every idea begins as a quiet thought.', 1.6, 0],
+  [2, 'Give it your voice, and let it be heard.', 3.2, 1],
+  [3, 'Find the structure that makes it strong.', 3.4, 1],
+  [4, 'Shape it into a story worth telling.', 3.6, 2],
+  [5, 'Let its meaning travel further than you.', 2.4, 2],
+  [6, 'Carry it across languages and cultures.', 3, 2],
+  [7, 'Five fields, one conversation. Join it.', 4, 3]
 ].map(([shape, caption, hold, photo]) => ({ shape, caption, hold, photo }));
 const MORPH = 2.4;   // seconds from one shape to the next
 

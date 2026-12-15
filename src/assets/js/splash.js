@@ -1,101 +1,139 @@
-/* Home page: the opening splash.
-   Full (a first visit in this tab, about 4.6 s):
-     1. the SQU crest rises inside a gold ring that draws itself round it; the university's name, in Arabic
-        and English, and the department come up underneath;
-     2. the crest lifts away, and S C L L L T rise one by one, each opening into its word (Student, Conference,
-        Language, Linguistics, Literature, Translation), while the home scene's letters swirl in three arms;
-     3. the words fold back into the six capitals, which close up into SCLLLT, 15 arrives beside them, and the
-        date comes up;
-     4. the whole splash lifts away like a curtain, the page's own heading rises, and the letters gather into
-        the mark (hero.js, on sclllt:gather).
-   Short (a later visit, about 1.9 s): only steps 3 and 4. Calm (?splash=1 with reduced motion): a fade.
-   Skip with the button, a click or tap anywhere, Escape, Enter, Space, or the mouse wheel.
-   The small script under the splash in pages/index.html decides whether it plays at all. Times are in ms. */
-const root = document.documentElement;
-const sp = document.getElementById('splash');
-
-if (sp && root.classList.contains('splashing')) {
-  const fonts = document.fonts && document.fonts.load
-    ? Promise.race([document.fonts.load('700 80px "Open Sans"', 'SCLLLT15'), new Promise(r => setTimeout(r, 700))]).catch(() => {})
-    : Promise.resolve();
-  fonts.then(run);
-}
-
-function run() {
-  const $ = q => sp.querySelector(q), $$ = q => [...sp.querySelectorAll(q)];
-  const short = root.classList.contains('splash-short'), calm = root.classList.contains('splash-calm');
-  const EASE = 'cubic-bezier(.16,1,.3,1)', AWAY = 'cubic-bezier(.55,0,.75,.2)', CURTAIN = 'cubic-bezier(.76,0,.24,1)';
-  const anims = [], timers = [];
-  let finished = false, lifting = false;
-  const A = (el, kf, o) => { if (!el || !el.animate) return null; const a = el.animate(kf, Object.assign({ fill: 'both', easing: EASE }, o)); anims.push(a); return a; };
-  const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+/* Home page: the opening splash (the first site's, brought back).
+   Beat 1 (first visit only): the SQU crest inside a drawn gold ring, with the university's name.
+   Beat 2: S C L L L T rise one by one; on a first visit each opens into its word (Student, Conference,
+           Language, Linguistics, Literature, Translation) while the home scene's letters swirl in three
+           arms round the edges (hero.js, on the event sclllt:swirl).
+   Beat 3: the words fold away, the six capitals fly into the big SCLLLT heading of the home page (a FLIP:
+           each capital is measured, then moved and scaled onto the matching letter of the real heading),
+           and the arms gather into the three pieces of the mark (hero.js, on sclllt:gather).
+   A later visit plays a short version (no crest, no words). Skip with the button, a click or tap anywhere,
+   Escape, Enter, Space, or a scroll. Reduced motion, a link to a section, or ?splash=0: no splash at all
+   (see the small script above the splash in pages/index.html). The header logo (site.js) opens the home
+   page with ?splash=1, which plays the full opening again, or with reduced motion a calm fade-only one.
+   Times are in milliseconds. */
+{
+  const root = document.documentElement;
+  const $ = (q, el = document) => el.querySelector(q);
+  const $$ = (q, el = document) => [...el.querySelectorAll(q)];
   const say = name => dispatchEvent(new Event(name));
+  const sp = $('#splash');
 
-  const crest = $('.sp-crest'), ring = $('.sp-ring circle'), uni = $('.sp-uni'), uniLines = $$('.sp-uni p');
-  const caps = $$('.sp-acro b'), words = $$('.sp-acro span'), acro = $('.sp-acro');
-  const name = $('.sp-name'), date = $('.sp-date'), bar = $('.sp-progress i');
+  if (sp && root.classList.contains('splashing')) {
+    const fontsIn = document.fonts && document.fonts.load
+      ? Promise.race([document.fonts.load('500 60px "Open Sans"', 'SCLLLT'), new Promise(r => setTimeout(r, 700))]).catch(() => {})
+      : Promise.resolve();
+    fontsIn.then(run);
+  }
 
-  if (typeof sp.animate !== 'function') return finish();
+  function run() {
+    const short = root.classList.contains('splash-short');
+    const canAnimate = typeof sp.animate === 'function' && typeof document.createRange === 'function';
+    const anims = [], timers = [];
+    let done = false;
+    const EASE = 'cubic-bezier(.16,1,.3,1)';   // the site's --ease: quick start, long settle
+    const GLIDE = 'cubic-bezier(.7,0,.18,1)';  // slow out, slow in, for the flight
+    const AWAY = 'cubic-bezier(.5,0,.75,.2)';   // things leaving
+    const A = (el, kf, o) => { if (!el) return null; const a = el.animate(kf, Object.assign({ fill: 'both' }, o)); anims.push(a); return a; };
+    const at = (ms, fn) => timers.push(setTimeout(fn, ms));
 
-  const total = calm ? 1800 : short ? 1300 : 3900;   // when the curtain starts to lift
-  A(bar, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: total, easing: 'linear' });
+    const h1 = $('#h-title'), word = h1 && h1.querySelector('.w:not(.n)');
+    const caps = $$('.sp-acro b', sp), words = $$('.sp-acro span', sp);
 
-  if (calm) {
-    A(name, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 100, easing: 'ease' });
-    A(date, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 300, easing: 'ease' });
-  } else {
-    let t = 0;
-    if (!short) {
-      // 1. the crest and the university
-      A(crest, [{ opacity: 0, transform: 'translateY(16px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: 150 });
-      A(ring, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 1100, delay: 250, easing: 'cubic-bezier(.65,0,.35,1)' });
-      uniLines.forEach((p, i) => A(p, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 520 + i * 120 }));
-      A(uni, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-26px)' }], { duration: 450, delay: 1450, easing: AWAY, fill: 'forwards' });
-      at(1100, () => say('sclllt:swirl'));
-      // 2. the six capitals, each opening into its word
-      caps.forEach((b, i) => A(b, [{ opacity: 0, transform: 'translateY(.4em)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 1700 + i * 90 }));
-      words.forEach((s, i) => A(s, [{ opacity: 0, clipPath: 'inset(-.3em 100% -.3em 0)' }, { opacity: 1, clipPath: 'inset(-.3em 0 -.3em 0)' }], { duration: 650, delay: 1950 + i * 90 }));
-      // 3. the words fold away and the list makes way for the name
-      words.forEach((s, i) => A(s, [{ opacity: 1, clipPath: 'inset(-.3em 0 -.3em 0)' }, { opacity: 0, clipPath: 'inset(-.3em 100% -.3em 0)' }], { duration: 380, delay: 2900 + (5 - i) * 40, easing: AWAY, fill: 'forwards' }));
-      A(acro, [{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'scale(.92)', filter: 'blur(4px)' }], { duration: 420, delay: 3150, easing: AWAY, fill: 'forwards' });
-      t = 3150;
+    /* hand the page over. quick = skipped: fade the splash and let the heading rise in as usual */
+    function end(quick) {
+      if (done) return;
+      done = true;
+      timers.forEach(clearTimeout);
+      say('sclllt:gather');
+      const out = () => {
+        root.classList.remove('landing', 'splashing', 'splash-short', 'splash-calm');
+        if (!quick) root.classList.add('landed');   // the capitals are already in place: show SCLLLT at once
+        sp.remove();
+        say('sclllt:splashdone');
+      };
+      if (quick && canAnimate) {
+        root.classList.remove('landing');
+        const f = sp.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'ease', fill: 'forwards' });
+        f.finished.then(out, out);
+      } else out();
     }
-    // the name closes up from wide spacing, 15 arrives, then the date
-    A(name, [{ opacity: 0, letterSpacing: '.32em', transform: 'scale(.96)' }, { opacity: 1, letterSpacing: '-.02em', transform: 'none' }], { duration: 900, delay: t + 80 });
-    A($('.sp-15'), [{ opacity: 0, transform: 'translateX(-.25em)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: t + 420 });
-    A(date, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: t + 380 });
-  }
-  at(total, lift);
 
-  // 4. the curtain lifts: the page's heading rises underneath and the letters gather into the mark
-  function lift() {
-    if (lifting) return;
-    lifting = true;
-    timers.forEach(clearTimeout);
-    say('sclllt:gather');
-    sp.classList.add('lift');
-    root.classList.remove('splashing', 'splash-short', 'splash-calm');
-    const out = calm
-      ? A(sp, [{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: 'ease' })
-      : A(sp, [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 100% 0)' }], { duration: 900, easing: CURTAIN });
-    A($('.sp-inner'), [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-60px)', opacity: 0 }], { duration: 700, easing: AWAY });
-    if (out) out.onfinish = finish; else finish();
+    const skip = e => { if (e && e.type === 'keydown' && !['Escape', 'Enter', ' '].includes(e.key)) return; end(true); };
+    sp.addEventListener('click', () => skip());
+    addEventListener('keydown', skip);
+    addEventListener('wheel', () => skip(), { passive: true, once: true });
+    addEventListener('touchmove', () => skip(), { passive: true, once: true });
+    addEventListener('sclllt:splashdone', () => removeEventListener('keydown', skip), { once: true });
+    const btn = $('.sp-skip', sp);
+    if (btn) btn.focus({ preventScroll: true });
+
+    if (!canAnimate || !word || caps.length !== 6) { end(true); return; }
+
+    /* ---------- calm version: the logo asked for the opening with reduced motion on. Nothing moves:
+       the crest and names fade in, then the spelt-out name, then the whole splash fades away. ---------- */
+    if (root.classList.contains('splash-calm')) {
+      const fade = (el, delay, out) => A(el, [{ opacity: out ? 1 : 0 }, { opacity: out ? 0 : 1 }], { duration: 600, delay, easing: 'ease', fill: out ? 'forwards' : 'both' });
+      A($('.sp-halo circle', sp), [{ strokeDashoffset: 0 }, { strokeDashoffset: 0 }], { duration: 1 });
+      fade($('.sp-crest', sp), 100);
+      ['.sp-uni-ar', '.sp-uni-en', '.sp-uni-sub'].forEach(q => fade($(q, sp), 300));
+      fade($('.sp-uni', sp), 2000, true);
+      words.forEach(w => { w.style.clipPath = 'none'; });
+      caps.forEach(b => fade(b, 2700));
+      words.forEach(w => fade(w, 2900));
+      fade($('.sp-date', sp), 3100);
+      at(5600, () => end(true));
+      return;
+    }
+
+    /* ---------- beat 1: the university ---------- */
+    let s0 = 150;                                    // when the capitals start
+    if (!short) {
+      A($('.sp-crest', sp), [{ opacity: 0, transform: 'translateY(16px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 1200, delay: 150, easing: EASE });
+      A($('.sp-halo circle', sp), [{ strokeDashoffset: 654 }, { strokeDashoffset: 0 }], { duration: 1400, delay: 300, easing: 'cubic-bezier(.6,0,.2,1)' });
+      ['.sp-uni-ar', '.sp-uni-en', '.sp-uni-sub'].forEach((q, i) =>
+        A($(q, sp), [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 1000, delay: 650 + i * 130, easing: EASE }));
+      A($('.sp-uni', sp), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-20px)' }], { duration: 650, delay: 1700, easing: AWAY, fill: 'forwards' });
+      s0 = 2100;
+    }
+    at(short ? 0 : 1650, () => say('sclllt:swirl'));
+
+    /* ---------- beat 2: the name, spelt out ---------- */
+    caps.forEach((b, i) =>
+      A(b, [{ opacity: 0, transform: 'translateY(.5em)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: s0 + i * 75, easing: EASE }));
+    let fold = s0 + 900;                             // when the words fold away (short: when the flight starts)
+    if (!short) {
+      words.forEach((w, i) =>
+        A(w, [{ opacity: 1, clipPath: 'inset(-.25em 100% -.25em 0)', transform: 'translateX(-.15em)' },
+              { opacity: 1, clipPath: 'inset(-.25em -.2em -.25em 0)', transform: 'none' }],
+          { duration: 800, delay: s0 + 350 + i * 95, easing: EASE }));
+      const date = $('.sp-date', sp);
+      A(date, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: s0 + 1000, easing: EASE });
+      fold = s0 + 350 + 5 * 95 + 800 + 450;          // every word open, then a short hold
+      words.forEach((w, i) =>
+        A(w, [{ opacity: 1, clipPath: 'inset(-.25em -.2em -.25em 0)' }, { opacity: 0, clipPath: 'inset(-.25em 100% -.25em 0)' }],
+          { duration: 520, delay: fold + (5 - i) * 35, easing: AWAY, fill: 'forwards' }));
+      A(date, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: fold, easing: 'ease', fill: 'forwards' });
+      fold += 300;
+    }
+
+    /* ---------- beat 3: into the page ---------- */
+    at(fold, () => {
+      if (done) return;
+      say('sclllt:gather');
+      root.classList.add('landing');                 // the real SCLLLT sits in place, invisible, ready to measure
+      const text = word.firstChild, range = document.createRange();
+      const flights = caps.map((b, i) => {
+        range.setStart(b.firstChild, 0); range.setEnd(b.firstChild, 1);
+        const from = range.getBoundingClientRect(), box = b.getBoundingClientRect();
+        range.setStart(text, i); range.setEnd(text, i + 1);
+        const to = range.getBoundingClientRect();
+        const s = to.height / Math.max(1, from.height);
+        b.style.transformOrigin = `${from.left - box.left}px ${from.top - box.top}px`;
+        return A(b, [{ transform: 'none' }, { transform: `translate(${to.left - from.left}px,${to.top - from.top}px) scale(${s})` }],
+          { duration: 1050, delay: i * 30, easing: GLIDE, fill: 'forwards' });
+      });
+      A($('.sp-veil', sp), [{ opacity: 1 }, { opacity: 0 }], { duration: 900, easing: 'ease', fill: 'forwards' });
+      Promise.all(flights.map(f => f.finished)).then(() => end(false), () => end(true));
+    });
   }
-  function finish() {
-    if (finished) return;
-    finished = true;
-    timers.forEach(clearTimeout);
-    root.classList.remove('splashing', 'splash-short', 'splash-calm');
-    say('sclllt:gather');
-    sp.remove();
-    anims.length = 0;
-    removeEventListener('keydown', key); removeEventListener('wheel', skip);
-  }
-  // skipping goes straight to the curtain
-  function skip() { lift(); }
-  function key(e) { if (['Escape', 'Enter', ' ', 'Spacebar'].includes(e.key)) { e.preventDefault(); lift(); } }
-  sp.addEventListener('click', skip);
-  addEventListener('keydown', key);
-  addEventListener('wheel', skip, { passive: true });
-  setTimeout(() => { if (!lifting) lift(); setTimeout(finish, 1500); }, 7000);   // whatever happens, the page comes back
 }

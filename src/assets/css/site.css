@@ -684,48 +684,52 @@ textarea.inp.short{min-height:96px}
 /* rings drawn by several parts */
 .rings circle{fill:none;stroke:#90BEDF;stroke-opacity:.13;vector-effect:non-scaling-stroke}
 
-/* ---------- the opening splash (splash.js runs the timing; this sets the starting looks) ----------
-   Deep navy with a soft light at its centre; the crest in a gold ring, the six capitals opening into their
-   words, then SCLLLT15 and the date; it lifts away like a curtain to the page. */
+/* ---------- splash (v10): the university, then the name spelt out, then it folds into the page ----------
+   Beat 1: the SQU crest inside a drawn gold ring, with the university's name in Arabic and English.
+   Beat 2: S C L L L T rise one by one and each opens into its word (Student, Conference, Language...)
+           while the letters of the home scene swirl in three arms behind them.
+   Beat 3: the words fold away, the six capitals fly into the big SCLLLT on the home page, and the
+           three arms gather into the three pieces of the mark.
+   home.js runs the timing with the Web Animations API; this file only sets the starting looks.
+   The splash itself is see-through, so the home scene behind it shows. */
 .splash{display:none}
-.splashing .splash,.splash.lift{display:grid;position:fixed;inset:0;z-index:80;place-items:center;color:#fff;overflow:hidden;cursor:pointer;
-  -webkit-tap-highlight-color:transparent;background:radial-gradient(70% 60% at 50% 46%,#173F58 0%,#0C2536 52%,#06141F 100%)}
+.splashing .splash{display:grid;position:fixed;inset:0;z-index:80;place-items:center;color:#fff;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sp-veil{position:absolute;inset:0;background:radial-gradient(75% 65% at 50% 50%,rgba(6,20,31,.55),rgba(6,20,31,.2) 60%,rgba(6,20,31,.45))}
 .splashing{overflow:hidden}
 .splashing .split .w{animation-play-state:paused}
 .splashing .hdr,.splashing .motion-toggle{opacity:0;pointer-events:none}
 .home .hdr{transition:background-color .3s,box-shadow .3s,color .3s,opacity .9s}
 .home .motion-toggle{transition:opacity .9s}
-.sp-inner{display:grid;place-items:center;width:100%;height:100%}
-.sp-inner>*{grid-area:1/1}
+.splash>*:not(.sp-veil){grid-area:1/1;position:relative}
 .sp-uni{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 24px}
-.sp-crest{position:relative;width:clamp(84px,10vw,124px);aspect-ratio:480/600;margin-bottom:clamp(28px,4.6vh,44px);opacity:0}
-.sp-crest img{position:relative;width:100%;height:100%;filter:drop-shadow(0 18px 40px rgba(0,0,0,.45))}
-.sp-ring{position:absolute;left:50%;top:50%;width:190%;aspect-ratio:1;translate:-50% -50%;overflow:visible}
-.sp-ring circle{fill:none;stroke:var(--gold);stroke-width:1.1;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1;transform:rotate(-90deg);transform-origin:center}
-.sp-uni p{opacity:0;margin:0}
-.sp-uni-ar{font:600 clamp(20px,2.2vw,27px)/1.45 var(--arabic)}
-.sp-uni-en{font:500 clamp(15px,1.45vw,18px)/1.3 var(--head);letter-spacing:.03em;color:#DCEAF4;margin-top:4px!important}
-.sp-uni-sub{font:400 clamp(13px,1.1vw,15px)/1.5 var(--body);color:#9FBBD0;margin-top:12px!important}
-.sp-acro{list-style:none;margin:0;padding:0 24px;font:clamp(30px,min(7.6svh,10.6vw),88px)/1.06 var(--head);letter-spacing:-.03em}
+.splash-short .sp-uni,.splash-short .sp-date{display:none}
+.sp-crest{position:relative;width:clamp(86px,11vw,132px);aspect-ratio:480/600;margin-bottom:clamp(26px,4.4vh,40px)}
+.sp-crest,.sp-uni p{opacity:0}
+.sp-crest img{width:100%;height:100%;filter:drop-shadow(0 16px 36px rgba(0,0,0,.4))}
+.sp-halo{position:absolute;left:50%;top:50%;width:180%;aspect-ratio:1;translate:-50% -50%;overflow:visible}
+.sp-halo circle{fill:none;stroke:#D4A62A;stroke-width:1.2;vector-effect:non-scaling-stroke;stroke-dasharray:654;stroke-dashoffset:654;transform:rotate(-90deg);transform-origin:center}
+.sp-uni-ar{font:500 clamp(20px,2.3vw,28px)/1.4 var(--arabic);color:#fff}
+.sp-uni-en{font:500 clamp(15px,1.5vw,19px)/1.3 var(--head);letter-spacing:.02em;color:#DCEAF4;margin-top:4px}
+.sp-uni-sub{font:400 clamp(13px,1.15vw,15px)/1.5 var(--body);color:#9FBBD0;margin-top:14px}
+.sp-uni-sub br{display:none}
+.sp-acro{list-style:none;margin:0;padding:0;font:500 clamp(30px,min(8.2svh,11.4vw),94px)/1.04 var(--head);letter-spacing:-.035em}
 .sp-acro li{display:flex;align-items:baseline;white-space:nowrap}
-.sp-acro b{display:inline-block;font-weight:700;opacity:0}
-.sp-acro span{display:inline-block;font-weight:300;opacity:0;clip-path:inset(-.3em 100% -.3em 0)}
-.sp-title{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 24px}
-.sp-name{margin:0;font:700 clamp(54px,11vw,150px)/1 var(--head);letter-spacing:-.02em;white-space:nowrap;opacity:0}
-.sp-15{color:var(--sky);margin-left:.04em;display:inline-block}
-.sp-date{margin:clamp(14px,2.4vh,22px) 0 0;font:400 clamp(14px,1.3vw,17px)/1.45 var(--body);color:#A9C3D6;letter-spacing:.01em;opacity:0}
-.sp-progress{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(144,190,223,.12)}
-.sp-progress i{display:block;height:100%;background:var(--gold);transform-origin:left;transform:scaleX(0)}
-.sp-skip{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));height:42px;padding:0 18px;border-radius:999px;
-  border:1px solid rgba(144,190,223,.35);background:rgba(255,255,255,.06);color:#DCEAF4;font:500 13.5px/1 var(--head);cursor:pointer;transition:background .25s}
+.sp-acro b{display:inline-block;font-weight:500;color:#fff;opacity:0}
+.sp-acro span{display:inline-block;color:#90BEDF;font-weight:300;letter-spacing:-.025em;opacity:0;clip-path:inset(-.25em 100% -.25em 0)}
+.sp-date{align-self:end;margin-bottom:clamp(64px,11svh,110px);font:400 clamp(13px,1.2vw,16px)/1.4 var(--body);color:#A9C3D6;letter-spacing:.01em;opacity:0;text-align:center;padding:0 24px}
+.sp-date span{color:#D4A62A}
+.sp-skip{align-self:end;justify-self:end;margin:0 20px max(20px,env(safe-area-inset-bottom));height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(144,190,223,.4);background:rgba(255,255,255,.06);color:#DBE9F3;font-size:14px;cursor:pointer;opacity:0;animation:spFade .6s 1s forwards}
 .sp-skip:hover{background:rgba(255,255,255,.14)}
-.splash-short .sp-uni,.splash-short .sp-acro,.splash-calm .sp-uni,.splash-calm .sp-acro{display:none}
-@media(max-width:620px){.sp-skip{right:50%;translate:50% 0}}
+/* while the six capitals fly into the page heading, the real heading waits invisible underneath */
+.landing .hero h1 .w:not(.n){animation:none;opacity:0;transform:none}
+.landed .hero h1 .w:not(.n){animation:none;opacity:1;transform:none}
+@keyframes spFade{to{opacity:1}}
+@media(max-width:620px){.sp-uni-sub span{display:none}.sp-uni-sub br{display:inline}.sp-date{margin-bottom:84px}.sp-skip{justify-self:center}}
 
 /* the hero scene's caption: the old story's line for the shape on show */
-.stage-cap{position:absolute;left:50%;bottom:clamp(10px,3vh,30px);translate:-50% 0;width:max-content;max-width:min(92%,34em);margin:0;
-  text-align:center;padding:9px 18px;border-radius:14px;background:rgba(5,17,27,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
-  font:600 clamp(15px,1.45vw,20px)/1.35 var(--head);color:#fff;letter-spacing:.005em;text-wrap:balance;text-shadow:0 1px 12px rgba(0,0,0,.45);
+.stage-cap{position:absolute;left:0;right:0;bottom:clamp(10px,3vh,30px);margin:0 auto;max-width:min(92%,30em);padding:0 12px;text-align:center;
+  font:600 clamp(15px,1.45vw,20px)/1.35 var(--head);color:#fff;letter-spacing:.005em;text-wrap:balance;
+  text-shadow:0 1px 3px rgba(0,0,0,.55),0 2px 18px rgba(0,0,0,.6);
   opacity:0;transform:translateY(6px);transition:opacity .45s var(--ease),transform .6s var(--ease)}
 .stage-cap.on{opacity:1;transform:none}
 .no-gl .stage-cap{display:none}
